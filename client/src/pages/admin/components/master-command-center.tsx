@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ChevronLeft, ChevronRight, Download, RefreshCw, Shield, Users, Cpu, Sliders,
-  Bug, Send, History, Eye, Ban, Sparkles, CheckCircle2, AlertTriangle, Loader2
+  Bug, Send, History, Eye, Ban, Sparkles, CheckCircle2, AlertTriangle, Loader2, Clock, Timer
 } from "lucide-react";
 
 function getAdminHeaders(): Record<string, string> {
@@ -37,6 +37,14 @@ function shiftYmd(ymd: string, delta: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+function formatDurationMinutes(mins: number): string {
+  if (!mins || mins <= 0) return "0m";
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
 /**
  * 1. Day-by-Day Command Pulse (Entire-Day Snapshot + Day Switcher + Retention Cohorts)
  */
@@ -44,6 +52,7 @@ export function MasterPulseView() {
   const today = new Date().toISOString().slice(0, 10);
   const [selectedDate, setSelectedDate] = useState(today);
   const [userSearch, setUserSearch] = useState("");
+  const [activeUserView, setActiveUserView] = useState<"day_active" | "all_users">("day_active");
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["/api/admin/master/analytics/retention", selectedDate],
@@ -51,6 +60,12 @@ export function MasterPulseView() {
   });
 
   const loggedIn = (data?.loggedInUsers || []).filter((u: any) =>
+    !userSearch.trim() ||
+    (u.name || "").toLowerCase().includes(userSearch.toLowerCase()) ||
+    (u.email || "").toLowerCase().includes(userSearch.toLowerCase())
+  );
+
+  const allUsersWithTime = (data?.allUsersWithTime || []).filter((u: any) =>
     !userSearch.trim() ||
     (u.name || "").toLowerCase().includes(userSearch.toLowerCase()) ||
     (u.email || "").toLowerCase().includes(userSearch.toLowerCase())
@@ -102,8 +117,16 @@ export function MasterPulseView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <StatCard label="Logged In (Full Day)" value={summary.dau ?? 0} sub={`New: ${summary.newSignups ?? 0} • Returning: ${summary.returningUsers ?? 0}`} />
             <StatCard label="WAU / MAU" value={`${summary.wau ?? 0} / ${summary.mau ?? 0}`} sub={`Stickiness: ${summary.stickinessPct ?? 0}%`} />
-            <StatCard label="Activity That Day" value={`${summary.questsCompleted ?? 0} Quests`} sub={`${summary.focusMinutes ?? 0}m Focus • ${summary.workoutsLogged ?? 0} Workouts`} />
-            <StatCard label="AI & Health That Day" value={`${summary.aiCalls ?? 0} AI Calls`} sub={`Errors: ${summary.aiErrors ?? 0} • Penalty: ${data?.retentionSignals?.penaltyZoneUsers ?? 0}`} />
+            <StatCard
+              label="Time Spent That Day"
+              value={formatDurationMinutes(summary.totalMinutesSpentOnDate ?? (summary.focusMinutes ?? 0))}
+              sub={`${summary.focusMinutes ?? 0}m Focus • ${summary.workoutsLogged ?? 0} Workouts (${summary.workoutMinutes ?? 0}m)`}
+            />
+            <StatCard
+              label="All-Time Platform Time"
+              value={formatDurationMinutes(summary.globalTotalMinutesSpent ?? 0)}
+              sub={`Focus: ${formatDurationMinutes(summary.globalTotalFocusMinutes ?? 0)} • Gym: ${formatDurationMinutes(summary.globalTotalWorkoutMinutes ?? 0)}`}
+            />
           </div>
 
           {/* Onboarding Funnel */}
@@ -119,18 +142,46 @@ export function MasterPulseView() {
             </CardContent>
           </Card>
 
-          {/* Users Logged In On Selected Date */}
+          {/* User Time Spent & Engagement Table */}
           <Card className="bg-zinc-900/80 border-zinc-800">
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-base">Hunters Active on {selectedDate} ({loggedIn.length})</CardTitle>
-                <CardDescription>Complete list of everyone logged in or active during this entire day</CardDescription>
+                <div className="flex items-center gap-3">
+                  <CardTitle className="text-base">
+                    {activeUserView === "day_active"
+                      ? `Hunters Active on ${selectedDate} (${loggedIn.length})`
+                      : `All Users Engagement Directory (${allUsersWithTime.length})`}
+                  </CardTitle>
+                  <div className="flex items-center rounded-lg bg-black border border-zinc-800 p-0.5">
+                    <Button
+                      variant={activeUserView === "day_active" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="text-xs h-7 px-2.5"
+                      onClick={() => setActiveUserView("day_active")}
+                    >
+                      Active on Day ({loggedIn.length})
+                    </Button>
+                    <Button
+                      variant={activeUserView === "all_users" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="text-xs h-7 px-2.5"
+                      onClick={() => setActiveUserView("all_users")}
+                    >
+                      All Users ({allUsersWithTime.length})
+                    </Button>
+                  </div>
+                </div>
+                <CardDescription className="mt-1">
+                  {activeUserView === "day_active"
+                    ? `Time spent on ${selectedDate} and total cumulative time across all sessions`
+                    : "Ranked by cumulative all-time engagement duration across Focus Sanctum, Workouts & App Telemetry"}
+                </CardDescription>
               </div>
               <Input
                 placeholder="Search name or email..."
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
-                className="w-60 bg-black border-zinc-700"
+                className="w-64 bg-black border-zinc-700"
               />
             </CardHeader>
             <CardContent>
@@ -141,36 +192,62 @@ export function MasterPulseView() {
                     <TableHead>Rank / Lv</TableHead>
                     <TableHead>Class</TableHead>
                     <TableHead>Streak</TableHead>
-                    <TableHead>Type</TableHead>
+                    {activeUserView === "day_active" && <TableHead className="text-cyan-400 font-semibold">Time on {selectedDate}</TableHead>}
+                    <TableHead className="text-emerald-400 font-semibold">Total Time Spent (All-Time)</TableHead>
+                    <TableHead>Breakdown (Focus / Gym)</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {loggedIn.slice(0, 50).map((u: any) => (
+                  {(activeUserView === "day_active" ? loggedIn : allUsersWithTime).slice(0, 50).map((u: any) => (
                     <TableRow key={u.id}>
                       <TableCell>
-                        <div className="font-medium text-white">{u.name}</div>
+                        <div className="font-medium text-white">{u.name || "Anonymous"}</div>
                         <div className="text-xs text-zinc-400">{u.email}</div>
                       </TableCell>
-                      <TableCell>{u.tier} • Lv.{u.level}</TableCell>
-                      <TableCell className="capitalize">{u.hunterClass}</TableCell>
-                      <TableCell>{u.streak}d</TableCell>
                       <TableCell>
-                        <Badge variant={u.isNewUser ? "default" : "secondary"}>
-                          {u.isNewUser ? "NEW" : "RETURNING"}
+                        <Badge variant="outline" className="font-mono text-xs border-cyan-800 text-cyan-300">
+                          {u.tier} • Lv.{u.level}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="capitalize text-zinc-300 text-xs">{u.hunterClass}</TableCell>
+                      <TableCell className="font-semibold text-amber-400 text-xs">{u.streak}d</TableCell>
+                      {activeUserView === "day_active" && (
+                        <TableCell>
+                          <span className="font-mono text-cyan-300 font-bold">
+                            {formatDurationMinutes(u.totalMinutesDate || 0)}
+                          </span>
+                        </TableCell>
+                      )}
+                      <TableCell>
+                        <div className="flex items-center gap-1.5 font-mono text-emerald-400 font-bold text-sm">
+                          <Clock className="w-3.5 h-3.5 text-emerald-500" />
+                          {formatDurationMinutes(u.totalMinutesAllTime || 0)}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-xs space-y-0.5 text-zinc-400 font-mono">
+                          <div>Focus: <span className="text-purple-300">{formatDurationMinutes(u.focusMinutesAllTime || 0)}</span></div>
+                          <div>Gym: <span className="text-rose-300">{formatDurationMinutes(u.workoutMinutesAllTime || 0)}</span></div>
+                        </div>
                       </TableCell>
                       <TableCell>
                         {u.inPenaltyZone ? (
                           <Badge variant="destructive">PENALTY</Badge>
-                        ) : (
+                        ) : u.onboardingCompleted ? (
                           <Badge variant="outline" className="text-green-400 border-green-700">ACTIVE</Badge>
+                        ) : (
+                          <Badge variant="secondary" className="text-zinc-400">UNINITIALIZED</Badge>
                         )}
                       </TableCell>
                     </TableRow>
                   ))}
-                  {loggedIn.length === 0 && (
-                    <TableRow><TableCell colSpan={6} className="text-center text-zinc-500 py-6">No logged-in users recorded on {selectedDate}</TableCell></TableRow>
+                  {(activeUserView === "day_active" ? loggedIn : allUsersWithTime).length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={activeUserView === "day_active" ? 8 : 7} className="text-center text-zinc-500 py-6">
+                        No users found matching query
+                      </TableCell>
+                    </TableRow>
                   )}
                 </TableBody>
               </Table>

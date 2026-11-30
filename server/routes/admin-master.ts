@@ -72,13 +72,60 @@ router.get("/analytics/retention", async (req, res) => {
 
     const payload = await cached(`retention:${dateParam}`, 30_000, async () => {
       const storage = getStorage();
-      const [users, focusAll, workoutsAll, questsAll, aiLogs] = await Promise.all([
+      const [users, focusAll, densityAll, workoutsAll, questsAll, telemetryAll, aiLogs] = await Promise.all([
         storage.getAllUsers(),
         storage.getAllFocusSessionsAll(),
+        storage.getAllFocusDensitySessionsAll(),
         storage.getAllWorkoutSessionsAll(),
         storage.getAllQuestsAll(),
+        storage.getAllTelemetryEventsAll(),
         storage.getAiUsageLogsSince(new Date(Date.now() - 35 * 86400_000)),
       ]);
+
+      // Pre-aggregate user time metrics across all tables
+      // 1. Focus duration: regular focusSessions (minutes) + focusDensitySessions (actualMinutes)
+      const userFocusMinutesAllTime = new Map<string, number>();
+      const userFocusMinutesDate = new Map<string, number>();
+      for (const f of focusAll) {
+        const uid = f.userId;
+        const mins = f.duration || 0;
+        userFocusMinutesAllTime.set(uid, (userFocusMinutesAllTime.get(uid) || 0) + mins);
+        if (toYmd(f.completedAt) === dateParam) {
+          userFocusMinutesDate.set(uid, (userFocusMinutesDate.get(uid) || 0) + mins);
+        }
+      }
+      for (const d of densityAll) {
+        const uid = d.userId;
+        const mins = d.actualMinutes || 0;
+        userFocusMinutesAllTime.set(uid, (userFocusMinutesAllTime.get(uid) || 0) + mins);
+        if (toYmd(d.startedAt) === dateParam) {
+          userFocusMinutesDate.set(uid, (userFocusMinutesDate.get(uid) || 0) + mins);
+        }
+      }
+
+      // 2. Workout duration: workoutSessions (durationSeconds converted to minutes)
+      const userWorkoutMinutesAllTime = new Map<string, number>();
+      const userWorkoutMinutesDate = new Map<string, number>();
+      for (const w of workoutsAll) {
+        const uid = w.userId;
+        const mins = Math.round((w.durationSeconds || 0) / 60);
+        userWorkoutMinutesAllTime.set(uid, (userWorkoutMinutesAllTime.get(uid) || 0) + mins);
+        if (toYmd(w.startedAt) === dateParam) {
+          userWorkoutMinutesDate.set(uid, (userWorkoutMinutesDate.get(uid) || 0) + mins);
+        }
+      }
+
+      // 3. App/Tab telemetry duration (seconds converted to minutes)
+      const userAppMinutesAllTime = new Map<string, number>();
+      const userAppMinutesDate = new Map<string, number>();
+      for (const t of telemetryAll) {
+        const uid = t.userId;
+        const mins = Math.round((t.duration || 0) / 60);
+        userAppMinutesAllTime.set(uid, (userAppMinutesAllTime.get(uid) || 0) + mins);
+        if (toYmd(t.timestamp) === dateParam) {
+          userAppMinutesDate.set(uid, (userAppMinutesDate.get(uid) || 0) + mins);
+        }
+      }
 
       // Build per-user active-date sets
       const userActiveDays = new Map<string, Set<string>>();
@@ -97,16 +144,43 @@ router.get("/analytics/retention", async (req, res) => {
         addActive(u.id, toYmd(u.lastActive));
       }
       for (const f of focusAll) addActive(f.userId, toYmd(f.completedAt));
+      for (const d of densityAll) addActive(d.userId, toYmd(d.startedAt));
       for (const w of workoutsAll) addActive(w.userId, toYmd(w.startedAt));
+      for (const t of telemetryAll) addActive(t.userId, toYmd(t.timestamp));
       for (const q of questsAll) {
         if (q.completedAt) addActive(q.userId, toYmd(q.completedAt));
       }
+
+      // Helper to compute a user's total time
+      const computeUserTimes = (uid: string) => {
+        const focusMinsAllTime = userFocusMinutesAllTime.get(uid) || 0;
+        const workoutMinsAllTime = userWorkoutMinutesAllTime.get(uid) || 0;
+        const appMinsAllTime = userAppMinutesAllTime.get(uid) || 0;
+        // Total time is max of app telemetry time vs combined focus+workout activity time to prevent double counting
+        const totalMinutesAllTime = Math.max(appMinsAllTime, focusMinsAllTime + workoutMinsAllTime);
+
+        const focusMinsDate = userFocusMinutesDate.get(uid) || 0;
+        const workoutMinsDate = userWorkoutMinutesDate.get(uid) || 0;
+        const appMinsDate = userAppMinutesDate.get(uid) || 0;
+        const totalMinutesDate = Math.max(appMinsDate, focusMinsDate + workoutMinsDate);
+
+        return {
+          totalMinutesAllTime,
+          focusMinutesAllTime: focusMinsAllTime,
+          workoutMinutesAllTime: workoutMinsAllTime,
+          appMinutesAllTime: appMinsAllTime,
+          totalMinutesDate,
+          focusMinutesDate: focusMinsDate,
+          workoutMinutesDate: workoutMinsDate,
+        };
+      };
 
       // Selected date logged-in / active users
       const loggedInUsers = users
         .filter((u) => userActiveDays.get(u.id)?.has(dateParam))
         .map((u) => {
           const signupYmd = toYmd(u.createdAt);
+          const timeMetrics = computeUserTimes(u.id);
           return {
             id: u.id,
             name: u.name,
@@ -120,18 +194,49 @@ router.get("/analytics/retention", async (req, res) => {
             inPenaltyZone: u.inPenaltyZone,
             lastActiveDate: u.lastActive,
             createdAt: u.createdAt,
+            ...timeMetrics,
           };
         });
+
+      // All users directory with total time spent metrics
+      const allUsersWithTime = users
+        .map((u) => {
+          const timeMetrics = computeUserTimes(u.id);
+          return {
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            tier: u.tier,
+            level: u.level,
+            streak: u.streak,
+            hunterClass: u.evolvedClass || u.hunterClass,
+            onboardingCompleted: u.onboardingCompleted,
+            inPenaltyZone: u.inPenaltyZone,
+            lastActiveDate: u.lastActive,
+            createdAt: u.createdAt,
+            ...timeMetrics,
+          };
+        })
+        .sort((a, b) => b.totalMinutesAllTime - a.totalMinutesAllTime);
 
       const newSignupsOnDate = loggedInUsers.filter((u) => u.isNewUser).length;
       const returningOnDate = loggedInUsers.length - newSignupsOnDate;
 
       // Full-day activity totals for selected date
       const focusOnDate = focusAll.filter((f) => toYmd(f.completedAt) === dateParam);
-      const focusMinutesOnDate = focusOnDate.reduce((sum, f) => sum + (f.duration || 0), 0);
+      const densityOnDate = densityAll.filter((d) => toYmd(d.startedAt) === dateParam);
+      const focusMinutesOnDate = focusOnDate.reduce((sum, f) => sum + (f.duration || 0), 0) +
+        densityOnDate.reduce((sum, d) => sum + (d.actualMinutes || 0), 0);
       const workoutsOnDate = workoutsAll.filter((w) => toYmd(w.startedAt) === dateParam);
+      const workoutMinutesOnDate = workoutsOnDate.reduce((sum, w) => sum + Math.round((w.durationSeconds || 0) / 60), 0);
       const questsCompletedOnDate = questsAll.filter((q) => q.completedAt && toYmd(q.completedAt) === dateParam);
       const aiOnDate = aiLogs.filter((l) => toYmd(l.createdAt) === dateParam);
+
+      // Global all-time aggregates across the entire platform
+      const globalTotalFocusMinutes = Array.from(userFocusMinutesAllTime.values()).reduce((a, b) => a + b, 0);
+      const globalTotalWorkoutMinutes = Array.from(userWorkoutMinutesAllTime.values()).reduce((a, b) => a + b, 0);
+      const globalTotalMinutesSpent = allUsersWithTime.reduce((sum, u) => sum + u.totalMinutesAllTime, 0);
+      const totalMinutesSpentOnDate = loggedInUsers.reduce((sum, u) => sum + u.totalMinutesDate, 0);
 
       // WAU & MAU relative to selected date
       const wauStart = addDays(dateParam, -6);
@@ -209,10 +314,16 @@ router.get("/analytics/retention", async (req, res) => {
           focusSessions: focusOnDate.length,
           focusMinutes: focusMinutesOnDate,
           workoutsLogged: workoutsOnDate.length,
+          workoutMinutes: workoutMinutesOnDate,
+          totalMinutesSpentOnDate,
+          globalTotalMinutesSpent,
+          globalTotalFocusMinutes,
+          globalTotalWorkoutMinutes,
           aiCalls: aiOnDate.length,
           aiErrors: aiOnDate.filter((a) => !a.success).length,
         },
         loggedInUsers,
+        allUsersWithTime,
         onboardingFunnel: {
           totalSignups: users.length,
           completedOnboarding,

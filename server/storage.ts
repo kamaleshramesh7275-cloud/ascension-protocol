@@ -543,7 +543,9 @@ export interface IStorage {
   createAdminAuditLog(entry: InsertAdminAuditLog): Promise<AdminAuditLog>;
   getAdminAuditLogs(limit?: number): Promise<AdminAuditLog[]>;
   getAllTelemetryEventsSince(since: Date): Promise<TelemetryEvent[]>;
+  getAllTelemetryEventsAll(): Promise<TelemetryEvent[]>;
   getAllFocusSessionsAll(): Promise<FocusSession[]>;
+  getAllFocusDensitySessionsAll(): Promise<FocusDensitySession[]>;
   getAllWorkoutSessionsAll(): Promise<WorkoutSession[]>;
   getAllQuestsAll(): Promise<Quest[]>;
   getAllNotificationsAdmin(limit?: number): Promise<Notification[]>;
@@ -4141,8 +4143,16 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getAllTelemetryEventsAll(): Promise<TelemetryEvent[]> {
+    return Array.from(this.telemetryEvents.values());
+  }
+
   async getAllFocusSessionsAll(): Promise<FocusSession[]> {
     return Array.from(this.focusSessions.values());
+  }
+
+  async getAllFocusDensitySessionsAll(): Promise<FocusDensitySession[]> {
+    return Array.from(this.focusDensitySessionsMap.values());
   }
 
   async getAllWorkoutSessionsAll(): Promise<WorkoutSession[]> {
@@ -7038,9 +7048,19 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(telemetryEvents).where(gte(telemetryEvents.timestamp, since));
   }
 
+  async getAllTelemetryEventsAll(): Promise<TelemetryEvent[]> {
+    if (!db) return [];
+    return await db.select().from(telemetryEvents);
+  }
+
   async getAllFocusSessionsAll(): Promise<FocusSession[]> {
     if (!db) return [];
     return await db.select().from(focusSessions);
+  }
+
+  async getAllFocusDensitySessionsAll(): Promise<FocusDensitySession[]> {
+    if (!db) return [];
+    return await db.select().from(focusDensitySessions);
   }
 
   async getAllWorkoutSessionsAll(): Promise<WorkoutSession[]> {
