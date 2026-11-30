@@ -525,17 +525,20 @@ export default function AdminDashboard() {
         }
     };
 
-    const filteredUsers = users.filter(u =>
+    const userList = Array.isArray(users) ? users : [];
+    const guildList = Array.isArray(guilds) ? guilds : [];
+
+    const filteredUsers = userList.filter(u =>
         (u.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
         (u.email || "").toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     // Stats
     const stats = {
-        totalUsers: users.length,
-        totalGuilds: guilds.length,
-        totalXP: users.reduce((acc, u) => acc + u.xp, 0),
-        activeUsers: users.filter(u => new Date(u.createdAt).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000).length // Mock active
+        totalUsers: userList.length,
+        totalGuilds: guildList.length,
+        totalXP: userList.reduce((acc, u) => acc + (u.xp || 0), 0),
+        activeUsers: userList.filter(u => u.createdAt && new Date(u.createdAt).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000).length
     };
 
     if (isAuthenticated && isLoadingUsers) {

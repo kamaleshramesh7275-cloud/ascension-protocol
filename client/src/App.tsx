@@ -31,6 +31,7 @@ import { Capacitor } from "@capacitor/core";
 import { InAppUpdater } from "@/components/in-app-updater";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { App as CapApp } from "@capacitor/app";
+import { AdminErrorBoundary } from "@/components/admin-error-boundary";
 
 function NativeAppBridge() {
   const [location, setLocation] = useLocation();
@@ -290,15 +291,17 @@ function Router() {
   // Website-Only Direct Admin Route (ascensions.in/admin)
   // Accessible on desktop & mobile web browsers when directly navigating to /admin,
   // never inside the native Capacitor/mobile app wrapper.
-  if (
-    !Capacitor.isNativePlatform() &&
-    (window.location.pathname === "/admin" || window.location.pathname === "/admin/dashboard")
-  ) {
+  const rawPath = window.location.pathname.replace(/\/+$/, "") || "/";
+  const isAdminRoute = !Capacitor.isNativePlatform() && (rawPath === "/admin" || rawPath.startsWith("/admin/"));
+
+  if (isAdminRoute) {
     return (
-      <Switch>
-        <Route path="/admin" component={withSeo(AdminDashboard, { title: "Admin Control", url: "/admin" })} />
-        <Route path="/admin/dashboard">{() => <Redirect to="/admin" />}</Route>
-      </Switch>
+      <AdminErrorBoundary>
+        <Switch>
+          <Route path="/admin" component={withSeo(AdminDashboard, { title: "Admin Control", url: "/admin" })} />
+          <Route path="/admin/:rest*">{() => <AdminDashboard />}</Route>
+        </Switch>
+      </AdminErrorBoundary>
     );
   }
 
@@ -398,7 +401,9 @@ function Router() {
       <Route path="/login" component={withSeo(Login, { title: "Login", url: "/login" })} />
       <Route path="/ref/:code" component={ReferralRedirect} />
       <Route path="/covenant/:code" component={withSeo(CovenantViewPage, { title: "Bilateral Peer Covenant" })} />
+      <Route path="/admin" component={withSeo(AdminDashboard, { title: "Admin Control", url: "/admin" })} />
       <Route path="/admin/dashboard" component={withSeo(AdminDashboard, { title: "Admin Control" })} />
+      <Route path="/admin/:rest*">{() => <AdminDashboard />}</Route>
       <Route path="/privacy" component={withSeo(PrivacyPolicyPage, { title: "Privacy Policy", description: "Ascension Protocol Privacy Policy & User Data Protocol", url: "/privacy" })} />
       <Route path="/terms" component={withSeo(TermsOfServicePage, { title: "Terms of Service", description: "Ascension Protocol Terms of Service & Operator Compliance Charter", url: "/terms" })} />
 
@@ -480,7 +485,7 @@ function AppContent() {
   return (
     <>
       <AppTour />
-      {location === "/onboarding" || location === "/briefing-room" || location === "/air-gap-focus" || location === "/privacy" || location === "/terms" || location === "/about" || location === "/download" || location === "/contact" ? (
+      {location.startsWith("/admin") || location === "/onboarding" || location === "/briefing-room" || location === "/air-gap-focus" || location === "/privacy" || location === "/terms" || location === "/about" || location === "/download" || location === "/contact" ? (
         <Router />
       ) : (
         <SidebarProvider>
