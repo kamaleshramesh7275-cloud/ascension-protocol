@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -913,17 +913,23 @@ export function MasterAnomaliesView() {
   const [testResult, setTestResult] = useState<{ success?: boolean; message?: string } | null>(null);
 
   // Fetch Telegram Config
-  const { data: tgConfig, isLoading: tgLoading } = useQuery({
+  const { data: tgConfig } = useQuery<{
+    enabled?: boolean;
+    hasBotToken?: boolean;
+    botTokenMasked?: string | null;
+    chatId?: string | null;
+  }>({
     queryKey: ["admin", "telemetry", "telegram-config"],
     queryFn: () => adminFetch("/api/telemetry/telegram-config"),
-    onSuccess: (data: any) => {
-      if (!configLoaded) {
-        setTelegramEnabled(data.enabled || false);
-        setChatId(data.chatId || "");
-        setConfigLoaded(true);
-      }
-    },
   });
+
+  useEffect(() => {
+    if (tgConfig && !configLoaded) {
+      setTelegramEnabled(tgConfig.enabled || false);
+      setChatId(tgConfig.chatId || "");
+      setConfigLoaded(true);
+    }
+  }, [tgConfig, configLoaded]);
 
   // Fetch Anomalies
   const { data: anomaliesData, isLoading: anomaliesLoading, refetch } = useQuery({

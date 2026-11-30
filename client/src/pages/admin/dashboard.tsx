@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
     Trash2, Users, TrendingUp, Award, RefreshCw, Shield, ShoppingBag,
     Plus, Search, LogOut, LayoutDashboard, Settings, Activity, MessageSquare, Edit, Bell, Clock, Database, Download, Loader2, Map, Ban,
-    ChevronUp, ChevronDown, Check, GitBranch, ChevronLeft, ChevronRight, Calendar
+    ChevronUp, ChevronDown, Check, GitBranch, ChevronLeft, ChevronRight, Calendar, AlertTriangle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation } from "wouter";
