@@ -72,7 +72,7 @@ router.get("/analytics/retention", async (req, res) => {
 
     const payload = await cached(`retention:${dateParam}`, 30_000, async () => {
       const storage = getStorage();
-      const [users, focusAll, densityAll, workoutsAll, questsAll, telemetryAll, aiLogs] = await Promise.all([
+      const [users, focusAll, densityAll, workoutsAll, questsAll, telemetryAll, aiLogs, dailyTimeAll] = await Promise.all([
         storage.getAllUsers(),
         storage.getAllFocusSessionsAll(),
         storage.getAllFocusDensitySessionsAll(),
@@ -80,9 +80,22 @@ router.get("/analytics/retention", async (req, res) => {
         storage.getAllQuestsAll(),
         storage.getAllTelemetryEventsAll(),
         storage.getAiUsageLogsSince(new Date(Date.now() - 35 * 86400_000)),
+        storage.getAllUserDailyTime(),
       ]);
 
       // Pre-aggregate user time metrics across all tables
+      // 0. Daily user time tracking (ultra-low-overhead)
+      const userDailyActiveMinutesAllTime = new Map<string, number>();
+      const userDailyActiveMinutesDate = new Map<string, number>();
+      for (const dt of dailyTimeAll) {
+        const uid = dt.userId;
+        const activeMins = Math.round((dt.activeSeconds || 0) / 60);
+        userDailyActiveMinutesAllTime.set(uid, (userDailyActiveMinutesAllTime.get(uid) || 0) + activeMins);
+        if (dt.date === dateParam) {
+          userDailyActiveMinutesDate.set(uid, (userDailyActiveMinutesDate.get(uid) || 0) + activeMins);
+        }
+      }
+
       // 1. Focus duration: regular focusSessions (minutes) + focusDensitySessions (actualMinutes)
       const userFocusMinutesAllTime = new Map<string, number>();
       const userFocusMinutesDate = new Map<string, number>();
@@ -143,6 +156,9 @@ router.get("/analytics/retention", async (req, res) => {
         addActive(u.id, toYmd(u.createdAt));
         addActive(u.id, toYmd(u.lastActive));
       }
+      for (const dt of dailyTimeAll) {
+        if (dt.activeSeconds > 0) addActive(dt.userId, dt.date);
+      }
       for (const f of focusAll) addActive(f.userId, toYmd(f.completedAt));
       for (const d of densityAll) addActive(d.userId, toYmd(d.startedAt));
       for (const w of workoutsAll) addActive(w.userId, toYmd(w.startedAt));
@@ -156,19 +172,21 @@ router.get("/analytics/retention", async (req, res) => {
         const focusMinsAllTime = userFocusMinutesAllTime.get(uid) || 0;
         const workoutMinsAllTime = userWorkoutMinutesAllTime.get(uid) || 0;
         const appMinsAllTime = userAppMinutesAllTime.get(uid) || 0;
-        // Total time is max of app telemetry time vs combined focus+workout activity time to prevent double counting
-        const totalMinutesAllTime = Math.max(appMinsAllTime, focusMinsAllTime + workoutMinsAllTime);
+        const dailyActiveMinsAllTime = userDailyActiveMinutesAllTime.get(uid) || 0;
+        // Total time is max of app telemetry / daily active time vs combined focus+workout activity time to prevent double counting
+        const totalMinutesAllTime = Math.max(appMinsAllTime, dailyActiveMinsAllTime, focusMinsAllTime + workoutMinsAllTime);
 
         const focusMinsDate = userFocusMinutesDate.get(uid) || 0;
         const workoutMinsDate = userWorkoutMinutesDate.get(uid) || 0;
         const appMinsDate = userAppMinutesDate.get(uid) || 0;
-        const totalMinutesDate = Math.max(appMinsDate, focusMinsDate + workoutMinsDate);
+        const dailyActiveMinsDate = userDailyActiveMinutesDate.get(uid) || 0;
+        const totalMinutesDate = Math.max(appMinsDate, dailyActiveMinsDate, focusMinsDate + workoutMinsDate);
 
         return {
           totalMinutesAllTime,
           focusMinutesAllTime: focusMinsAllTime,
           workoutMinutesAllTime: workoutMinsAllTime,
-          appMinutesAllTime: appMinsAllTime,
+          appMinutesAllTime: Math.max(appMinsAllTime, dailyActiveMinsAllTime),
           totalMinutesDate,
           focusMinutesDate: focusMinsDate,
           workoutMinutesDate: workoutMinsDate,

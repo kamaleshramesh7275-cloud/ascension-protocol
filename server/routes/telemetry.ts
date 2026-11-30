@@ -138,4 +138,86 @@ router.post("/test-telegram", requireAdmin, async (req: Request, res: Response) 
   }
 });
 
+/**
+ * Session Flush for Mobile & Web clients
+ * High-performance, ultra-low-overhead atomic daily time tracking
+ */
+router.post("/session-flush", async (req: Request, res: Response) => {
+  try {
+    let user = (req as any).user;
+
+    // If req.user is not yet populated, attempt token resolution if Authorization header exists
+    if (!user && req.headers.authorization?.startsWith("Bearer ")) {
+      const token = req.headers.authorization.slice(7).trim();
+      if (token.startsWith("local_jwt.")) {
+        const { verifyLocalSessionToken } = await import("../middleware/auth");
+        const verified = verifyLocalSessionToken(token);
+        if (verified) {
+          user = await storage.getUserByFirebaseUid(verified.uid);
+        }
+      } else if (process.env.ALLOW_TEST_AUTH === "true" && token.startsWith("test_token_")) {
+        const uid = token.replace("test_token_", "");
+        user = await storage.getUserByFirebaseUid(uid);
+      }
+    }
+
+    const userId = user?.id || req.body.userId;
+    if (!userId) {
+      return res.status(401).json({ error: "Authentication required to record session time" });
+    }
+
+    const { seconds, localDate, focusSeconds, workoutSeconds } = req.body;
+
+    const parsedSeconds = parseInt(seconds, 10);
+    if (isNaN(parsedSeconds) || parsedSeconds <= 0 || parsedSeconds > 1800) {
+      return res.status(400).json({ error: "seconds must be an integer between 1 and 1800" });
+    }
+
+    const parsedFocus = focusSeconds !== undefined ? parseInt(focusSeconds, 10) : 0;
+    const parsedWorkout = workoutSeconds !== undefined ? parseInt(workoutSeconds, 10) : 0;
+
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    const targetDate = (typeof localDate === "string" && datePattern.test(localDate))
+      ? localDate
+      : new Date().toISOString().split("T")[0];
+
+    await storage.recordUserDailyTime(userId, targetDate, {
+      activeSeconds: parsedSeconds,
+      focusSeconds: Math.max(0, isNaN(parsedFocus) ? 0 : parsedFocus),
+      workoutSeconds: Math.max(0, isNaN(parsedWorkout) ? 0 : parsedWorkout),
+    });
+
+    // Touch lastActive defensively
+    storage.updateUser(userId, { lastActive: new Date() }).catch(() => {});
+
+    return res.status(200).json({
+      success: true,
+      userId,
+      date: targetDate,
+      addedSeconds: parsedSeconds,
+    });
+  } catch (err: any) {
+    console.error("[SESSION FLUSH ERROR]", err);
+    return res.status(500).json({ error: "Failed to record session time" });
+  }
+});
+
+/**
+ * Get daily time stats for current user
+ */
+router.get("/daily-time", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const userId = user?.id || (req.query.userId as string);
+    if (!userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+    const date = (req.query.date as string) || new Date().toISOString().split("T")[0];
+    const daily = await storage.getUserDailyTime(userId, date);
+    return res.json({ daily: daily || { activeSeconds: 0, focusSeconds: 0, workoutSeconds: 0 } });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 export default router;

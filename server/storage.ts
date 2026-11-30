@@ -197,10 +197,13 @@ import {
   systemAnomalies,
   type SystemAnomaly,
   type InsertSystemAnomaly,
+  userDailyTime,
+  type UserDailyTime,
+  type InsertUserDailyTime,
   type RivalDivisionMember,
   type InsertRivalDivisionMember
 } from "@shared/schema";
-import { eq, and, desc, asc, lt, gt, gte, lte, ne, or, inArray, isNotNull } from "drizzle-orm"; // Import operators
+import { eq, and, desc, asc, lt, gt, gte, lte, ne, or, inArray, isNotNull, sql } from "drizzle-orm"; // Import operators
 import { CAMPAIGNS_DATA, getCampaignDailyQuests } from "./data/campaigns";
 import { DEFAULT_EXERCISES } from "./data/exercises";
 import bcrypt from "bcryptjs";
@@ -554,6 +557,11 @@ export interface IStorage {
   getAllWorkoutSessionsAll(): Promise<WorkoutSession[]>;
   getAllQuestsAll(): Promise<Quest[]>;
   getAllNotificationsAdmin(limit?: number): Promise<Notification[]>;
+  recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number): Promise<void>;
+  getUserDailyTime(userId: string, date: string): Promise<UserDailyTime | null>;
+  getAllUserDailyTimeForDate(date: string): Promise<UserDailyTime[]>;
+  getAllUserDailyTime(): Promise<UserDailyTime[]>;
+  getUserDailyTimeHistory(userId: string, limit?: number): Promise<UserDailyTime[]>;
 }
 
 // Shop Items
@@ -734,6 +742,7 @@ export class MemStorage implements IStorage {
   private aiUsageLogsList: AiUsageLog[];
   private adminAuditLogsList: AdminAuditLog[];
   private systemAnomaliesList: SystemAnomaly[];
+  private userDailyTimeMap: Map<string, UserDailyTime>;
 
   constructor() {
     this.guilds = new Map();
@@ -837,6 +846,7 @@ export class MemStorage implements IStorage {
     this.aiUsageLogsList = [];
     this.adminAuditLogsList = [];
     this.systemAnomaliesList = [];
+    this.userDailyTimeMap = new Map();
 
     // Seed default exercises in MemStorage for workout logging without Postgres
     DEFAULT_EXERCISES.forEach((ex, idx) => {
@@ -4167,6 +4177,50 @@ export class MemStorage implements IStorage {
     return this.systemAnomaliesList.slice(0, limit);
   }
 
+  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number): Promise<void> {
+    const key = `${userId}_${date}`;
+    const activeInc = typeof increments === "number" ? increments : (increments.activeSeconds ?? 0);
+    const focusInc = typeof increments === "number" ? 0 : (increments.focusSeconds ?? 0);
+    const workoutInc = typeof increments === "number" ? 0 : (increments.workoutSeconds ?? 0);
+
+    const existing = this.userDailyTimeMap.get(key);
+    if (existing) {
+      existing.activeSeconds += activeInc;
+      existing.focusSeconds += focusInc;
+      existing.workoutSeconds += workoutInc;
+      existing.updatedAt = new Date();
+    } else {
+      this.userDailyTimeMap.set(key, {
+        id: randomUUID(),
+        userId,
+        date,
+        activeSeconds: activeInc,
+        focusSeconds: focusInc,
+        workoutSeconds: workoutInc,
+        updatedAt: new Date(),
+      });
+    }
+  }
+
+  async getUserDailyTime(userId: string, date: string): Promise<UserDailyTime | null> {
+    return this.userDailyTimeMap.get(`${userId}_${date}`) ?? null;
+  }
+
+  async getAllUserDailyTimeForDate(date: string): Promise<UserDailyTime[]> {
+    return Array.from(this.userDailyTimeMap.values()).filter(t => t.date === date);
+  }
+
+  async getAllUserDailyTime(): Promise<UserDailyTime[]> {
+    return Array.from(this.userDailyTimeMap.values());
+  }
+
+  async getUserDailyTimeHistory(userId: string, limit = 30): Promise<UserDailyTime[]> {
+    return Array.from(this.userDailyTimeMap.values())
+      .filter(t => t.userId === userId)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, limit);
+  }
+
   async getAllTelemetryEventsSince(since: Date): Promise<TelemetryEvent[]> {
     const sinceMs = since.getTime();
     return Array.from(this.telemetryEvents.values()).filter(
@@ -7095,6 +7149,51 @@ export class DatabaseStorage implements IStorage {
   async getSystemAnomalies(limit = 100): Promise<SystemAnomaly[]> {
     if (!db) return [];
     return await db.select().from(systemAnomalies).orderBy(desc(systemAnomalies.createdAt)).limit(limit);
+  }
+
+  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number): Promise<void> {
+    if (!db) return;
+    const activeInc = typeof increments === "number" ? increments : (increments.activeSeconds ?? 0);
+    const focusInc = typeof increments === "number" ? 0 : (increments.focusSeconds ?? 0);
+    const workoutInc = typeof increments === "number" ? 0 : (increments.workoutSeconds ?? 0);
+
+    await db.insert(userDailyTime).values({
+      userId,
+      date,
+      activeSeconds: activeInc,
+      focusSeconds: focusInc,
+      workoutSeconds: workoutInc,
+      updatedAt: new Date(),
+    }).onConflictDoUpdate({
+      target: [userDailyTime.userId, userDailyTime.date],
+      set: {
+        activeSeconds: sql`${userDailyTime.activeSeconds} + ${activeInc}`,
+        focusSeconds: sql`${userDailyTime.focusSeconds} + ${focusInc}`,
+        workoutSeconds: sql`${userDailyTime.workoutSeconds} + ${workoutInc}`,
+        updatedAt: new Date(),
+      },
+    });
+  }
+
+  async getUserDailyTime(userId: string, date: string): Promise<UserDailyTime | null> {
+    if (!db) return null;
+    const [row] = await db.select().from(userDailyTime).where(and(eq(userDailyTime.userId, userId), eq(userDailyTime.date, date))).limit(1);
+    return row ?? null;
+  }
+
+  async getAllUserDailyTimeForDate(date: string): Promise<UserDailyTime[]> {
+    if (!db) return [];
+    return await db.select().from(userDailyTime).where(eq(userDailyTime.date, date));
+  }
+
+  async getAllUserDailyTime(): Promise<UserDailyTime[]> {
+    if (!db) return [];
+    return await db.select().from(userDailyTime);
+  }
+
+  async getUserDailyTimeHistory(userId: string, limit = 30): Promise<UserDailyTime[]> {
+    if (!db) return [];
+    return await db.select().from(userDailyTime).where(eq(userDailyTime.userId, userId)).orderBy(desc(userDailyTime.date)).limit(limit);
   }
 
   async getAllTelemetryEventsSince(since: Date): Promise<TelemetryEvent[]> {

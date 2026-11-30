@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp, jsonb, decimal, index } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, jsonb, decimal, index, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -2369,6 +2369,23 @@ export const systemAnomalies = pgTable("system_anomalies", {
 
 export type SystemAnomaly = typeof systemAnomalies.$inferSelect;
 export type InsertSystemAnomaly = typeof systemAnomalies.$inferInsert;
+
+export const userDailyTime = pgTable("user_daily_time", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  date: text("date").notNull(), // 'YYYY-MM-DD' formatted in user's local timezone
+  activeSeconds: integer("active_seconds").default(0).notNull(),
+  focusSeconds: integer("focus_seconds").default(0).notNull(),
+  workoutSeconds: integer("workout_seconds").default(0).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  userDateIdx: uniqueIndex("user_daily_time_user_date_idx").on(table.userId, table.date),
+  dateIdx: index("user_daily_time_date_idx").on(table.date),
+  userIdIdx: index("user_daily_time_user_id_idx").on(table.userId),
+}));
+
+export type UserDailyTime = typeof userDailyTime.$inferSelect;
+export type InsertUserDailyTime = typeof userDailyTime.$inferInsert;
 
 
 

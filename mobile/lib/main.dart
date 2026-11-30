@@ -9,6 +9,7 @@ import 'core/notifications/notification_service.dart';
 import 'core/sync/sync_queue.dart';
 import 'core/observability/telemetry_service.dart';
 import 'core/observability/hunter_nav_observer.dart';
+import 'core/observability/app_session_tracker.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/profile_setup_screen.dart';
 import 'features/briefing/briefing_screen.dart';
@@ -52,6 +53,7 @@ void main() async {
   // Initialize Firebase Cloud Messaging & offline sync queue listener
   await NotificationService.initialize();
   SyncQueueService.initializeConnectivityListener();
+  AppSessionTracker.instance.initialize();
 
   // Immersive Edge-to-Edge System Bar Styling
   SystemChrome.setSystemUIOverlayStyle(

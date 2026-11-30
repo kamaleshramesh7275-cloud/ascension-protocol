@@ -57,4 +57,66 @@ describe("Telemetry & Anomaly Ingestion API", () => {
     const res = await request(app).get("/api/telemetry/anomalies");
     expect(res.status).toBe(403);
   });
+
+  describe("Session Flush & Daily Time Tracking", () => {
+    it("rejects session flush with 401 when unauthenticated and no userId", async () => {
+      const res = await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({ seconds: 120, localDate: "2026-11-30" });
+
+      expect(res.status).toBe(401);
+      expect(res.body.error).toBeDefined();
+    });
+
+    it("rejects session flush with 400 when seconds is invalid (> 1800 or <= 0)", async () => {
+      const resTooHigh = await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({ userId: "test_user_1", seconds: 3600, localDate: "2026-11-30" });
+
+      expect(resTooHigh.status).toBe(400);
+
+      const resNegative = await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({ userId: "test_user_1", seconds: -50, localDate: "2026-11-30" });
+
+      expect(resNegative.status).toBe(400);
+    });
+
+    it("successfully records session time and accumulates daily totals", async () => {
+      // First flush: 120s active
+      const res1 = await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({
+          userId: "test_user_1",
+          seconds: 120,
+          localDate: "2026-11-30",
+          focusSeconds: 60,
+        });
+
+      expect(res1.status).toBe(200);
+      expect(res1.body.success).toBe(true);
+      expect(res1.body.addedSeconds).toBe(120);
+
+      // Second flush: 180s active
+      const res2 = await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({
+          userId: "test_user_1",
+          seconds: 180,
+          localDate: "2026-11-30",
+          workoutSeconds: 90,
+        });
+
+      expect(res2.status).toBe(200);
+
+      // Check daily time endpoint
+      const statsRes = await request(app)
+        .get("/api/telemetry/daily-time?userId=test_user_1&date=2026-11-30");
+
+      expect(statsRes.status).toBe(200);
+      expect(statsRes.body.daily.activeSeconds).toBe(300); // 120 + 180
+      expect(statsRes.body.daily.focusSeconds).toBe(60);
+      expect(statsRes.body.daily.workoutSeconds).toBe(90);
+    });
+  });
 });

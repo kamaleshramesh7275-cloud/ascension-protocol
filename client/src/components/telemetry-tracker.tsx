@@ -59,6 +59,8 @@ export function TelemetryTracker() {
   const [location] = useLocation();
   const { user } = useAuth();
   const locationRef = useRef(location);
+  const activeSecondsRef = useRef(0);
+  const lastActiveTimestampRef = useRef<number>(Date.now());
 
   useEffect(() => {
     locationRef.current = location;
@@ -71,39 +73,86 @@ export function TelemetryTracker() {
   }, [location]);
 
   useEffect(() => {
-    // Only track authenticated users
     if (!user) return;
 
-    const HEARTBEAT_INTERVAL_MS = 10000; // 10 seconds heartbeat
-    const HEARTBEAT_DURATION_S = 10;
+    const flushAccumulated = async () => {
+      const now = Date.now();
+      if (document.visibilityState === "visible") {
+        const elapsed = Math.round((now - lastActiveTimestampRef.current) / 1000);
+        if (elapsed > 0 && elapsed < 60) {
+          activeSecondsRef.current += elapsed;
+        }
+      }
+      lastActiveTimestampRef.current = now;
 
-    const sendHeartbeat = async () => {
-      // Only track if document is visible/active (don't track idle background tabs)
-      if (document.visibilityState !== "visible") return;
+      const secondsToFlush = activeSecondsRef.current;
+      if (secondsToFlush < 5) return;
 
-      const tabName = mapPathToTabName(locationRef.current);
-      // Skip tracking Admin Dashboard usage so it doesn't clutter normal user stats
-      if (tabName === "Admin Dashboard") return;
+      activeSecondsRef.current = 0;
+      const localDate = new Date().toISOString().split("T")[0];
 
       try {
-        await apiRequest("POST", "/api/telemetry", {
-          eventType: "tab_usage",
-          eventName: tabName,
-          duration: HEARTBEAT_DURATION_S,
+        await apiRequest("POST", "/api/telemetry/session-flush", {
+          seconds: Math.min(secondsToFlush, 1800),
+          localDate,
+          userId: user.id,
         });
-      } catch (e) {
-        // Silently catch errors to avoid UI disruption
+      } catch (err) {
+        // Restore on error so next flush attempts it
+        activeSecondsRef.current += secondsToFlush;
       }
     };
 
-    // Send immediate heartbeat on mount/location change
-    sendHeartbeat();
+    // Low-overhead local accumulator (0 network calls, 0 DB writes)
+    const localTicker = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        activeSecondsRef.current += 1;
+        lastActiveTimestampRef.current = Date.now();
+      }
+    }, 1000);
 
-    // Setup periodic heartbeats
-    const interval = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
+    // Flush every 5 minutes (300s) during continuous active browsing
+    const safetyFlushInterval = setInterval(() => {
+      if (activeSecondsRef.current >= 30) {
+        flushAccumulated();
+      }
+    }, 300000);
 
-    return () => clearInterval(interval);
-  }, [user, location]);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushAccumulated();
+      } else {
+        lastActiveTimestampRef.current = Date.now();
+      }
+    };
+
+    const handleBeforeUnload = () => {
+      const secs = activeSecondsRef.current;
+      if (secs >= 5) {
+        const localDate = new Date().toISOString().split("T")[0];
+        const payload = JSON.stringify({
+          seconds: Math.min(secs, 1800),
+          localDate,
+          userId: user.id,
+        });
+        if (navigator.sendBeacon) {
+          const blob = new Blob([payload], { type: "application/json" });
+          navigator.sendBeacon("/api/telemetry/session-flush", blob);
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      clearInterval(localTicker);
+      clearInterval(safetyFlushInterval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      flushAccumulated();
+    };
+  }, [user]);
 
   return null; // Renderless tracking component
 }
