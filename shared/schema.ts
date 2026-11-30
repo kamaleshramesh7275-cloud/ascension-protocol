@@ -2246,6 +2246,14 @@ export interface GlobalSystemConfigValue {
     bossDailyDamageCapPct: number;
     guildSwitchCooldownHours: number;
   };
+  aiLimits?: {
+    dailyCapPerUser: number;
+    dailyCapPerProvider: number;
+    monthlyBudgetUsd: number;
+    primaryProvider: string;
+    enableDeterministicFallback: boolean;
+    features: Record<string, { enabled: boolean; dailyCapPerUser: number; maxTokens: number }>;
+  };
   latestRelease?: {
     version: string;
     buildNumber: number;
@@ -2298,6 +2306,21 @@ export const DEFAULT_SYSTEM_CONFIG: GlobalSystemConfigValue = {
     bossDailyDamageCapPct: 35,
     guildSwitchCooldownHours: 24,
   },
+  aiLimits: {
+    dailyCapPerUser: 3,
+    dailyCapPerProvider: 5000,
+    monthlyBudgetUsd: 25.0,
+    primaryProvider: "gemini",
+    enableDeterministicFallback: true,
+    features: {
+      roadmap: { enabled: true, dailyCapPerUser: 2, maxTokens: 2500 },
+      deliverable_review: { enabled: true, dailyCapPerUser: 5, maxTokens: 800 },
+      unstick: { enabled: true, dailyCapPerUser: 5, maxTokens: 600 },
+      workout_split: { enabled: true, dailyCapPerUser: 2, maxTokens: 2000 },
+      weekly_audit: { enabled: true, dailyCapPerUser: 1, maxTokens: 1500 },
+      coach_flavor: { enabled: true, dailyCapPerUser: 5, maxTokens: 500 },
+    },
+  },
   telegramAlerts: {
     enabled: false,
     alertTypes: {
@@ -2322,7 +2345,12 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id"),
   feature: text("feature").notNull(), // roadmap | deliverable_review | unstick | workout_split | weekly_audit | coach_flavor
-  provider: text("provider").notNull(), // gemini | openai | groq | cache
+  provider: text("provider").notNull(), // gemini | openai | groq | openrouter | custom_openai | deterministic | cache
+  model: text("model"),
+  promptTokens: integer("prompt_tokens").default(0).notNull(),
+  completionTokens: integer("completion_tokens").default(0).notNull(),
+  totalTokens: integer("total_tokens").default(0).notNull(),
+  costEstimatedMicrocents: integer("cost_estimated_microcents").default(0).notNull(),
   cacheHit: boolean("cache_hit").default(false).notNull(),
   success: boolean("success").default(true).notNull(),
   latencyMs: integer("latency_ms").default(0).notNull(),
@@ -2331,6 +2359,8 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
 }, (table) => ({
   createdAtIdx: index("ai_usage_created_at_idx").on(table.createdAt),
   providerIdx: index("ai_usage_provider_idx").on(table.provider),
+  featureIdx: index("ai_usage_feature_idx").on(table.feature),
+  userIdIdx: index("ai_usage_user_id_idx").on(table.userId),
 }));
 
 export type AiUsageLog = typeof aiUsageLogs.$inferSelect;

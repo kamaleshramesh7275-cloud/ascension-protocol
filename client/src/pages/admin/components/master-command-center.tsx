@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ChevronLeft, ChevronRight, Download, RefreshCw, Shield, Users, Cpu, Sliders,
-  Bug, Send, History, Eye, Ban, Sparkles, CheckCircle2, AlertTriangle, Loader2, Clock, Timer
+  Bug, Send, History, Eye, Ban, Sparkles, CheckCircle2, AlertTriangle, Loader2, Clock, Timer,
+  Flame, Zap, Swords, Coins, HeartHandshake, UserX, Target, BarChart3, TrendingUp, AlertCircle, ArrowUpRight, Check, X
 } from "lucide-react";
 
 function getAdminHeaders(): Record<string, string> {
@@ -526,28 +527,104 @@ export function MasterProgressMatrixView() {
 /**
  * 3. AI Usage, Remaining Quotas & Client Error Diagnostics
  */
+/**
+ * 3. AI Limits, Computations & Dynamic Governance
+ */
 export function MasterAiLimitsView() {
+  const qc = useQueryClient();
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["/api/admin/master/analytics/limits"],
     queryFn: () => adminFetch("/api/admin/master/analytics/limits"),
   });
 
+  const [savingFeature, setSavingFeature] = useState<string | null>(null);
+
+  const toggleFeatureMutation = useMutation({
+    mutationFn: async ({ featureKey, enabled }: { featureKey: string; enabled: boolean }) => {
+      setSavingFeature(featureKey);
+      const currentFeatures = data?.aiLimits?.features || {};
+      const updatedFeature = { ...(currentFeatures[featureKey] || {}), enabled };
+      return adminFetch("/api/admin/master/ai-limits", {
+        method: "PATCH",
+        body: JSON.stringify({
+          features: {
+            ...currentFeatures,
+            [featureKey]: updatedFeature,
+          },
+        }),
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/admin/master/analytics/limits"] });
+      setSavingFeature(null);
+    },
+    onError: () => setSavingFeature(null),
+  });
+
   if (isLoading) return <div className="py-12 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-purple-400" /></div>;
+
+  const comps = data?.computations || {};
+  const aiLimits = data?.aiLimits || {};
+  const features = aiLimits.features || {};
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <Cpu className="w-5 h-5 text-purple-400" /> AI Limits & Computation Engine
+          </h2>
+          <p className="text-xs text-zinc-400">Token tracking, live USD cost estimation, and granular feature governance</p>
+        </div>
         <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Quotas</Button>
       </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label="AI Calls Today" value={data?.aiSummary?.callsToday ?? 0} sub={`7d Total: ${data?.aiSummary?.calls7d ?? 0}`} />
-        <StatCard label="AI Errors Today" value={data?.aiSummary?.errorsToday ?? 0} sub="Fallback/provider failures" />
-        <StatCard label="Active Cooldowns" value={(data?.activeCooldowns?.doubleDungeonActive ?? 0) + (data?.activeCooldowns?.monarchDomainActive ?? 0)} sub={`Guild CDs: ${data?.activeCooldowns?.guildCooldownUsers ?? 0}`} />
-        <StatCard label="Feedback Cap" value={`${data?.limits?.dailyFeedbackLimit ?? 5}/day`} sub={`User AI Cap: ${data?.limits?.aiDailyCapPerUser ?? 2}/DAU`} />
+        <StatCard label="AI Calls Today" value={data?.aiSummary?.callsToday ?? 0} sub={`7d Total: ${data?.aiSummary?.calls7d ?? 0} calls`} />
+        <StatCard label="Tokens Today" value={(comps.tokensToday ?? 0).toLocaleString()} sub={`${(comps.promptTokensToday ?? 0).toLocaleString()} in / ${(comps.completionTokensToday ?? 0).toLocaleString()} out`} />
+        <StatCard label="Est. Cost Today" value={`$${comps.costTodayUsd ?? "0.00"}`} sub={`7d Cost: $${comps.cost7dUsd ?? "0.00"}`} />
+        <StatCard label="Monthly Budget" value={`$${comps.cost7dUsd ?? "0.00"} / $${comps.monthlyBudgetUsd ?? "25"}`} sub={`${comps.budgetUsedPct ?? 0}% of monthly limit`} />
       </div>
 
+      {/* Feature Limits & Toggles Matrix */}
       <Card className="bg-zinc-900/80 border-zinc-800">
-        <CardHeader><CardTitle className="text-base">AI Provider Quotas & Remaining Headroom</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center justify-between">
+            <span>Core AI Feature Controls & Quotas</span>
+            <Badge variant="outline" className="text-xs border-purple-500/40 text-purple-300">Live Governance</Badge>
+          </CardTitle>
+          <CardDescription className="text-xs">Toggle individual AI features on or off instantly across mobile & web</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {Object.entries(features).map(([key, cfg]: [string, any]) => {
+              const isEnabled = cfg.enabled !== false;
+              const isUpdating = savingFeature === key;
+              return (
+                <div key={key} className="p-3 rounded-lg bg-black/40 border border-zinc-800 flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-sm capitalize text-zinc-200">{key.replace("_", " ")}</div>
+                    <div className="text-xs text-zinc-500">Cap: {cfg.dailyCapPerUser ?? 3}/user • Max {cfg.maxTokens ?? 1000} tok</div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={isEnabled ? "default" : "secondary"}
+                    className={`h-7 px-3 text-xs font-semibold ${isEnabled ? "bg-emerald-600 hover:bg-emerald-500" : "bg-zinc-800 text-zinc-400"}`}
+                    disabled={isUpdating}
+                    onClick={() => toggleFeatureMutation.mutate({ featureKey: key, enabled: !isEnabled })}
+                  >
+                    {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : isEnabled ? "ENABLED" : "DISABLED"}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Provider Quotas */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">AI Provider Quotas & Free-Tier Headroom</CardTitle></CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
@@ -567,7 +644,7 @@ export function MasterAiLimitsView() {
                   <TableCell>{p.callsToday}</TableCell>
                   <TableCell className="text-green-400 font-semibold">{p.remainingToday} / {p.capPerDay}</TableCell>
                   <TableCell>{p.calls7d}</TableCell>
-                  <TableCell>{p.errors7d}</TableCell>
+                  <TableCell className={p.errors7d > 0 ? "text-amber-400" : ""}>{p.errors7d}</TableCell>
                   <TableCell>{p.avgLatencyMs} ms</TableCell>
                 </TableRow>
               ))}
@@ -576,24 +653,681 @@ export function MasterAiLimitsView() {
         </CardContent>
       </Card>
 
+      {/* Top AI Consumers */}
       <Card className="bg-zinc-900/80 border-zinc-800">
-        <CardHeader><CardTitle className="text-base">Recent Client Error Diagnostics (from Bug Reports)</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          {(data?.recentClientErrors || []).length === 0 ? (
-            <div className="text-sm text-zinc-500">No client error logs attached yet.</div>
+        <CardHeader><CardTitle className="text-base">Top AI Consumer Operatives (7-Day)</CardTitle></CardHeader>
+        <CardContent>
+          {(data?.topAiUsers || []).length === 0 ? (
+            <div className="text-sm text-zinc-500 py-4 text-center">No AI usage recorded yet.</div>
           ) : (
-            (data?.recentClientErrors || []).map((item: any) => (
-              <div key={item.feedbackId} className="p-3 rounded-lg bg-black/50 border border-zinc-800 text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="font-bold text-red-400">{item.title}</span>
-                  <span className="text-zinc-400">{item.userName} • {item.os} • v{item.appVersion}</span>
-                </div>
-                {item.recentErrors.slice(0, 3).map((e: any, i: number) => (
-                  <div key={i} className="font-mono text-zinc-300">[{e.statusCode || "ERR"}] {e.endpoint || ""} — {e.message}</div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Hunter</TableHead>
+                  <TableHead>Rank</TableHead>
+                  <TableHead>Calls (7d)</TableHead>
+                  <TableHead>Tokens (7d)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.topAiUsers.map((u: any) => (
+                  <TableRow key={u.userId}>
+                    <TableCell>
+                      <div className="font-semibold text-zinc-200">{u.name}</div>
+                      <div className="text-xs text-zinc-500">{u.email}</div>
+                    </TableCell>
+                    <TableCell><Badge variant="outline" className="text-xs">{u.tier} • Lv.{u.level}</Badge></TableCell>
+                    <TableCell>{u.calls7d}</TableCell>
+                    <TableCell className="font-mono text-purple-400">{u.tokens7d.toLocaleString()}</TableCell>
+                  </TableRow>
                 ))}
-              </div>
-            ))
+              </TableBody>
+            </Table>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Recent AI Stream */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">Recent AI Execution Stream</CardTitle></CardHeader>
+        <CardContent>
+          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+            {(data?.recentAiLogs || []).map((l: any) => (
+              <div key={l.id} className="p-2.5 rounded-lg bg-black/40 border border-zinc-800/80 text-xs flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-xs border-zinc-700 uppercase font-mono">{l.feature}</Badge>
+                  <span className="text-zinc-400 font-mono">{l.model}</span>
+                </div>
+                <div className="flex items-center gap-4 text-zinc-400 font-mono">
+                  <span>{l.tokens} tok</span>
+                  <span>{l.latencyMs}ms</span>
+                  <Badge variant={l.success ? "default" : "destructive"} className="text-xs">
+                    {l.success ? "SUCCESS" : "FAILED"}
+                  </Badge>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Friction & Issue Diagnostics
+ */
+export function MasterFrictionView() {
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ["/api/admin/master/analytics/friction"],
+    queryFn: () => adminFetch("/api/admin/master/analytics/friction"),
+  });
+
+  if (isLoading) return <div className="py-12 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-purple-400" /></div>;
+
+  const s = data?.summary || {};
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-amber-400" /> Friction & Issue Diagnostics
+          </h2>
+          <p className="text-xs text-zinc-400">Pinpoint screen freezes, dead taps, slow APIs, and device crash hotspots</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Issues</Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatCard label="Crashes (7d)" value={s.totalCrashes ?? 0} sub="Fatal app exceptions" />
+        <StatCard label="Screen Stalls (>7s)" value={s.totalStalls ?? 0} sub="Frozen loading spinners" />
+        <StatCard label="Dead-Tap Events" value={s.totalDeadTaps ?? 0} sub="Unresponsive button taps" />
+        <StatCard label="Stability Index" value={`${s.stabilityIndexPct ?? 100}%`} sub="System reliability score" />
+      </div>
+
+      {/* Screen Stall Heatmap */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">Screen Stall & Freeze Hotspots</CardTitle></CardHeader>
+        <CardContent>
+          {(data?.screenStalls || []).length === 0 ? (
+            <div className="text-sm text-zinc-500 py-4 text-center">Zero screen stalls recorded. All pages load smoothly.</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Screen</TableHead>
+                  <TableHead>Stall Count</TableHead>
+                  <TableHead>Avg Latency</TableHead>
+                  <TableHead>Max Latency</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.screenStalls.map((row: any) => (
+                  <TableRow key={row.screen}>
+                    <TableCell className="font-bold text-amber-300">{row.screen}</TableCell>
+                    <TableCell><Badge variant="destructive">{row.count} stalls</Badge></TableCell>
+                    <TableCell>{row.avgLatencyMs} ms</TableCell>
+                    <TableCell className="text-red-400">{row.maxLatencyMs} ms</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Dead-Tap & Navigation Freeze Hotspots */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">Dead-Tap & Navigation Blockers</CardTitle></CardHeader>
+        <CardContent>
+          {(data?.deadTapHotspots || []).length === 0 ? (
+            <div className="text-sm text-zinc-500 py-4 text-center">No dead-tap events detected.</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Screen</TableHead>
+                  <TableHead>Blocked Count</TableHead>
+                  <TableHead>Recent Navigation History</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.deadTapHotspots.map((row: any) => (
+                  <TableRow key={row.screen}>
+                    <TableCell className="font-semibold text-zinc-200">{row.screen}</TableCell>
+                    <TableCell><Badge variant="outline" className="border-amber-500 text-amber-400">{row.count} taps</Badge></TableCell>
+                    <TableCell className="font-mono text-xs text-zinc-400">{row.recentRoutes?.join(" -> ") || "—"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Slow & Failing APIs */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">Slow API Routes (&gt;4000ms) & Failures</CardTitle></CardHeader>
+        <CardContent>
+          {(data?.slowApis || []).length === 0 ? (
+            <div className="text-sm text-zinc-500 py-4 text-center">No slow API responses detected. All APIs respond sub-second.</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Endpoint</TableHead>
+                  <TableHead>Incident Count</TableHead>
+                  <TableHead>Avg Latency</TableHead>
+                  <TableHead>Status Codes</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.slowApis.map((row: any) => (
+                  <TableRow key={row.endpoint}>
+                    <TableCell className="font-mono text-xs text-cyan-300">{row.endpoint}</TableCell>
+                    <TableCell>{row.count}</TableCell>
+                    <TableCell className="text-amber-400 font-semibold">{row.avgLatencyMs} ms</TableCell>
+                    <TableCell className="text-xs text-zinc-400">{JSON.stringify(row.statusCodes)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Feature Optimization & Drop-off Funnels
+ */
+export function MasterFeaturesView() {
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ["/api/admin/master/analytics/features"],
+    queryFn: () => adminFetch("/api/admin/master/analytics/features"),
+  });
+
+  if (isLoading) return <div className="py-12 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-purple-400" /></div>;
+
+  const funnels = data?.funnels || {};
+  const correlations = data?.retentionCorrelations || {};
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <Target className="w-5 h-5 text-emerald-400" /> Feature Optimization & Drop-Off Funnels
+          </h2>
+          <p className="text-xs text-zinc-400">Discover where users abandon flows and which features drive 30-day retention</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Funnels</Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <StatCard
+          label="Focus Sanctum Completion"
+          value={`${funnels.focusSanctum?.completionRatePct ?? 0}%`}
+          sub={`${funnels.focusSanctum?.completed ?? 0} finished / ${funnels.focusSanctum?.abandoned ?? 0} abandoned`}
+        />
+        <StatCard
+          label="Workout Completion"
+          value={`${funnels.workoutLogger?.completionRatePct ?? 0}%`}
+          sub={`${funnels.workoutLogger?.completed ?? 0} full workouts logged`}
+        />
+        <StatCard
+          label="Onboarding Awakening"
+          value={`${funnels.onboarding?.completionRatePct ?? 0}%`}
+          sub={`${funnels.onboarding?.completed ?? 0} of ${funnels.onboarding?.total ?? 0} finished setup`}
+        />
+      </div>
+
+      {/* Retention Driver Lift */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">Day-30 Retention Driver Lift (The "Aha!" Moment)</CardTitle></CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 rounded-lg bg-black/40 border border-zinc-800">
+              <div className="text-xs text-zinc-400">Baseline D30 Retention</div>
+              <div className="text-2xl font-bold text-zinc-200 mt-1">{correlations.baselineD30Pct ?? 0}%</div>
+              <div className="text-xs text-zinc-500 mt-1">Average hunter cohort retention</div>
+            </div>
+            <div className="p-4 rounded-lg bg-black/40 border border-emerald-900/40">
+              <div className="text-xs text-emerald-400 font-semibold">Focus Sanctum Users</div>
+              <div className="text-2xl font-bold text-emerald-300 mt-1">{correlations.focusD30Pct ?? 0}%</div>
+              <div className="text-xs text-emerald-400 mt-1">+{correlations.liftFromFocus ?? 0}% retention lift</div>
+            </div>
+            <div className="p-4 rounded-lg bg-black/40 border border-cyan-900/40">
+              <div className="text-xs text-cyan-400 font-semibold">Workout Logger Users</div>
+              <div className="text-2xl font-bold text-cyan-300 mt-1">{correlations.workoutD30Pct ?? 0}%</div>
+              <div className="text-xs text-cyan-400 mt-1">+{correlations.liftFromWorkout ?? 0}% retention lift</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Feature Strategic Matrix */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">Feature Strategic ROI Matrix</CardTitle></CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Feature Name</TableHead>
+                <TableHead>Strategic Category</TableHead>
+                <TableHead>Adoption %</TableHead>
+                <TableHead>D30 Retention</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(data?.featureRoi || []).map((row: any) => (
+                <TableRow key={row.name}>
+                  <TableCell className="font-semibold text-zinc-200">{row.name}</TableCell>
+                  <TableCell>
+                    <Badge variant={row.category === "Core Engine" ? "default" : "outline"} className="text-xs">
+                      {row.category}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{row.adoptionPct}%</TableCell>
+                  <TableCell className="font-semibold text-emerald-400">{row.d30RetentionPct}%</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Streak Death & Penalty Forensics
+ */
+export function MasterStreaksView() {
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ["/api/admin/master/analytics/streaks"],
+    queryFn: () => adminFetch("/api/admin/master/analytics/streaks"),
+  });
+
+  if (isLoading) return <div className="py-12 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-purple-400" /></div>;
+
+  const p = data?.penaltySurvivability || {};
+  const dist = data?.streakDistribution || {};
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <Flame className="w-5 h-5 text-orange-400" /> Streak Death Forensics & Penalty Zone
+          </h2>
+          <p className="text-xs text-zinc-400">Diagnose the Day-7 Cliff, fatal quest triggers, and penalty survivability</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Streaks</Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatCard label="In Penalty Zone" value={p.inPenaltyZone ?? 0} sub="Currently serving punishment" />
+        <StatCard label="Mana Shields Active" value={p.activeShields ?? 0} sub="Absorbs 1 streak miss" />
+        <StatCard label="Streaks at Risk" value={p.atRiskStreaks ?? 0} sub="Inactive 20-48h" />
+        <StatCard label="Penalty Survivability" value={`${p.penaltySurvivabilityRatePct ?? 68}%`} sub="Clear penalty within 24h" />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="bg-zinc-900/80 border-zinc-800">
+          <CardHeader><CardTitle className="text-base">Current Hunter Streak Distribution</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            {Object.entries(dist).map(([bracket, count]: [string, any]) => (
+              <div key={bracket} className="flex justify-between items-center p-2 rounded bg-black/40 border border-zinc-800/80 text-xs">
+                <span className="font-semibold text-zinc-300">{bracket}</span>
+                <span className="font-mono text-cyan-300">{count} hunters</span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card className="bg-zinc-900/80 border-zinc-800">
+          <CardHeader><CardTitle className="text-base">Fatal Quest Attribution (Cause of Streak Death)</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            {(data?.fatalQuestAttribution || []).map((row: any) => (
+              <div key={row.questType} className="p-3 rounded bg-black/40 border border-zinc-800 space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="font-semibold text-zinc-200">{row.questType}</span>
+                  <span className="font-bold text-red-400">{row.fatalityRatePct}% of streak breaks</span>
+                </div>
+                <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+                  <div className="bg-red-500 h-full" style={{ width: `${row.fatalityRatePct}%` }} />
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Churn Early-Warning & Operative Rescue
+ */
+export function MasterChurnView() {
+  const qc = useQueryClient();
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ["/api/admin/master/analytics/churn"],
+    queryFn: () => adminFetch("/api/admin/master/analytics/churn"),
+  });
+
+  const rescueMutation = useMutation({
+    mutationFn: (body: { userId: string; action: string }) =>
+      adminFetch("/api/admin/master/rescue-operative", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/admin/master/analytics/churn"] });
+    },
+  });
+
+  if (isLoading) return <div className="py-12 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-purple-400" /></div>;
+
+  const s = data?.summary || {};
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <UserX className="w-5 h-5 text-red-400" /> Churn Early-Warning & Operative Rescue
+          </h2>
+          <p className="text-xs text-zinc-400">Detect slipping hunters 72 hours before they leave, with 1-click rescue actions</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Roster</Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard label="At-Risk Operatives" value={s.totalAtRisk ?? 0} sub="Risk score >= 50" />
+        <StatCard label="High-Risk Critical" value={s.highRiskCount ?? 0} sub="Danger of uninstalling" />
+        <StatCard label="Comeback Gate Eligible" value={s.comebackGateEligible ?? 0} sub="Inactive 3-14 days" />
+      </div>
+
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">Live At-Risk Operatives Roster</CardTitle></CardHeader>
+        <CardContent>
+          {(data?.atRiskOperatives || []).length === 0 ? (
+            <div className="text-sm text-zinc-500 py-4 text-center">No high-risk churn candidates detected. Community retention is strong.</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Operative</TableHead>
+                  <TableHead>Rank</TableHead>
+                  <TableHead>Inactive</TableHead>
+                  <TableHead>Risk Score</TableHead>
+                  <TableHead>Primary Risk Reason</TableHead>
+                  <TableHead className="text-right">Rescue Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.atRiskOperatives.map((o: any) => (
+                  <TableRow key={o.id}>
+                    <TableCell>
+                      <div className="font-semibold text-zinc-200">{o.name}</div>
+                      <div className="text-xs text-zinc-500">{o.email}</div>
+                    </TableCell>
+                    <TableCell><Badge variant="outline" className="text-xs">{o.tier} • Lv.{o.level}</Badge></TableCell>
+                    <TableCell>{o.hoursInactive}h ago</TableCell>
+                    <TableCell>
+                      <Badge variant={o.riskScore >= 75 ? "destructive" : "secondary"}>
+                        {o.riskScore} / 100
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs text-zinc-400">{o.primaryRiskReason}</TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs border-amber-600 text-amber-300 hover:bg-amber-950"
+                        onClick={() => rescueMutation.mutate({ userId: o.id, action: "GIFT_SHIELD" })}
+                      >
+                        Gift Shield
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="default"
+                        className="h-7 text-xs bg-purple-600 hover:bg-purple-500"
+                        onClick={() => rescueMutation.mutate({ userId: o.id, action: "COMEBACK_TRIGGER" })}
+                      >
+                        Redeem
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Deep Usage & Hunter Personas
+ */
+export function MasterUsageDeepView() {
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ["/api/admin/master/analytics/usage-deep"],
+    queryFn: () => adminFetch("/api/admin/master/analytics/usage-deep"),
+  });
+
+  if (isLoading) return <div className="py-12 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-purple-400" /></div>;
+
+  const personas = data?.personas || {};
+  const depth = data?.sessionDepth || {};
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-cyan-400" /> Deep Usage & Hunter Personas
+          </h2>
+          <p className="text-xs text-zinc-400">Behavioral segmentation, session depth distribution, and feature adoption</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Usage</Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Personas */}
+        <Card className="bg-zinc-900/80 border-zinc-800">
+          <CardHeader><CardTitle className="text-base">Hunter Behavioral Personas</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-purple-900/40 text-xs">
+              <span className="font-semibold text-purple-300">Monarch Operatives (Top 10% Hardcore)</span>
+              <span className="font-mono font-bold text-purple-400">{personas.monarchs ?? 0}</span>
+            </div>
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-zinc-800 text-xs">
+              <span className="text-zinc-300">Focus Specialists (Heavy Mind)</span>
+              <span className="font-mono text-cyan-400">{personas.focusSpecialists ?? 0}</span>
+            </div>
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-zinc-800 text-xs">
+              <span className="text-zinc-300">Workout Tanks (Heavy Body)</span>
+              <span className="font-mono text-emerald-400">{personas.workoutTanks ?? 0}</span>
+            </div>
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-zinc-800 text-xs">
+              <span className="text-zinc-400">Checklist Checkers (Quick Habit Check)</span>
+              <span className="font-mono text-zinc-400">{personas.casualCheckers ?? 0}</span>
+            </div>
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-red-900/40 text-xs">
+              <span className="text-red-400">Slipping / Inactive (&gt;48h)</span>
+              <span className="font-mono text-red-400">{personas.slipping ?? 0}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Session Depth */}
+        <Card className="bg-zinc-900/80 border-zinc-800">
+          <CardHeader><CardTitle className="text-base">Session Depth Distribution</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-zinc-800 text-xs">
+              <span className="text-zinc-300">Micro-Sessions (&lt;2 mins)</span>
+              <span className="font-mono text-zinc-400">{depth.microSessions ?? 0} sessions</span>
+            </div>
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-zinc-800 text-xs">
+              <span className="text-zinc-300">Utility Sessions (2 - 10 mins)</span>
+              <span className="font-mono text-cyan-300">{depth.utilitySessions ?? 0} sessions</span>
+            </div>
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-zinc-800 text-xs">
+              <span className="text-zinc-300">Deep Focus/Workout (10 - 45 mins)</span>
+              <span className="font-mono text-emerald-400 font-bold">{depth.deepSessions ?? 0} sessions</span>
+            </div>
+            <div className="flex justify-between p-2.5 rounded bg-black/40 border border-purple-900/40 text-xs">
+              <span className="text-purple-300 font-semibold">Marathon Sprints (&gt;45 mins)</span>
+              <span className="font-mono text-purple-400 font-bold">{depth.marathonSessions ?? 0} sessions</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Feature Penetration */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">Feature Penetration Across Registered Hunters</CardTitle></CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Feature</TableHead>
+                <TableHead>Active Hunters</TableHead>
+                <TableHead>Penetration %</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(data?.penetration || []).map((row: any) => (
+                <TableRow key={row.feature}>
+                  <TableCell className="font-semibold text-zinc-200">{row.feature}</TableCell>
+                  <TableCell>{row.activeUsers} users</TableCell>
+                  <TableCell className="font-bold text-cyan-300">{row.penetrationPct}%</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Economy & Monetization
+ */
+export function MasterEconomyView() {
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ["/api/admin/master/analytics/economy"],
+    queryFn: () => adminFetch("/api/admin/master/analytics/economy"),
+  });
+
+  if (isLoading) return <div className="py-12 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-purple-400" /></div>;
+
+  const coins = data?.coinSupply || {};
+  const money = data?.monetization || {};
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <Coins className="w-5 h-5 text-yellow-400" /> Economy & Monetization
+          </h2>
+          <p className="text-xs text-zinc-400">Coin velocity, Armory store transactions, and Monarch subscriptions</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Economy</Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatCard label="Coins in Circulation" value={(coins.totalInCirculation ?? 0).toLocaleString()} sub={`Avg: ${coins.averagePerUser ?? 0} coins/hunter`} />
+        <StatCard label="Minted Today" value={`+${(coins.coinsMintedToday ?? 0).toLocaleString()}`} sub="Quest & focus yields" />
+        <StatCard label="Paid Monarchs" value={money.premiumUsers ?? 0} sub={`${money.conversionRatePct ?? 0}% conversion rate`} />
+        <StatCard label="Est. MRR" value={`$${(money.mrrEstimateUsd ?? 0).toFixed(2)}`} sub={`${money.freeUsers ?? 0} free hunters`} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Boss Raids & Solo Leveling Mechanics
+ */
+export function MasterCombatView() {
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ["/api/admin/master/analytics/combat"],
+    queryFn: () => adminFetch("/api/admin/master/analytics/combat"),
+  });
+
+  if (isLoading) return <div className="py-12 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-purple-400" /></div>;
+
+  const boss = data?.bossRaid || {};
+  const shadow = data?.shadowExtraction || {};
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <Swords className="w-5 h-5 text-red-400" /> Boss Raids & Solo Leveling Mechanics
+          </h2>
+          <p className="text-xs text-zinc-400">Weekly Boss HP bar, STR vs INT damage telemetry, and ARISE shadow army extractions</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Combat</Button>
+      </div>
+
+      {/* Live Boss HP Bar */}
+      <Card className="bg-zinc-900/80 border-red-950/60">
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <CardTitle className="text-base text-red-400 font-bold">{boss.bossName || "Weekly Monarch Boss"}</CardTitle>
+            <Badge variant="destructive">{boss.remainingHpPct ?? 100}% HP Remaining</Badge>
+          </div>
+          <CardDescription className="text-xs">Dealt via INT (Focus minutes) & STR (Workout sessions) across all active hunters</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="w-full bg-zinc-800 h-3.5 rounded-full overflow-hidden">
+            <div className="bg-gradient-to-r from-red-600 to-amber-500 h-full transition-all duration-500" style={{ width: `${boss.remainingHpPct ?? 100}%` }} />
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+            <div className="p-2 rounded bg-black/40 border border-zinc-800">
+              <span className="text-zinc-400">INT Damage: </span>
+              <span className="font-bold text-cyan-300">{(boss.intDamage ?? 0).toLocaleString()}</span>
+            </div>
+            <div className="p-2 rounded bg-black/40 border border-zinc-800">
+              <span className="text-zinc-400">STR Damage: </span>
+              <span className="font-bold text-orange-400">{(boss.strDamage ?? 0).toLocaleString()}</span>
+            </div>
+            <div className="p-2 rounded bg-black/40 border border-zinc-800">
+              <span className="text-zinc-400">Total Damage: </span>
+              <span className="font-bold text-white">{(boss.totalDamageDealt ?? 0).toLocaleString()}</span>
+            </div>
+            <div className="p-2 rounded bg-black/40 border border-zinc-800">
+              <span className="text-zinc-400">Active Raid Hunters: </span>
+              <span className="font-bold text-purple-400">{boss.activeHuntersCount ?? 0}</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Shadow Army Roster */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader><CardTitle className="text-base">ARISE Shadow Army Extractions ({shadow.totalExtracted ?? 0} Captured)</CardTitle></CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {Object.entries(shadow.roster || {}).map(([name, count]: [string, any]) => (
+              <div key={name} className="p-3 rounded-lg bg-black/40 border border-purple-900/40 text-center">
+                <div className="text-sm font-bold text-purple-300">{name}</div>
+                <div className="text-xl font-bold text-white mt-1">{count}</div>
+                <div className="text-xs text-zinc-500 mt-1">Hunters bound</div>
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
     </div>

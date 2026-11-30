@@ -168,18 +168,50 @@ export async function callMultiAiJson<T = any>(
     if (cfg && cfg.aiCoachingEnabled === false) {
       return null;
     }
+    // Check granular per-feature toggle from Admin
+    if (cfg?.aiLimits?.features?.[featureName]?.enabled === false) {
+      return null;
+    }
   } catch (_) {}
 
-  const recordLog = (provider: string, success: boolean, errorCode?: string) => {
+  const recordLog = (
+    provider: string,
+    success: boolean,
+    opts?: {
+      model?: string;
+      promptTokens?: number;
+      completionTokens?: number;
+      errorCode?: string;
+    }
+  ) => {
     if (!storageRef?.logAiUsage) return;
+    const promptTokens = opts?.promptTokens || Math.max(10, Math.round((systemPrompt.length + userPrompt.length) / 4));
+    const completionTokens = opts?.completionTokens || (success ? 250 : 0);
+    const totalTokens = promptTokens + completionTokens;
+
+    // Approximate cost in microcents ($0.000001 = 1 microcent)
+    // Gemini 2.0 Flash: ~$0.10/M prompt ($0.0001/k) + $0.40/M completion ($0.0004/k)
+    // Free tiers (Groq, OpenRouter :free): 0 microcents
+    let costEstimatedMicrocents = 0;
+    if (provider === "gemini") {
+      costEstimatedMicrocents = Math.round((promptTokens * 10 + completionTokens * 40) / 1000);
+    } else if (provider === "custom_openai") {
+      costEstimatedMicrocents = Math.round((promptTokens * 15 + completionTokens * 60) / 1000);
+    }
+
     storageRef.logAiUsage({
       userId: meta?.userId ?? null,
       feature: featureName,
       provider,
+      model: opts?.model || null,
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      costEstimatedMicrocents,
       cacheHit: false,
       success,
       latencyMs: Date.now() - startedAt,
-      errorCode: errorCode ?? null,
+      errorCode: opts?.errorCode ?? null,
     }).catch(() => {});
   };
 
@@ -208,7 +240,7 @@ export async function callMultiAiJson<T = any>(
         userPrompt,
       });
       if (parsed) {
-        recordLog("gemini", true);
+        recordLog("gemini", true, { model });
         return { data: parsed as T, provider: "gemini" };
       }
     }
@@ -241,7 +273,7 @@ export async function callMultiAiJson<T = any>(
         userPrompt,
       });
       if (parsed) {
-        recordLog("groq", true);
+        recordLog("groq", true, { model });
         return { data: parsed as T, provider: "groq" };
       }
     }
@@ -249,11 +281,12 @@ export async function callMultiAiJson<T = any>(
 
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   if (openRouterKey) {
+    const model = process.env.OPENROUTER_FREE_MODEL || "openrouter/free";
     const parsed = await callOpenAiCompatibleJson({
       providerName: "openrouter",
       url: "https://openrouter.ai/api/v1/chat/completions",
       apiKey: openRouterKey,
-      model: process.env.OPENROUTER_FREE_MODEL || "openrouter/free",
+      model,
       systemPrompt,
       userPrompt,
       extraHeaders: {
@@ -262,7 +295,7 @@ export async function callMultiAiJson<T = any>(
       },
     });
     if (parsed) {
-      recordLog("openrouter", true);
+      recordLog("openrouter", true, { model });
       return { data: parsed as T, provider: "openrouter" };
     }
   }
@@ -270,21 +303,22 @@ export async function callMultiAiJson<T = any>(
   const customUrl = process.env.AI_FALLBACK_URL;
   const customKey = process.env.AI_FALLBACK_KEY;
   if (customUrl && customKey) {
+    const model = process.env.AI_FALLBACK_MODEL || "@cf/meta/llama-3.1-8b-instruct";
     const parsed = await callOpenAiCompatibleJson({
       providerName: "custom_openai",
       url: customUrl,
       apiKey: customKey,
-      model: process.env.AI_FALLBACK_MODEL || "@cf/meta/llama-3.1-8b-instruct",
+      model,
       systemPrompt,
       userPrompt,
     });
     if (parsed) {
-      recordLog("custom_openai", true);
+      recordLog("custom_openai", true, { model });
       return { data: parsed as T, provider: "custom_openai" };
     }
   }
 
-  recordLog("none", false, "ALL_PROVIDERS_FAILED");
+  recordLog("none", false, { errorCode: "ALL_PROVIDERS_FAILED" });
   return null;
 }
 

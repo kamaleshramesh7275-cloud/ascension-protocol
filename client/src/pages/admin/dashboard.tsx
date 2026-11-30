@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
     Trash2, Users, TrendingUp, Award, RefreshCw, Shield, ShoppingBag,
     Plus, Search, LogOut, LayoutDashboard, Settings, Activity, MessageSquare, Edit, Bell, Clock, Database, Download, Loader2, Map, Ban,
-    ChevronUp, ChevronDown, Check, GitBranch, ChevronLeft, ChevronRight, Calendar, AlertTriangle
+    ChevronUp, ChevronDown, Check, GitBranch, ChevronLeft, ChevronRight, Calendar, AlertTriangle,
+    Cpu, Target, Flame, UserX, BarChart3, Coins, Swords, Zap
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation } from "wouter";
@@ -25,6 +26,13 @@ import {
     MasterPulseView,
     MasterProgressMatrixView,
     MasterAiLimitsView,
+    MasterFrictionView,
+    MasterFeaturesView,
+    MasterStreaksView,
+    MasterChurnView,
+    MasterUsageDeepView,
+    MasterEconomyView,
+    MasterCombatView,
     MasterControlsExportView,
     MasterFeedbackTriageView,
     MasterPushAuditView,
@@ -595,11 +603,18 @@ export default function AdminDashboard() {
                     {[
                         { id: "master-pulse", icon: Activity, label: "Day Pulse & Retention" },
                         { id: "master-matrix", icon: Users, label: "Progress & User Matrix" },
-                        { id: "master-ai", icon: Settings, label: "AI & Remaining Limits" },
+                        { id: "master-ai", icon: Cpu, label: "AI Limits & Computations" },
+                        { id: "master-friction", icon: AlertTriangle, label: "Friction & Stalls" },
+                        { id: "master-features", icon: Target, label: "Feature Drop-offs & ROI" },
+                        { id: "master-streaks", icon: Flame, label: "Streak Death & Penalty" },
+                        { id: "master-churn", icon: UserX, label: "Churn Risk & Rescue" },
+                        { id: "master-usage", icon: BarChart3, label: "Deep Usage & Personas" },
+                        { id: "master-economy", icon: Coins, label: "Economy & Monetization" },
+                        { id: "master-combat", icon: Swords, label: "Boss Raids & ARISE" },
                         { id: "master-controls", icon: Shield, label: "Master Controls & Export" },
                         { id: "master-feedback", icon: MessageSquare, label: "Feedback & Bugs" },
                         { id: "master-push", icon: Bell, label: "Push All & Audit Log" },
-                        { id: "master-anomalies", icon: AlertTriangle, label: "Live Anomalies & Telegram" },
+                        { id: "master-anomalies", icon: Zap, label: "Live Anomalies & Telegram" },
                         { id: "overview", icon: LayoutDashboard, label: "Overview" },
                         { id: "users", icon: Users, label: "User Management" },
                         { id: "quests", icon: Award, label: "Quest Management" },
@@ -2199,6 +2214,27 @@ export default function AdminDashboard() {
                     }
                     {
                         activeTab === "master-ai" && <MasterAiLimitsView />
+                    }
+                    {
+                        activeTab === "master-friction" && <MasterFrictionView />
+                    }
+                    {
+                        activeTab === "master-features" && <MasterFeaturesView />
+                    }
+                    {
+                        activeTab === "master-streaks" && <MasterStreaksView />
+                    }
+                    {
+                        activeTab === "master-churn" && <MasterChurnView />
+                    }
+                    {
+                        activeTab === "master-usage" && <MasterUsageDeepView />
+                    }
+                    {
+                        activeTab === "master-economy" && <MasterEconomyView />
+                    }
+                    {
+                        activeTab === "master-combat" && <MasterCombatView />
                     }
                     {
                         activeTab === "master-controls" && <MasterControlsExportView />
