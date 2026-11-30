@@ -2372,7 +2372,8 @@ export type InsertSystemAnomaly = typeof systemAnomalies.$inferInsert;
 
 export const userDailyTime = pgTable("user_daily_time", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: varchar("user_id").notNull(), // Can hold authenticated user.id or anon_device_id
+  isPreAuth: boolean("is_pre_auth").default(false).notNull(),
   date: text("date").notNull(), // 'YYYY-MM-DD' formatted in user's local timezone
   activeSeconds: integer("active_seconds").default(0).notNull(),
   focusSeconds: integer("focus_seconds").default(0).notNull(),
@@ -2382,6 +2383,7 @@ export const userDailyTime = pgTable("user_daily_time", {
   userDateIdx: uniqueIndex("user_daily_time_user_date_idx").on(table.userId, table.date),
   dateIdx: index("user_daily_time_date_idx").on(table.date),
   userIdIdx: index("user_daily_time_user_id_idx").on(table.userId),
+  preAuthIdx: index("user_daily_time_pre_auth_idx").on(table.isPreAuth),
 }));
 
 export type UserDailyTime = typeof userDailyTime.$inferSelect;

@@ -55,12 +55,39 @@ if (typeof window !== "undefined") {
   (window as any).trackFeatureUse = trackFeatureUse;
 }
 
+function getOrCreateAnonDeviceId(): string {
+  if (typeof window === "undefined") return "anon_web_default";
+  let anonId = localStorage.getItem("ascension_anon_device_id");
+  if (!anonId) {
+    anonId = `anon_web_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    localStorage.setItem("ascension_anon_device_id", anonId);
+  }
+  return anonId;
+}
+
 export function TelemetryTracker() {
   const [location] = useLocation();
   const { user } = useAuth();
   const locationRef = useRef(location);
   const activeSecondsRef = useRef(0);
   const lastActiveTimestampRef = useRef<number>(Date.now());
+  const prevUserRef = useRef(user);
+  const userRef = useRef(user);
+
+  useEffect(() => {
+    userRef.current = user;
+    // When user transitions from unauthenticated -> authenticated, claim pre-auth time!
+    if (!prevUserRef.current && user?.id) {
+      const anonId = localStorage.getItem("ascension_anon_device_id");
+      if (anonId) {
+        apiRequest("POST", "/api/telemetry/claim-pre-auth", {
+          userId: user.id,
+          anonDeviceId: anonId,
+        }).catch(() => {});
+      }
+    }
+    prevUserRef.current = user;
+  }, [user]);
 
   useEffect(() => {
     locationRef.current = location;
@@ -73,7 +100,7 @@ export function TelemetryTracker() {
   }, [location]);
 
   useEffect(() => {
-    if (!user) return;
+    const anonDeviceId = getOrCreateAnonDeviceId();
 
     const flushAccumulated = async () => {
       const now = Date.now();
@@ -90,13 +117,14 @@ export function TelemetryTracker() {
 
       activeSecondsRef.current = 0;
       const localDate = new Date().toISOString().split("T")[0];
+      const currentUser = userRef.current;
+
+      const payload = currentUser?.id
+        ? { seconds: Math.min(secondsToFlush, 1800), localDate, userId: currentUser.id }
+        : { seconds: Math.min(secondsToFlush, 1800), localDate, anonDeviceId };
 
       try {
-        await apiRequest("POST", "/api/telemetry/session-flush", {
-          seconds: Math.min(secondsToFlush, 1800),
-          localDate,
-          userId: user.id,
-        });
+        await apiRequest("POST", "/api/telemetry/session-flush", payload);
       } catch (err) {
         // Restore on error so next flush attempts it
         activeSecondsRef.current += secondsToFlush;
@@ -130,11 +158,12 @@ export function TelemetryTracker() {
       const secs = activeSecondsRef.current;
       if (secs >= 5) {
         const localDate = new Date().toISOString().split("T")[0];
-        const payload = JSON.stringify({
-          seconds: Math.min(secs, 1800),
-          localDate,
-          userId: user.id,
-        });
+        const currentUser = userRef.current;
+        const payload = JSON.stringify(
+          currentUser?.id
+            ? { seconds: Math.min(secs, 1800), localDate, userId: currentUser.id }
+            : { seconds: Math.min(secs, 1800), localDate, anonDeviceId }
+        );
         if (navigator.sendBeacon) {
           const blob = new Blob([payload], { type: "application/json" });
           navigator.sendBeacon("/api/telemetry/session-flush", blob);
@@ -152,7 +181,7 @@ export function TelemetryTracker() {
       window.removeEventListener("beforeunload", handleBeforeUnload);
       flushAccumulated();
     };
-  }, [user]);
+  }, []);
 
   return null; // Renderless tracking component
 }

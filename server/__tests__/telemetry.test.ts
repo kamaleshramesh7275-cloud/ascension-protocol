@@ -118,5 +118,50 @@ describe("Telemetry & Anomaly Ingestion API", () => {
       expect(statsRes.body.daily.focusSeconds).toBe(60);
       expect(statsRes.body.daily.workoutSeconds).toBe(90);
     });
+
+    it("accepts pre-auth session flush with anonDeviceId and tags as isPreAuth", async () => {
+      const res = await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({
+          anonDeviceId: "device_abc_12345",
+          seconds: 240, // 4 mins on registration page
+          localDate: "2026-11-30",
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.isPreAuth).toBe(true);
+      expect(res.body.userId).toBe("anon_device_abc_12345");
+    });
+
+    it("claims pre-auth time and transfers it to the new user upon registration", async () => {
+      // 1. Flush pre-auth time from registration page
+      await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({
+          anonDeviceId: "device_hunter_999",
+          seconds: 300,
+          localDate: "2026-11-30",
+        });
+
+      // 2. User finishes registration -> claims pre-auth time
+      const claimRes = await request(app)
+        .post("/api/telemetry/claim-pre-auth")
+        .send({
+          userId: "newly_registered_hunter",
+          anonDeviceId: "device_hunter_999",
+        });
+
+      expect(claimRes.status).toBe(200);
+      expect(claimRes.body.success).toBe(true);
+      expect(claimRes.body.claimedSeconds).toBe(300);
+
+      // 3. User's daily time now contains the transferred 300 seconds
+      const statsRes = await request(app)
+        .get("/api/telemetry/daily-time?userId=newly_registered_hunter&date=2026-11-30");
+
+      expect(statsRes.status).toBe(200);
+      expect(statsRes.body.daily.activeSeconds).toBe(300);
+    });
   });
 });

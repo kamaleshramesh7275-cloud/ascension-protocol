@@ -557,7 +557,8 @@ export interface IStorage {
   getAllWorkoutSessionsAll(): Promise<WorkoutSession[]>;
   getAllQuestsAll(): Promise<Quest[]>;
   getAllNotificationsAdmin(limit?: number): Promise<Notification[]>;
-  recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number): Promise<void>;
+  recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number, isPreAuth?: boolean): Promise<void>;
+  claimPreAuthTime(anonDeviceId: string, targetUserId: string): Promise<number>;
   getUserDailyTime(userId: string, date: string): Promise<UserDailyTime | null>;
   getAllUserDailyTimeForDate(date: string): Promise<UserDailyTime[]>;
   getAllUserDailyTime(): Promise<UserDailyTime[]>;
@@ -4177,7 +4178,7 @@ export class MemStorage implements IStorage {
     return this.systemAnomaliesList.slice(0, limit);
   }
 
-  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number): Promise<void> {
+  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number, isPreAuth = false): Promise<void> {
     const key = `${userId}_${date}`;
     const activeInc = typeof increments === "number" ? increments : (increments.activeSeconds ?? 0);
     const focusInc = typeof increments === "number" ? 0 : (increments.focusSeconds ?? 0);
@@ -4188,11 +4189,13 @@ export class MemStorage implements IStorage {
       existing.activeSeconds += activeInc;
       existing.focusSeconds += focusInc;
       existing.workoutSeconds += workoutInc;
+      existing.isPreAuth = isPreAuth ? existing.isPreAuth : false;
       existing.updatedAt = new Date();
     } else {
       this.userDailyTimeMap.set(key, {
         id: randomUUID(),
         userId,
+        isPreAuth,
         date,
         activeSeconds: activeInc,
         focusSeconds: focusInc,
@@ -4200,6 +4203,30 @@ export class MemStorage implements IStorage {
         updatedAt: new Date(),
       });
     }
+  }
+
+  async claimPreAuthTime(anonDeviceId: string, targetUserId: string): Promise<number> {
+    if (!anonDeviceId || !targetUserId || anonDeviceId === targetUserId) return 0;
+    let totalClaimed = 0;
+    const entriesToTransfer: UserDailyTime[] = [];
+
+    for (const [key, entry] of Array.from(this.userDailyTimeMap.entries())) {
+      if (entry.userId === anonDeviceId) {
+        entriesToTransfer.push(entry);
+        this.userDailyTimeMap.delete(key);
+      }
+    }
+
+    for (const entry of entriesToTransfer) {
+      totalClaimed += entry.activeSeconds;
+      await this.recordUserDailyTime(targetUserId, entry.date, {
+        activeSeconds: entry.activeSeconds,
+        focusSeconds: entry.focusSeconds,
+        workoutSeconds: entry.workoutSeconds,
+      }, false);
+    }
+
+    return totalClaimed;
   }
 
   async getUserDailyTime(userId: string, date: string): Promise<UserDailyTime | null> {
@@ -7151,7 +7178,7 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(systemAnomalies).orderBy(desc(systemAnomalies.createdAt)).limit(limit);
   }
 
-  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number): Promise<void> {
+  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number, isPreAuth = false): Promise<void> {
     if (!db) return;
     const activeInc = typeof increments === "number" ? increments : (increments.activeSeconds ?? 0);
     const focusInc = typeof increments === "number" ? 0 : (increments.focusSeconds ?? 0);
@@ -7159,6 +7186,7 @@ export class DatabaseStorage implements IStorage {
 
     await db.insert(userDailyTime).values({
       userId,
+      isPreAuth,
       date,
       activeSeconds: activeInc,
       focusSeconds: focusInc,
@@ -7170,9 +7198,29 @@ export class DatabaseStorage implements IStorage {
         activeSeconds: sql`${userDailyTime.activeSeconds} + ${activeInc}`,
         focusSeconds: sql`${userDailyTime.focusSeconds} + ${focusInc}`,
         workoutSeconds: sql`${userDailyTime.workoutSeconds} + ${workoutInc}`,
+        isPreAuth: isPreAuth ? userDailyTime.isPreAuth : false,
         updatedAt: new Date(),
       },
     });
+  }
+
+  async claimPreAuthTime(anonDeviceId: string, targetUserId: string): Promise<number> {
+    if (!db || !anonDeviceId || !targetUserId || anonDeviceId === targetUserId) return 0;
+    const preAuthRows = await db.select().from(userDailyTime).where(eq(userDailyTime.userId, anonDeviceId));
+    if (preAuthRows.length === 0) return 0;
+
+    let totalClaimed = 0;
+    for (const row of preAuthRows) {
+      totalClaimed += row.activeSeconds;
+      await this.recordUserDailyTime(targetUserId, row.date, {
+        activeSeconds: row.activeSeconds,
+        focusSeconds: row.focusSeconds,
+        workoutSeconds: row.workoutSeconds,
+      }, false);
+    }
+
+    await db.delete(userDailyTime).where(eq(userDailyTime.userId, anonDeviceId));
+    return totalClaimed;
   }
 
   async getUserDailyTime(userId: string, date: string): Promise<UserDailyTime | null> {

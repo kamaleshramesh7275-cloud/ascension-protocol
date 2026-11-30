@@ -18,6 +18,7 @@ class AppSessionTracker with WidgetsBindingObserver {
 
   static const String _prefKeyPendingSeconds = 'ascension_pending_session_seconds';
   static const String _prefKeyLastActiveDate = 'ascension_last_active_date';
+  static const String _prefKeyAnonDeviceId = 'ascension_anon_device_id';
   static const int _periodicCheckpointMinutes = 15;
   static const int _minFlushThresholdSeconds = 5;
 
@@ -25,6 +26,20 @@ class AppSessionTracker with WidgetsBindingObserver {
   Timer? _safetyCheckpointTimer;
   Timer? _localPersistenceTimer;
   bool _isInitialized = false;
+
+  Future<String> _getOrCreateAnonDeviceId() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      var anonId = prefs.getString(_prefKeyAnonDeviceId);
+      if (anonId == null || anonId.isEmpty) {
+        anonId = 'anon_${DateTime.now().millisecondsSinceEpoch}_${(1000 + DateTime.now().microsecond % 9000)}';
+        await prefs.setString(_prefKeyAnonDeviceId, anonId);
+      }
+      return anonId;
+    } catch (_) {
+      return 'anon_device_default';
+    }
+  }
 
   /// Initialize observer on app startup
   void initialize() {
@@ -100,7 +115,7 @@ class AppSessionTracker with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  Future<void> _recordElapsedAndFlush() async {
+  Future<void> _recordElapsedAndFlush({String? forcedUserId}) async {
     int totalSecondsToFlush = 0;
     String targetDate = _getTodayYmd();
 
@@ -132,7 +147,11 @@ class AppSessionTracker with WidgetsBindingObserver {
       // Clear disk pending before transmitting to avoid double counting
       await prefs.remove(_prefKeyPendingSeconds);
 
-      final success = await _dispatchSessionFlush(totalSecondsToFlush, targetDate);
+      final success = await _dispatchSessionFlush(
+        totalSecondsToFlush,
+        targetDate,
+        forcedUserId: forcedUserId,
+      );
       if (!success) {
         // Restore to disk on failure so it can be retried on next resume/launch
         final existing = prefs.getInt(_prefKeyPendingSeconds) ?? 0;
@@ -163,7 +182,7 @@ class AppSessionTracker with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  Future<bool> _dispatchSessionFlush(int seconds, String localDate) async {
+  Future<bool> _dispatchSessionFlush(int seconds, String localDate, {String? forcedUserId}) async {
     // Cap single request to 1800s (30m) to match backend limit
     final clampedSeconds = seconds.clamp(1, 1800);
 
@@ -171,13 +190,25 @@ class AppSessionTracker with WidgetsBindingObserver {
       final user = await SessionStorage.getCachedUser();
       final dio = await ApiClient.getInstance();
 
+      final userId = forcedUserId ?? user?.id;
+      String? anonDeviceId;
+      if (userId == null || userId.isEmpty) {
+        anonDeviceId = await _getOrCreateAnonDeviceId();
+      }
+
+      final payload = <String, dynamic>{
+        'seconds': clampedSeconds,
+        'localDate': localDate,
+      };
+      if (userId != null && userId.isNotEmpty) {
+        payload['userId'] = userId;
+      } else if (anonDeviceId != null) {
+        payload['anonDeviceId'] = anonDeviceId;
+      }
+
       final response = await dio.post(
         '/api/telemetry/session-flush',
-        data: {
-          'seconds': clampedSeconds,
-          'localDate': localDate,
-          'userId': user?.id,
-        },
+        data: payload,
         options: Options(
           sendTimeout: const Duration(seconds: 5),
           receiveTimeout: const Duration(seconds: 5),
@@ -185,7 +216,7 @@ class AppSessionTracker with WidgetsBindingObserver {
       );
 
       if (kDebugMode) {
-        debugPrint('[SESSION TRACKER] Flushed $clampedSeconds seconds for $localDate (Status: ${response.statusCode})');
+        debugPrint('[SESSION TRACKER] Flushed $clampedSeconds seconds for $localDate (${userId != null ? "User: $userId" : "Anon: $anonDeviceId"}) Status: ${response.statusCode}');
       }
       return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
@@ -193,6 +224,42 @@ class AppSessionTracker with WidgetsBindingObserver {
         debugPrint('[SESSION TRACKER DISPATCH FAILED] $e');
       }
       return false;
+    }
+  }
+
+  /// Public hook called when a user successfully logs in or registers.
+  /// 1. Flushes any remaining local time directly under the real user ID.
+  /// 2. Claims all accumulated pre-auth time from the server, transferring it to their new account!
+  Future<void> onUserAuthenticated(String userId) async {
+    if (userId.isEmpty) return;
+    try {
+      // 1. Record and flush current elapsed foreground time directly to the new user ID
+      await _recordElapsedAndFlush(forcedUserId: userId);
+
+      // 2. Claim pre-auth time from server using anonDeviceId
+      final prefs = await SharedPreferences.getInstance();
+      final anonId = prefs.getString(_prefKeyAnonDeviceId);
+      if (anonId != null && anonId.isNotEmpty) {
+        final dio = await ApiClient.getInstance();
+        await dio.post(
+          '/api/telemetry/claim-pre-auth',
+          data: {
+            'userId': userId,
+            'anonDeviceId': anonId,
+          },
+          options: Options(
+            sendTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 5),
+          ),
+        );
+        if (kDebugMode) {
+          debugPrint('[SESSION TRACKER] Successfully claimed pre-auth time for $userId');
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[SESSION TRACKER] Failed to claim pre-auth time: $e');
+      }
     }
   }
 

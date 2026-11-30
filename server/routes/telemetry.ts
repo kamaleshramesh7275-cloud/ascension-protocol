@@ -161,12 +161,19 @@ router.post("/session-flush", async (req: Request, res: Response) => {
       }
     }
 
-    const userId = user?.id || req.body.userId;
-    if (!userId) {
-      return res.status(401).json({ error: "Authentication required to record session time" });
-    }
+    const { seconds, localDate, focusSeconds, workoutSeconds, anonDeviceId } = req.body;
 
-    const { seconds, localDate, focusSeconds, workoutSeconds } = req.body;
+    let userId = user?.id || req.body.userId;
+    let isPreAuth = false;
+
+    if (!userId) {
+      if (typeof anonDeviceId === "string" && /^[a-zA-Z0-9_-]{6,64}$/.test(anonDeviceId)) {
+        userId = anonDeviceId.startsWith("anon_") ? anonDeviceId : `anon_${anonDeviceId}`;
+        isPreAuth = true;
+      } else {
+        return res.status(401).json({ error: "Authentication or valid anonDeviceId required to record session time" });
+      }
+    }
 
     const parsedSeconds = parseInt(seconds, 10);
     if (isNaN(parsedSeconds) || parsedSeconds <= 0 || parsedSeconds > 1800) {
@@ -185,20 +192,66 @@ router.post("/session-flush", async (req: Request, res: Response) => {
       activeSeconds: parsedSeconds,
       focusSeconds: Math.max(0, isNaN(parsedFocus) ? 0 : parsedFocus),
       workoutSeconds: Math.max(0, isNaN(parsedWorkout) ? 0 : parsedWorkout),
-    });
+    }, isPreAuth);
 
-    // Touch lastActive defensively
-    storage.updateUser(userId, { lastActive: new Date() }).catch(() => {});
+    // Touch lastActive defensively for registered users
+    if (!isPreAuth) {
+      storage.updateUser(userId, { lastActive: new Date() }).catch(() => {});
+    }
 
     return res.status(200).json({
       success: true,
       userId,
+      isPreAuth,
       date: targetDate,
       addedSeconds: parsedSeconds,
     });
   } catch (err: any) {
     console.error("[SESSION FLUSH ERROR]", err);
     return res.status(500).json({ error: "Failed to record session time" });
+  }
+});
+
+/**
+ * Claim anonymous pre-auth time when user logs in or registers
+ * Seamlessly migrates pre-auth onboarding/login time into their real hunter profile
+ */
+router.post("/claim-pre-auth", async (req: Request, res: Response) => {
+  try {
+    let user = (req as any).user;
+    if (!user && req.headers.authorization?.startsWith("Bearer ")) {
+      const token = req.headers.authorization.slice(7).trim();
+      if (token.startsWith("local_jwt.")) {
+        const { verifyLocalSessionToken } = await import("../middleware/auth");
+        const verified = verifyLocalSessionToken(token);
+        if (verified) {
+          user = await storage.getUserByFirebaseUid(verified.uid);
+        }
+      } else if (process.env.ALLOW_TEST_AUTH === "true" && token.startsWith("test_token_")) {
+        const uid = token.replace("test_token_", "");
+        user = await storage.getUserByFirebaseUid(uid);
+      }
+    }
+
+    const targetUserId = user?.id || req.body.userId;
+    const { anonDeviceId } = req.body;
+
+    if (!targetUserId || !anonDeviceId) {
+      return res.status(400).json({ error: "targetUserId and anonDeviceId are required" });
+    }
+
+    const normalizedAnonId = String(anonDeviceId).startsWith("anon_") ? String(anonDeviceId) : `anon_${anonDeviceId}`;
+    const claimedSeconds = await storage.claimPreAuthTime(normalizedAnonId, targetUserId);
+
+    return res.json({
+      success: true,
+      targetUserId,
+      claimedSeconds,
+      message: `Transferred ${claimedSeconds} pre-auth seconds to user profile`,
+    });
+  } catch (err: any) {
+    console.error("[CLAIM PRE-AUTH ERROR]", err);
+    return res.status(500).json({ error: "Failed to claim pre-auth time" });
   }
 });
 

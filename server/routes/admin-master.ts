@@ -84,10 +84,22 @@ router.get("/analytics/retention", async (req, res) => {
       ]);
 
       // Pre-aggregate user time metrics across all tables
-      // 0. Daily user time tracking (ultra-low-overhead)
+      // 0. Daily user time tracking (ultra-low-overhead) + pre-auth visitor funnel
       const userDailyActiveMinutesAllTime = new Map<string, number>();
       const userDailyActiveMinutesDate = new Map<string, number>();
+      let preAuthVisitorsCountDate = 0;
+      let preAuthTotalSecondsDate = 0;
+      let preAuthVisitorsCountAllTime = 0;
+
       for (const dt of dailyTimeAll) {
+        if (dt.isPreAuth) {
+          preAuthVisitorsCountAllTime++;
+          if (dt.date === dateParam) {
+            preAuthVisitorsCountDate++;
+            preAuthTotalSecondsDate += dt.activeSeconds || 0;
+          }
+          continue; // Anonymous pre-auth sessions do not mix into registered user time maps
+        }
         const uid = dt.userId;
         const activeMins = Math.round((dt.activeSeconds || 0) / 60);
         userDailyActiveMinutesAllTime.set(uid, (userDailyActiveMinutesAllTime.get(uid) || 0) + activeMins);
@@ -347,6 +359,9 @@ router.get("/analytics/retention", async (req, res) => {
           completedOnboarding,
           activeHabitUsers: usersWithActivity,
           onboardingPct: users.length ? Math.round((completedOnboarding / users.length) * 100) : 0,
+          preAuthVisitorsDate: preAuthVisitorsCountDate,
+          preAuthAvgMinutesDate: preAuthVisitorsCountDate ? Math.round((preAuthTotalSecondsDate / preAuthVisitorsCountDate) / 60) : 0,
+          preAuthVisitorsAllTime: preAuthVisitorsCountAllTime,
         },
         cohorts,
         retentionSignals: {

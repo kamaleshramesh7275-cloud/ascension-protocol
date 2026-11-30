@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../api/auth_repository.dart';
 import '../notifications/notification_service.dart';
 import '../storage/session_storage.dart';
+import '../observability/app_session_tracker.dart';
 import '../../models/user_model.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -112,14 +113,20 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserModel?>> {
     }
   }
 
+  void _handleAuthSuccess(UserModel user) {
+    if (!mounted) return;
+    state = AsyncValue.data(user);
+    NotificationService.syncDeviceToken();
+    AppSessionTracker.instance.onUserAuthenticated(user.id);
+  }
+
   Future<bool> signInWithGoogle() async {
     if (!mounted) return false;
     try {
       final user = await _repo.signInWithGoogle();
       if (!mounted) return user != null;
       if (user != null) {
-        state = AsyncValue.data(user);
-        NotificationService.syncDeviceToken();
+        _handleAuthSuccess(user);
         return true;
       }
       return false;
@@ -135,8 +142,7 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserModel?>> {
       final user = await _repo.loginWithPhone(phone, password);
       if (!mounted) return user != null;
       if (user != null) {
-        state = AsyncValue.data(user);
-        NotificationService.syncDeviceToken();
+        _handleAuthSuccess(user);
         return true;
       }
       return false;
@@ -178,8 +184,7 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserModel?>> {
       );
       if (!mounted) return user != null;
       if (user != null) {
-        state = AsyncValue.data(user);
-        NotificationService.syncDeviceToken();
+        _handleAuthSuccess(user);
         return true;
       }
       return false;
@@ -195,7 +200,7 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserModel?>> {
       final user = await _repo.completeProfile(phone: phone, name: name);
       if (!mounted) return user != null;
       if (user != null) {
-        state = AsyncValue.data(user);
+        _handleAuthSuccess(user);
         return true;
       }
       return false;
@@ -245,7 +250,7 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserModel?>> {
 
       await SessionStorage.saveCachedUser(user);
       if (!mounted) return;
-      state = AsyncValue.data(user);
+      _handleAuthSuccess(user);
     } catch (e, st) {
       if (!mounted) return;
       state = AsyncValue.error(e, st);
