@@ -194,6 +194,9 @@ import {
   adminAuditLogs,
   type AdminAuditLog,
   type InsertAdminAuditLog,
+  systemAnomalies,
+  type SystemAnomaly,
+  type InsertSystemAnomaly,
   type RivalDivisionMember,
   type InsertRivalDivisionMember
 } from "@shared/schema";
@@ -542,6 +545,8 @@ export interface IStorage {
   getAiUsageLogsSince(since: Date): Promise<AiUsageLog[]>;
   createAdminAuditLog(entry: InsertAdminAuditLog): Promise<AdminAuditLog>;
   getAdminAuditLogs(limit?: number): Promise<AdminAuditLog[]>;
+  createSystemAnomaly(entry: InsertSystemAnomaly): Promise<SystemAnomaly>;
+  getSystemAnomalies(limit?: number): Promise<SystemAnomaly[]>;
   getAllTelemetryEventsSince(since: Date): Promise<TelemetryEvent[]>;
   getAllTelemetryEventsAll(): Promise<TelemetryEvent[]>;
   getAllFocusSessionsAll(): Promise<FocusSession[]>;
@@ -728,6 +733,7 @@ export class MemStorage implements IStorage {
   private systemConfigValue: GlobalSystemConfigValue;
   private aiUsageLogsList: AiUsageLog[];
   private adminAuditLogsList: AdminAuditLog[];
+  private systemAnomaliesList: SystemAnomaly[];
 
   constructor() {
     this.guilds = new Map();
@@ -830,6 +836,7 @@ export class MemStorage implements IStorage {
     this.systemConfigValue = structuredClone(DEFAULT_SYSTEM_CONFIG);
     this.aiUsageLogsList = [];
     this.adminAuditLogsList = [];
+    this.systemAnomaliesList = [];
 
     // Seed default exercises in MemStorage for workout logging without Postgres
     DEFAULT_EXERCISES.forEach((ex, idx) => {
@@ -4136,6 +4143,30 @@ export class MemStorage implements IStorage {
     return this.adminAuditLogsList.slice(0, limit);
   }
 
+  async createSystemAnomaly(entry: InsertSystemAnomaly): Promise<SystemAnomaly> {
+    const anomaly: SystemAnomaly = {
+      id: randomUUID(),
+      userId: entry.userId ?? null,
+      userHandle: entry.userHandle ?? null,
+      anomalyType: entry.anomalyType,
+      severity: entry.severity ?? "WARNING",
+      screen: entry.screen ?? null,
+      message: entry.message,
+      details: entry.details ?? null,
+      createdAt: new Date(),
+    };
+    this.systemAnomaliesList.unshift(anomaly);
+    if (this.systemAnomaliesList.length > 2000) {
+      this.systemAnomaliesList.length = 2000;
+    }
+    this.autoSave();
+    return anomaly;
+  }
+
+  async getSystemAnomalies(limit = 100): Promise<SystemAnomaly[]> {
+    return this.systemAnomaliesList.slice(0, limit);
+  }
+
   async getAllTelemetryEventsSince(since: Date): Promise<TelemetryEvent[]> {
     const sinceMs = since.getTime();
     return Array.from(this.telemetryEvents.values()).filter(
@@ -7041,6 +7072,29 @@ export class DatabaseStorage implements IStorage {
   async getAdminAuditLogs(limit = 100): Promise<AdminAuditLog[]> {
     if (!db) return [];
     return await db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.createdAt)).limit(limit);
+  }
+
+  async createSystemAnomaly(entry: InsertSystemAnomaly): Promise<SystemAnomaly> {
+    if (!db) {
+      return {
+        id: randomUUID(),
+        userId: entry.userId ?? null,
+        userHandle: entry.userHandle ?? null,
+        anomalyType: entry.anomalyType,
+        severity: entry.severity ?? "WARNING",
+        screen: entry.screen ?? null,
+        message: entry.message,
+        details: entry.details ?? null,
+        createdAt: new Date(),
+      };
+    }
+    const [created] = await db.insert(systemAnomalies).values(entry).returning();
+    return created;
+  }
+
+  async getSystemAnomalies(limit = 100): Promise<SystemAnomaly[]> {
+    if (!db) return [];
+    return await db.select().from(systemAnomalies).orderBy(desc(systemAnomalies.createdAt)).limit(limit);
   }
 
   async getAllTelemetryEventsSince(since: Date): Promise<TelemetryEvent[]> {

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'api_endpoints.dart';
 import '../storage/session_storage.dart';
 import '../services/feedback_diagnostics_service.dart';
+import '../observability/telemetry_service.dart';
 
 class ApiClient {
   static Dio? _dio;
@@ -85,8 +86,28 @@ class ApiClient {
 
           // 2. Attach X-Timezone header
           options.headers['X-Timezone'] = _getDeviceTimezone();
+          options.extra['req_start'] = DateTime.now().millisecondsSinceEpoch;
 
           return handler.next(options);
+        },
+        onResponse: (response, handler) {
+          final start = response.requestOptions.extra['req_start'] as int?;
+          if (start != null) {
+            final latencyMs = DateTime.now().millisecondsSinceEpoch - start;
+            if (latencyMs > 4000 && !response.requestOptions.path.contains('/telemetry/')) {
+              TelemetryService.reportAnomaly(
+                anomalyType: 'API_FAILURE',
+                severity: 'WARNING',
+                message: 'Slow API Response: ${response.requestOptions.path} took ${latencyMs}ms',
+                details: {
+                  'apiEndpoint': response.requestOptions.path,
+                  'latencyMs': latencyMs,
+                  'statusCode': response.statusCode,
+                },
+              );
+            }
+          }
+          return handler.next(response);
         },
         onError: (DioException e, handler) async {
           // Record non-sensitive error summary for bug report diagnostics
@@ -95,6 +116,23 @@ class ApiClient {
             endpoint: e.requestOptions.path,
             statusCode: e.response?.statusCode,
           );
+
+          if (!e.requestOptions.path.contains('/telemetry/')) {
+            final statusCode = e.response?.statusCode;
+            if (statusCode == null || statusCode >= 500) {
+              TelemetryService.reportAnomaly(
+                anomalyType: 'API_FAILURE',
+                severity: statusCode != null && statusCode >= 500 ? 'CRITICAL' : 'WARNING',
+                message: 'API Failure: ${e.requestOptions.path} (${statusCode ?? e.type.name})',
+                details: {
+                  'apiEndpoint': e.requestOptions.path,
+                  'statusCode': statusCode,
+                  'errorType': e.type.name,
+                  'errorMessage': e.message,
+                },
+              );
+            }
+          }
 
           final isPublicAuth = e.requestOptions.path.startsWith('/api/auth/');
 

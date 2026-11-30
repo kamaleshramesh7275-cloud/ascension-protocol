@@ -28,6 +28,7 @@ import {
     MasterControlsExportView,
     MasterFeedbackTriageView,
     MasterPushAuditView,
+    MasterAnomaliesView,
 } from "./components/master-command-center";
 
 // Types
@@ -595,6 +596,7 @@ export default function AdminDashboard() {
                         { id: "master-controls", icon: Shield, label: "Master Controls & Export" },
                         { id: "master-feedback", icon: MessageSquare, label: "Feedback & Bugs" },
                         { id: "master-push", icon: Bell, label: "Push All & Audit Log" },
+                        { id: "master-anomalies", icon: AlertTriangle, label: "Live Anomalies & Telegram" },
                         { id: "overview", icon: LayoutDashboard, label: "Overview" },
                         { id: "users", icon: Users, label: "User Management" },
                         { id: "quests", icon: Award, label: "Quest Management" },
@@ -2203,6 +2205,9 @@ export default function AdminDashboard() {
                     }
                     {
                         activeTab === "master-push" && <MasterPushAuditView />
+                    }
+                    {
+                        activeTab === "master-anomalies" && <MasterAnomaliesView />
                     }
                     {
                         activeTab === "bridge" && (

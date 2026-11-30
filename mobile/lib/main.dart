@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/hunter_theme.dart';
 import 'core/providers/appearance_provider.dart';
 import 'core/providers/auth_provider.dart';
 import 'core/notifications/notification_service.dart';
 import 'core/sync/sync_queue.dart';
+import 'core/observability/telemetry_service.dart';
+import 'core/observability/hunter_nav_observer.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/profile_setup_screen.dart';
 import 'features/briefing/briefing_screen.dart';
@@ -13,6 +16,35 @@ import 'features/home/main_navigation_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Catch synchronous Flutter framework UI render crashes
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    TelemetryService.reportAnomaly(
+      anomalyType: 'CRASH',
+      severity: 'CRITICAL',
+      screen: HunterNavObserver.currentRoute,
+      message: details.exceptionAsString(),
+      details: {
+        'stackTrace': details.stack.toString(),
+        'library': details.library,
+      },
+    );
+  };
+
+  // Catch asynchronous unhandled errors outside widget tree
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    TelemetryService.reportAnomaly(
+      anomalyType: 'CRASH',
+      severity: 'CRITICAL',
+      screen: HunterNavObserver.currentRoute,
+      message: error.toString(),
+      details: {
+        'stackTrace': stack.toString(),
+      },
+    );
+    return true;
+  };
 
   // Initialize Appearance (theme + font) before first paint
   await AppearanceNotifier.initStatic();
@@ -49,6 +81,9 @@ class AscensionMobileApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Ascension Protocol',
       debugShowCheckedModeBanner: false,
+      navigatorObservers: [
+        HunterNavObserver(),
+      ],
       theme: HunterTheme.buildTheme(appearance.themeId, appearance.fontId),
       builder: (context, child) {
         final baseStyle = HunterTheme.baseTextStyle(appearance.fontId);

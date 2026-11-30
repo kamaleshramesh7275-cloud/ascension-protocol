@@ -2246,6 +2246,28 @@ export interface GlobalSystemConfigValue {
     bossDailyDamageCapPct: number;
     guildSwitchCooldownHours: number;
   };
+  latestRelease?: {
+    version: string;
+    buildNumber: number;
+    minSupportedVersion: string;
+    downloadUrl: string;
+    sha256: string;
+    isMandatory: boolean;
+    patchNotes: string[];
+    broadcastedAt: string;
+  };
+  telegramAlerts?: {
+    enabled: boolean;
+    botToken?: string;
+    chatId?: string;
+    alertTypes: {
+      crashes: boolean;
+      stalls: boolean;
+      deadTaps: boolean;
+      apiFailures: boolean;
+      userReports: boolean;
+    };
+  };
 }
 
 export const DEFAULT_SYSTEM_CONFIG: GlobalSystemConfigValue = {
@@ -2275,6 +2297,16 @@ export const DEFAULT_SYSTEM_CONFIG: GlobalSystemConfigValue = {
     aiDailyCapPerUser: 2,
     bossDailyDamageCapPct: 35,
     guildSwitchCooldownHours: 24,
+  },
+  telegramAlerts: {
+    enabled: false,
+    alertTypes: {
+      crashes: true,
+      stalls: true,
+      deadTaps: true,
+      apiFailures: true,
+      userReports: true,
+    },
   },
 };
 
@@ -2318,6 +2350,26 @@ export const adminAuditLogs = pgTable("admin_audit_logs", {
 
 export type AdminAuditLog = typeof adminAuditLogs.$inferSelect;
 export type InsertAdminAuditLog = typeof adminAuditLogs.$inferInsert;
+
+export const systemAnomalies = pgTable("system_anomalies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id"),
+  userHandle: text("user_handle"),
+  anomalyType: text("anomaly_type").notNull(), // 'CRASH' | 'LOADING_STALL' | 'NAV_BLOCKED' | 'API_FAILURE' | 'USER_REPORT'
+  severity: text("severity").notNull().default("WARNING"), // 'CRITICAL' | 'WARNING' | 'INFO'
+  screen: text("screen"),
+  message: text("message").notNull(),
+  details: jsonb("details"), // { stackTrace?, deviceModel?, androidVersion?, latencyMs?, routeHistory?, screenshotUrl?, apiEndpoint?, statusCode? }
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  createdAtIdx: index("system_anomalies_created_at_idx").on(table.createdAt),
+  typeIdx: index("system_anomalies_type_idx").on(table.anomalyType),
+  severityIdx: index("system_anomalies_severity_idx").on(table.severity),
+}));
+
+export type SystemAnomaly = typeof systemAnomalies.$inferSelect;
+export type InsertSystemAnomaly = typeof systemAnomalies.$inferInsert;
+
 
 
 

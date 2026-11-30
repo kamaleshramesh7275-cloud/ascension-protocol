@@ -899,3 +899,353 @@ function StatCard({ label, value, sub }: { label: string; value: string | number
     </Card>
   );
 }
+
+export function MasterAnomaliesView() {
+  const queryClient = useQueryClient();
+  const [filterType, setFilterType] = useState<string>("ALL");
+  const [selectedAnomaly, setSelectedAnomaly] = useState<any | null>(null);
+
+  // Telegram Config State
+  const [botToken, setBotToken] = useState("");
+  const [chatId, setChatId] = useState("");
+  const [telegramEnabled, setTelegramEnabled] = useState(false);
+  const [configLoaded, setConfigLoaded] = useState(false);
+  const [testResult, setTestResult] = useState<{ success?: boolean; message?: string } | null>(null);
+
+  // Fetch Telegram Config
+  const { data: tgConfig, isLoading: tgLoading } = useQuery({
+    queryKey: ["admin", "telemetry", "telegram-config"],
+    queryFn: () => adminFetch("/api/telemetry/telegram-config"),
+    onSuccess: (data: any) => {
+      if (!configLoaded) {
+        setTelegramEnabled(data.enabled || false);
+        setChatId(data.chatId || "");
+        setConfigLoaded(true);
+      }
+    },
+  });
+
+  // Fetch Anomalies
+  const { data: anomaliesData, isLoading: anomaliesLoading, refetch } = useQuery({
+    queryKey: ["admin", "telemetry", "anomalies"],
+    queryFn: () => adminFetch("/api/telemetry/anomalies?limit=100"),
+    refetchInterval: 10000, // Live poll every 10s
+  });
+
+  // Save Telegram Config Mutation
+  const saveConfigMutation = useMutation({
+    mutationFn: () =>
+      adminFetch("/api/telemetry/telegram-config", {
+        method: "POST",
+        body: JSON.stringify({
+          enabled: telegramEnabled,
+          botToken: botToken.trim() ? botToken.trim() : undefined,
+          chatId: chatId.trim() ? chatId.trim() : undefined,
+        }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "telemetry", "telegram-config"] });
+      setTestResult({ success: true, message: "Telegram configuration saved." });
+      setBotToken(""); // Clear raw token from view after save
+    },
+    onError: (err: any) => {
+      setTestResult({ success: false, message: err.message || "Failed to save configuration." });
+    },
+  });
+
+  // Send Test Ping Mutation
+  const testPingMutation = useMutation({
+    mutationFn: () =>
+      adminFetch("/api/telemetry/test-telegram", {
+        method: "POST",
+        body: JSON.stringify({
+          botToken: botToken.trim() || undefined,
+          chatId: chatId.trim() || undefined,
+        }),
+      }),
+    onSuccess: (data: any) => {
+      setTestResult({ success: true, message: data.message || "Test alert delivered to Telegram." });
+    },
+    onError: (err: any) => {
+      setTestResult({ success: false, message: err.message || "Telegram ping failed." });
+    },
+  });
+
+  const anomalies: any[] = anomaliesData?.anomalies || [];
+  const filtered = filterType === "ALL" ? anomalies : anomalies.filter((a) => a.anomalyType === filterType);
+
+  const crashesCount = anomalies.filter((a) => a.anomalyType === "CRASH").length;
+  const stallsCount = anomalies.filter((a) => a.anomalyType === "LOADING_STALL").length;
+  const deadTapsCount = anomalies.filter((a) => a.anomalyType === "NAV_BLOCKED").length;
+  const apiFailsCount = anomalies.filter((a) => a.anomalyType === "API_FAILURE").length;
+
+  return (
+    <div className="space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-white tracking-wide flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-amber-400" />
+            LIVE SYSTEM ANOMALIES & TELEGRAM BRIDGE
+          </h2>
+          <p className="text-xs text-zinc-400 mt-1">
+            Real-time feed of fatal crashes, infinite loading spinners, dead taps, and direct Telegram alerts.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => refetch()}
+          disabled={anomaliesLoading}
+          className="border-zinc-700 hover:bg-zinc-800 text-zinc-300"
+        >
+          <RefreshCw className={`h-4 w-4 mr-2 ${anomaliesLoading ? "animate-spin" : ""}`} />
+          Refresh Diagnostics
+        </Button>
+      </div>
+
+      {/* KPI Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StatCard label="Total Anomalies" value={anomalies.length} sub="Last 100 logged events" />
+        <StatCard label="Fatal Crashes" value={crashesCount} sub="High priority stack traces" />
+        <StatCard label="UI Stalls (>7s)" value={stallsCount} sub="Infinite loading screens caught" />
+        <StatCard label="Dead Taps & Nav" value={deadTapsCount + apiFailsCount} sub="Blocked routes & API dropouts" />
+      </div>
+
+      {/* Telegram Alert Dispatch Station */}
+      <Card className="bg-zinc-900/80 border-cyan-500/30">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-2">
+              <Send className="h-4 w-4" />
+              Telegram Instant Alert Link
+            </CardTitle>
+            <Badge variant="outline" className={tgConfig?.enabled ? "border-emerald-500 text-emerald-400" : "border-zinc-700 text-zinc-400"}>
+              {tgConfig?.enabled ? "ALERTING ACTIVE" : "DISPATCH DISABLED"}
+            </Badge>
+          </div>
+          <CardDescription className="text-xs text-zinc-400">
+            Streams instant mobile notifications to your private Telegram chat whenever a hunter crashes or gets stuck.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label className="text-xs text-zinc-400 mb-1 block">Bot Token</label>
+              <Input
+                type="password"
+                placeholder={tgConfig?.hasBotToken ? `Configured (${tgConfig.botTokenMasked})` : "Enter Telegram Bot Token"}
+                value={botToken}
+                onChange={(e) => setBotToken(e.target.value)}
+                className="bg-black/60 border-zinc-700 text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-400 mb-1 block">Chat ID</label>
+              <Input
+                type="text"
+                placeholder="e.g. 123456789"
+                value={chatId}
+                onChange={(e) => setChatId(e.target.value)}
+                className="bg-black/60 border-zinc-700 text-xs font-mono"
+              />
+            </div>
+            <div className="flex flex-col justify-end">
+              <label className="text-xs text-zinc-400 mb-2 flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={telegramEnabled}
+                  onChange={(e) => setTelegramEnabled(e.target.checked)}
+                  className="rounded border-zinc-700 bg-zinc-800 text-cyan-500 focus:ring-0"
+                />
+                <span>Enable Alerts</span>
+              </label>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={() => saveConfigMutation.mutate()}
+                  disabled={saveConfigMutation.isPending}
+                  className="bg-cyan-600 hover:bg-cyan-500 text-white text-xs flex-1"
+                >
+                  {saveConfigMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Shield className="h-3 w-3 mr-1" />}
+                  Save Settings
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => testPingMutation.mutate()}
+                  disabled={testPingMutation.isPending}
+                  className="border-zinc-700 hover:bg-zinc-800 text-zinc-300 text-xs"
+                >
+                  {testPingMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Send className="h-3 w-3 mr-1" />}
+                  Test Ping
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {testResult && (
+            <div className={`p-2.5 rounded text-xs flex items-center gap-2 ${testResult.success ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800" : "bg-rose-950/60 text-rose-400 border border-rose-800"}`}>
+              {testResult.success ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
+              <span>{testResult.message}</span>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Live Anomaly Feed Table */}
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader className="pb-3 flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-sm font-bold text-white uppercase tracking-wider">
+              Recorded Incident Stream
+            </CardTitle>
+            <CardDescription className="text-xs text-zinc-400">
+              Live updates polled every 10 seconds. Click any row to inspect stack traces and device diagnostics.
+            </CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-zinc-400">Filter:</span>
+            <Select value={filterType} onValueChange={setFilterType}>
+              <SelectTrigger className="w-[160px] h-8 text-xs bg-black/60 border-zinc-700">
+                <SelectValue placeholder="All Types" />
+              </SelectTrigger>
+              <SelectContent className="bg-zinc-900 border-zinc-800 text-xs">
+                <SelectItem value="ALL">All Incidents</SelectItem>
+                <SelectItem value="CRASH">Fatal Crashes</SelectItem>
+                <SelectItem value="LOADING_STALL">Loading Stalls (&gt;7s)</SelectItem>
+                <SelectItem value="NAV_BLOCKED">Dead Taps / Nav</SelectItem>
+                <SelectItem value="API_FAILURE">API Failures</SelectItem>
+                <SelectItem value="USER_REPORT">User Bug Reports</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-zinc-950/80">
+                <TableRow className="border-zinc-800">
+                  <TableHead className="text-xs text-zinc-400">Time</TableHead>
+                  <TableHead className="text-xs text-zinc-400">Severity</TableHead>
+                  <TableHead className="text-xs text-zinc-400">Type</TableHead>
+                  <TableHead className="text-xs text-zinc-400">Hunter</TableHead>
+                  <TableHead className="text-xs text-zinc-400">Screen</TableHead>
+                  <TableHead className="text-xs text-zinc-400">Incident Summary</TableHead>
+                  <TableHead className="text-xs text-zinc-400 text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8 text-xs text-zinc-400">
+                      No anomalies recorded for this filter. System health is optimal.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filtered.map((item: any) => {
+                    const sev = item.severity?.toUpperCase();
+                    const badgeVariant =
+                      sev === "CRITICAL"
+                        ? "bg-rose-950 text-rose-400 border-rose-800"
+                        : sev === "WARNING"
+                        ? "bg-amber-950 text-amber-400 border-amber-800"
+                        : "bg-blue-950 text-blue-400 border-blue-800";
+
+                    return (
+                      <TableRow key={item.id} className="border-zinc-800/60 hover:bg-zinc-800/30">
+                        <TableCell className="text-xs font-mono text-zinc-400 whitespace-nowrap">
+                          {new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={`text-[10px] font-mono border ${badgeVariant}`}>
+                            {item.severity}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs font-mono text-zinc-300">
+                          {item.anomalyType}
+                        </TableCell>
+                        <TableCell className="text-xs text-white font-medium">
+                          {item.userHandle ? `@${item.userHandle}` : item.userId ? item.userId.substring(0, 8) : "Anonymous"}
+                        </TableCell>
+                        <TableCell className="text-xs text-cyan-400 font-mono">
+                          {item.screen || "Global"}
+                        </TableCell>
+                        <TableCell className="text-xs text-zinc-300 max-w-md truncate" title={item.message}>
+                          {item.message}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedAnomaly(item)}
+                            className="h-7 text-xs text-cyan-400 hover:text-cyan-300 hover:bg-zinc-800"
+                          >
+                            <Eye className="h-3.5 w-3.5 mr-1" />
+                            Inspect
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Anomaly Inspection Dialog */}
+      <Dialog open={Boolean(selectedAnomaly)} onOpenChange={() => setSelectedAnomaly(null)}>
+        <DialogContent className="max-w-2xl bg-zinc-950 border-zinc-800 text-white">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
+              <Bug className="h-4 w-4 text-rose-400" />
+              Incident Diagnostics #{selectedAnomaly?.id?.substring(0, 8)}
+            </DialogTitle>
+          </DialogHeader>
+          {selectedAnomaly && (
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-2 bg-zinc-900/60 p-3 rounded border border-zinc-800">
+                <div>
+                  <span className="text-zinc-400 block">Type:</span>
+                  <span className="font-mono text-white">{selectedAnomaly.anomalyType}</span>
+                </div>
+                <div>
+                  <span className="text-zinc-400 block">Screen:</span>
+                  <span className="font-mono text-cyan-400">{selectedAnomaly.screen || "Global"}</span>
+                </div>
+                <div>
+                  <span className="text-zinc-400 block">Hunter:</span>
+                  <span className="font-medium text-white">{selectedAnomaly.userHandle ? `@${selectedAnomaly.userHandle}` : selectedAnomaly.userId || "Anonymous"}</span>
+                </div>
+                <div>
+                  <span className="text-zinc-400 block">Timestamp:</span>
+                  <span className="font-mono text-zinc-300">{new Date(selectedAnomaly.createdAt).toLocaleString()}</span>
+                </div>
+              </div>
+
+              <div>
+                <span className="text-zinc-400 block font-semibold mb-1">Message:</span>
+                <div className="p-2.5 rounded bg-black/60 border border-zinc-800 font-mono text-zinc-200 break-words">
+                  {selectedAnomaly.message}
+                </div>
+              </div>
+
+              {selectedAnomaly.details && (
+                <div>
+                  <span className="text-zinc-400 block font-semibold mb-1">Payload & Diagnostic Context:</span>
+                  <pre className="p-3 rounded bg-black border border-zinc-800 text-[11px] font-mono text-emerald-400 max-h-64 overflow-y-auto whitespace-pre-wrap">
+                    {JSON.stringify(selectedAnomaly.details, null, 2)}
+                  </pre>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
