@@ -64,8 +64,9 @@ class ApiClient {
     _dio!.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          // Public auth endpoints MUST NOT block on or trigger proactive token refresh
+          // Public auth & version endpoints MUST NOT block on or trigger proactive token refresh
           final isPublicAuth = options.path.startsWith('/api/auth/') ||
+              options.path.startsWith('/api/app/') ||
               options.path.startsWith('/api/user/complete-profile');
 
           if (!isPublicAuth) {

@@ -65,7 +65,7 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
     final now = DateTime.now();
     if (!force &&
         _lastCheckAt != null &&
-        now.difference(_lastCheckAt!).inSeconds < 30) {
+        now.difference(_lastCheckAt!).inSeconds < 3) {
       return;
     }
     _lastCheckAt = now;
