@@ -4,6 +4,7 @@ import { sendPushToUser } from "../utils/push-notifications";
 
 const router = Router();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin@123";
+const GITHUB_REPO = "kamaleshramesh7275-cloud/ascension-protocol";
 
 let manifestCache: { manifest: any; expiresAt: number } | null = null;
 const MANIFEST_CACHE_TTL_MS = 60_000;
@@ -90,6 +91,9 @@ router.post("/broadcast-patch", async (req, res) => {
     sha256,
     isMandatory = false,
     patchNotes = [],
+    commitSha,
+    commitMessage,
+    commitDate,
   } = req.body;
 
   if (!version || !downloadUrl) {
@@ -111,6 +115,9 @@ router.post("/broadcast-patch", async (req, res) => {
       patchNotes: Array.isArray(patchNotes)
         ? patchNotes.map((n: any) => String(n).trim()).filter(Boolean)
         : String(patchNotes).split("\n").map((s) => s.trim()).filter(Boolean),
+      commitSha: commitSha ? String(commitSha).trim() : undefined,
+      commitMessage: commitMessage ? String(commitMessage).trim() : undefined,
+      commitDate: commitDate ? String(commitDate).trim() : undefined,
       broadcastedAt: nowIso,
     };
 
@@ -178,6 +185,89 @@ router.post("/broadcast-patch", async (req, res) => {
   } catch (err: any) {
     console.error("[APP VERSION] Broadcast patch failed:", err);
     res.status(500).json({ error: err.message || "Failed to broadcast system patch" });
+  }
+});
+
+/**
+ * Admin Endpoint: GET /api/app/latest-build-info
+ * Fetches latest commit title/time on main, mobile/pubspec.yaml version, and latest GitHub Release APK timestamp.
+ */
+router.get("/latest-build-info", async (req, res) => {
+  const adminPassword = req.headers["x-admin-password"];
+  if (adminPassword !== ADMIN_PASSWORD) {
+    return res.status(403).json({ error: "Unauthorized access" });
+  }
+
+  try {
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "AscensionProtocol-Admin",
+    };
+    const [commitRes, releaseRes, pubspecRes] = await Promise.all([
+      fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits/main`, { headers }),
+      fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { headers }),
+      fetch(`https://raw.githubusercontent.com/${GITHUB_REPO}/main/mobile/pubspec.yaml`, { headers }),
+    ]);
+
+    let commitSha: string | null = null;
+    let commitMessage: string | null = null;
+    let commitAuthor: string | null = null;
+    let commitDate: string | null = null;
+    if (commitRes.ok) {
+      const cData: any = await commitRes.json();
+      commitSha = cData?.sha ? String(cData.sha).slice(0, 7) : null;
+      commitMessage = cData?.commit?.message
+        ? String(cData.commit.message).split("\n")[0].trim()
+        : null;
+      commitAuthor = cData?.commit?.author?.name || null;
+      commitDate = cData?.commit?.author?.date || cData?.commit?.committer?.date || null;
+    }
+
+    let pubspecVersion: string | null = null;
+    let pubspecBuildNumber: number | null = null;
+    if (pubspecRes.ok) {
+      const yaml = await pubspecRes.text();
+      const m = yaml.match(/^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)/m);
+      if (m) {
+        pubspecVersion = m[1];
+        pubspecBuildNumber = Number(m[2]);
+      }
+    }
+
+    let releaseTag: string | null = null;
+    let releasePublishedAt: string | null = null;
+    let apkUpdatedAt: string | null = null;
+    let apkSizeMb: number | null = null;
+    let apkDownloadUrl: string | null = null;
+    if (releaseRes.ok) {
+      const rData: any = await releaseRes.json();
+      releaseTag = rData?.tag_name || null;
+      releasePublishedAt = rData?.published_at || null;
+      const assets: any[] = Array.isArray(rData?.assets) ? rData.assets : [];
+      const apk = assets.find((a) => String(a?.name || "").endsWith(".apk"));
+      if (apk) {
+        apkUpdatedAt = apk.updated_at || null;
+        apkSizeMb = typeof apk.size === "number" ? Number((apk.size / (1024 * 1024)).toFixed(1)) : null;
+        apkDownloadUrl = apk.browser_download_url || null;
+      }
+    }
+
+    res.json({
+      commitSha,
+      commitMessage,
+      commitAuthor,
+      commitDate,
+      pubspecVersion,
+      pubspecBuildNumber,
+      releaseTag,
+      releasePublishedAt,
+      apkUpdatedAt,
+      apkSizeMb,
+      apkDownloadUrl,
+    });
+  } catch (err: any) {
+    console.error("[APP VERSION] Failed to fetch latest build info:", err);
+    res.status(500).json({ error: err?.message || "Failed to fetch latest build info" });
   }
 });
 

@@ -1594,6 +1594,11 @@ export function MasterControlsExportView() {
   const [patchMandatory, setPatchMandatory] = useState(true);
   const [patchResult, setPatchResult] = useState<string | null>(null);
 
+  const { data: latestBuild, isFetching: latestBuildLoading, refetch: refetchLatestBuild } = useQuery<any>({
+    queryKey: ["/api/app/latest-build-info"],
+    queryFn: () => adminFetch("/api/app/latest-build-info"),
+  });
+
   const updateMutation = useMutation({
     mutationFn: (patch: any) =>
       adminFetch("/api/admin/master/config", {
@@ -1618,6 +1623,9 @@ export function MasterControlsExportView() {
             .split("\n")
             .map((s) => s.trim())
             .filter(Boolean),
+          commitSha: latestBuild?.commitSha,
+          commitMessage: latestBuild?.commitMessage,
+          commitDate: latestBuild?.commitDate,
         }),
       }),
     onSuccess: (res) => {
@@ -1716,14 +1724,90 @@ export function MasterControlsExportView() {
         </CardHeader>
         <CardContent className="space-y-4">
           {config.latestRelease && (
-            <div className="p-3 rounded-lg bg-black/50 border border-zinc-800 text-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="text-zinc-300">
-                <span className="font-semibold text-white">Active Release:</span> v{config.latestRelease.version} (Build {config.latestRelease.buildNumber})
-                {config.latestRelease.isMandatory && (
-                  <Badge variant="destructive" className="ml-2 text-[10px]">MANDATORY</Badge>
+            <div className="p-3 rounded-lg bg-black/50 border border-zinc-800 text-xs space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-zinc-300">
+                  <span className="font-semibold text-white">Active Broadcasted Release:</span> v{config.latestRelease.version} (Build {config.latestRelease.buildNumber})
+                  {config.latestRelease.isMandatory && (
+                    <Badge variant="destructive" className="ml-2 text-[10px]">MANDATORY</Badge>
+                  )}
+                </div>
+                {config.latestRelease.broadcastedAt && (
+                  <span className="text-zinc-400">
+                    Broadcasted: {new Date(config.latestRelease.broadcastedAt).toLocaleString()}
+                  </span>
                 )}
               </div>
-              <span className="text-zinc-500 font-mono truncate max-w-xs">{config.latestRelease.sha256}</span>
+              {config.latestRelease.commitMessage && (
+                <div className="text-zinc-400">
+                  <span className="text-zinc-300 font-medium">Commit:</span> {config.latestRelease.commitMessage}
+                  {config.latestRelease.commitSha ? ` (${config.latestRelease.commitSha})` : ""}
+                  {config.latestRelease.commitDate ? ` • ${new Date(config.latestRelease.commitDate).toLocaleString()}` : ""}
+                </div>
+              )}
+              {config.latestRelease.sha256 && (
+                <div className="text-zinc-500 font-mono truncate">{config.latestRelease.sha256}</div>
+              )}
+            </div>
+          )}
+
+          {latestBuild && (
+            <div className="p-3 rounded-lg bg-amber-950/20 border border-amber-500/30 text-xs space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-amber-300">
+                  Latest GitHub Build on main
+                  {latestBuild.pubspecVersion ? ` — v${latestBuild.pubspecVersion} (Build ${latestBuild.pubspecBuildNumber})` : ""}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[11px] border-amber-500/40 text-amber-300"
+                    onClick={() => refetchLatestBuild()}
+                    disabled={latestBuildLoading}
+                  >
+                    {latestBuildLoading ? "Refreshing..." : "Refresh"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-7 text-[11px] bg-amber-500 hover:bg-amber-400 text-black font-semibold"
+                    onClick={() => {
+                      if (latestBuild.pubspecVersion) setPatchVersion(latestBuild.pubspecVersion);
+                      if (latestBuild.pubspecBuildNumber) {
+                        setPatchBuild(String(latestBuild.pubspecBuildNumber));
+                        setMinBuild(String(latestBuild.pubspecBuildNumber));
+                      }
+                      if (latestBuild.commitMessage && !patchNotes.trim()) {
+                        setPatchNotes(latestBuild.commitMessage);
+                      }
+                    }}
+                  >
+                    Fill from Latest Build
+                  </Button>
+                </div>
+              </div>
+              {latestBuild.commitMessage && (
+                <div className="text-zinc-200">
+                  <span className="text-zinc-400">Commit Name:</span>{" "}
+                  <span className="font-medium">{latestBuild.commitMessage}</span>{" "}
+                  {latestBuild.commitSha && <span className="font-mono text-zinc-400">({latestBuild.commitSha})</span>}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-zinc-400">
+                {latestBuild.commitDate && (
+                  <span>
+                    Commit Time: <span className="text-zinc-200">{new Date(latestBuild.commitDate).toLocaleString()}</span>
+                  </span>
+                )}
+                {latestBuild.apkUpdatedAt && (
+                  <span>
+                    APK Built: <span className="text-zinc-200">{new Date(latestBuild.apkUpdatedAt).toLocaleString()}</span>
+                    {latestBuild.apkSizeMb ? ` (${latestBuild.apkSizeMb} MB)` : ""}
+                  </span>
+                )}
+              </div>
             </div>
           )}
 
