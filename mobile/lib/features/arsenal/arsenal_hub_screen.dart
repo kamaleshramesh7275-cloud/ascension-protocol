@@ -126,6 +126,21 @@ class ArsenalHubScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+
+          // Eye-catching, theme-reactive glowing Shadow Monarch Pack banner above Store & Progression
+          _ShadowMonarchGlowBanner(
+            isPremium: liveUser.isPremium,
+            onTap: () {
+              if (!liveUser.isPremium) {
+                ShadowMonarchPackModal.show(context);
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ShopScreen()),
+                );
+              }
+            },
+          ),
           const SizedBox(height: 18),
 
           Text(
@@ -151,25 +166,6 @@ class ArsenalHubScreen extends ConsumerWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => StatsScreen(user: liveUser)),
             ),
-          ),
-          _hubTile(
-            context: context,
-            icon: liveUser.isPremium ? Icons.workspace_premium_rounded : Icons.lock_rounded,
-            color: HunterTheme.gold,
-            title: 'SHADOW MONARCH PACK',
-            subtitle: liveUser.isPremium
-                ? 'UNLOCKED • 8 Monarch Themes, Time Vault & Pro Focus Tools'
-                : 'LOCKED (₹100) • Full Life Control, Time Vault & 8 Themes',
-            badge: liveUser.isPremium ? 'UNLOCKED' : '₹100',
-            onTap: () {
-              if (!liveUser.isPremium) {
-                ShadowMonarchPackModal.show(context);
-              } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ShopScreen()),
-                );
-              }
-            },
           ),
           _hubTile(
             context: context,
@@ -376,6 +372,172 @@ class ArsenalHubScreen extends ConsumerWidget {
           ),
           trailing: Icon(Icons.chevron_right, color: HunterTheme.textMuted),
           onTap: onTap,
+        ),
+      ),
+    );
+  }
+}
+
+class _ShadowMonarchGlowBanner extends StatefulWidget {
+  final bool isPremium;
+  final VoidCallback onTap;
+
+  const _ShadowMonarchGlowBanner({
+    required this.isPremium,
+    required this.onTap,
+  });
+
+  @override
+  State<_ShadowMonarchGlowBanner> createState() => _ShadowMonarchGlowBannerState();
+}
+
+class _ShadowMonarchGlowBannerState extends State<_ShadowMonarchGlowBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryGlow = widget.isPremium ? HunterTheme.emeraldLight : HunterTheme.gold;
+    final secondaryGlow = HunterTheme.cyan;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(_controller.value);
+        final outerAlpha = 0.24 + (0.28 * t);
+        final blur = 14.0 + (12.0 * t);
+
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                primaryGlow.withValues(alpha: 0.22),
+                HunterTheme.surface,
+                secondaryGlow.withValues(alpha: 0.16),
+              ],
+            ),
+            border: Border.all(
+              color: primaryGlow.withValues(alpha: 0.65 + (0.3 * t)),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: primaryGlow.withValues(alpha: outerAlpha),
+                blurRadius: blur,
+                spreadRadius: 1.5 * t,
+              ),
+              BoxShadow(
+                color: secondaryGlow.withValues(alpha: outerAlpha * 0.65),
+                blurRadius: blur * 0.8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: child,
+        );
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [
+                        primaryGlow.withValues(alpha: 0.35),
+                        secondaryGlow.withValues(alpha: 0.2),
+                      ],
+                    ),
+                    border: Border.all(color: primaryGlow, width: 1.4),
+                  ),
+                  child: Icon(
+                    widget.isPremium ? Icons.workspace_premium_rounded : Icons.lock_rounded,
+                    color: primaryGlow,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'SHADOW MONARCH PACK',
+                              style: TextStyle(
+                                color: primaryGlow,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13.5,
+                                letterSpacing: 1.1,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: primaryGlow,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              widget.isPremium ? 'UNLOCKED' : 'Rs. 100',
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 10.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.isPremium
+                            ? 'Active Forever • 8 Monarch Themes, Time Vault & Pro Focus Audio'
+                            : 'Full Life Control, Sovereign Time Vault, 8 Themes & Focus Audio — Tap to Unlock',
+                        style: TextStyle(
+                          color: HunterTheme.textPrimary.withValues(alpha: 0.9),
+                          fontSize: 11.5,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right_rounded, color: primaryGlow, size: 22),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -205,31 +205,37 @@ class _ShadowMonarchPackModalState extends ConsumerState<ShadowMonarchPackModal>
                     Icons.timer_rounded,
                     'Sovereign Time Engine Pro',
                     '9 PM Wasted Life Invoice, 1-tap Emergency Sprints, Guilt-Free Leisure Vault, Memento Mori 4,160-Week Grid & 1-Year Fork.',
+                    'Value: Rs. 499',
                   ),
                   _featureRow(
                     Icons.headphones_rounded,
                     'Focus Sanctum Pro Tools',
                     'Built-in Focus Ambient Audio Loop + Flow Presets (25/5 Pomodoro, 50/10 Deep Work, 90m Ultradian).',
+                    'Value: Rs. 299',
                   ),
                   _featureRow(
                     Icons.checklist_rounded,
                     'Top 3 Priorities & Brain-Dump Queue',
                     'Lock your 3 daily non-negotiables & turn messy thoughts into 1-tap timed Focus sessions.',
+                    'Value: Rs. 299',
                   ),
                   _featureRow(
                     Icons.self_improvement_rounded,
                     '60s "Beat the Urge" Reset + 4 Playbooks',
                     'Instant dopamine urge-surfing timer + practical guides for Deep Work, Phone Detox, Exams & Anti-Burnout.',
+                    'Value: Rs. 299',
                   ),
                   _featureRow(
                     Icons.bar_chart_rounded,
                     '30-Day Capital Scorecard & Share Card',
                     'Track Capital Minted vs. Burned, Asset Ratio %, and share your discipline milestones.',
+                    'Value: Rs. 199',
                   ),
                   _featureRow(
                     Icons.palette_rounded,
-                    '8 Exclusive Monarch Themes',
+                    '8 Exclusive Monarch Themes Forever',
                     'Shadow Monarch, Solar Sovereign, Frost Monarch, Cyberpunk Neon, Void Emperor, Bloodmoon Eclipse, Aether Emerald, Phantom Gold.',
+                    'Value: Rs. 399',
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -255,9 +261,39 @@ class _ShadowMonarchPackModalState extends ConsumerState<ShadowMonarchPackModal>
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 18),
-                  SizedBox(
+                  const SizedBox(height: 14),
+                  Container(
                     width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: HunterTheme.gold.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: HunterTheme.gold.withValues(alpha: 0.55)),
+                    ),
+                    child: Text(
+                      'TOTAL VALUE: Rs. 1,994+  ->  YOURS FOREVER FOR Rs. 100 (95% OFF)',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: HunterTheme.gold,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: HunterTheme.gold.withValues(alpha: 0.35),
+                          blurRadius: 16,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
                     child: ElevatedButton.icon(
                       onPressed: _isPaying ? null : () => _buyNow(user),
                       style: ElevatedButton.styleFrom(
@@ -274,7 +310,7 @@ class _ShadowMonarchPackModalState extends ConsumerState<ShadowMonarchPackModal>
                             )
                           : const Icon(Icons.lock_open_rounded, size: 20),
                       label: Text(
-                        _isPaying ? 'OPENING RAZORPAY...' : 'UNLOCK FULL LIFE CONTROL — ₹100',
+                        _isPaying ? 'OPENING RAZORPAY...' : 'UNLOCK FULL LIFE CONTROL — Rs. 100',
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, letterSpacing: 0.8),
                       ),
                     ),
@@ -295,7 +331,7 @@ class _ShadowMonarchPackModalState extends ConsumerState<ShadowMonarchPackModal>
     );
   }
 
-  Widget _featureRow(IconData icon, String title, String desc) {
+  Widget _featureRow(IconData icon, String title, String desc, String valueLabel) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -307,14 +343,37 @@ class _ShadowMonarchPackModalState extends ConsumerState<ShadowMonarchPackModal>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: HunterTheme.textPrimary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12.5,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          color: HunterTheme.textPrimary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: HunterTheme.cyan.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: HunterTheme.cyan.withValues(alpha: 0.35)),
+                      ),
+                      child: Text(
+                        valueLabel,
+                        style: TextStyle(
+                          color: HunterTheme.cyanLight,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 9.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 2),
                 Text(
                   desc,
                   style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5, height: 1.35),
