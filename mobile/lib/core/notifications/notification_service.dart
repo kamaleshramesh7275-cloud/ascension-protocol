@@ -10,6 +10,7 @@ import '../widgets/force_update_gate.dart';
 /// device token registration/unregistration, and notification tap deep-link routes.
 class NotificationService {
   static bool _initialized = false;
+  static bool pendingPatchAutoUpdate = false;
   static final StreamController<String> _routeController =
       StreamController<String>.broadcast();
 
@@ -40,14 +41,16 @@ class NotificationService {
       // Trigger immediate Force Update check if a SYSTEM_PATCH arrives while app is open
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         if (message.data['type'] == 'SYSTEM_PATCH') {
-          ForceUpdateGate.triggerCheck();
+          pendingPatchAutoUpdate = true;
+          ForceUpdateGate.triggerCheck(autoStart: true);
         }
       });
 
       // Handle notification taps from background / terminated launch
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
         if (message.data['type'] == 'SYSTEM_PATCH') {
-          ForceUpdateGate.triggerCheck();
+          pendingPatchAutoUpdate = true;
+          ForceUpdateGate.triggerCheck(autoStart: true);
         }
         final route = message.data['route']?.toString();
         if (route != null && route.isNotEmpty) {
@@ -56,6 +59,10 @@ class NotificationService {
       });
 
       final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage?.data['type'] == 'SYSTEM_PATCH') {
+        pendingPatchAutoUpdate = true;
+        ForceUpdateGate.triggerCheck(autoStart: true);
+      }
       final initialRoute = initialMessage?.data['route']?.toString();
       if (initialRoute != null && initialRoute.isNotEmpty) {
         _routeController.add(initialRoute);

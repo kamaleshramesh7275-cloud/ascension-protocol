@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../notifications/notification_service.dart';
 import '../services/app_update_service.dart';
 import '../theme/hunter_theme.dart';
 
@@ -10,8 +11,8 @@ class ForceUpdateGate extends StatefulWidget {
 
   static _ForceUpdateGateState? _activeState;
 
-  static void triggerCheck() {
-    _activeState?._checkVersion(force: true);
+  static void triggerCheck({bool autoStart = false}) {
+    _activeState?._checkVersion(force: true, autoStart: autoStart);
   }
 
   @override
@@ -33,7 +34,9 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
     super.initState();
     ForceUpdateGate._activeState = this;
     WidgetsBinding.instance.addObserver(this);
-    _checkVersion(force: true);
+    final autoStart = NotificationService.pendingPatchAutoUpdate;
+    NotificationService.pendingPatchAutoUpdate = false;
+    _checkVersion(force: true, autoStart: autoStart);
   }
 
   @override
@@ -48,11 +51,16 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _checkVersion(force: false);
+      final autoStart = NotificationService.pendingPatchAutoUpdate;
+      NotificationService.pendingPatchAutoUpdate = false;
+      _checkVersion(
+        force: autoStart || _pendingManifest != null,
+        autoStart: autoStart,
+      );
     }
   }
 
-  Future<void> _checkVersion({required bool force}) async {
+  Future<void> _checkVersion({required bool force, bool autoStart = false}) async {
     if (kIsWeb || !Platform.isAndroid) return;
     final now = DateTime.now();
     if (!force &&
@@ -82,6 +90,20 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
         _dismissedOptional = false;
       }
     });
+
+    if (autoStart && !_isDownloading) {
+      if (cachedPath != null) {
+        try {
+          await AppUpdateService.installApk(cachedPath);
+        } catch (e) {
+          if (mounted) {
+            setState(() => _errorMsg = e.toString().replaceFirst('Exception: ', ''));
+          }
+        }
+      } else {
+        await _startUpdate(manifest);
+      }
+    }
   }
 
   Future<void> _startUpdate(AppVersionManifest manifest) async {
@@ -125,7 +147,10 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
 
     return Stack(
       children: [
-        widget.child,
+        AbsorbPointer(
+          absorbing: showMandatory,
+          child: widget.child,
+        ),
         if (showOptionalBanner)
           Positioned(
             left: 12,
