@@ -120,4 +120,8 @@ class ApiEndpoints {
   static const String feedbackMine = '/api/feedback/mine';
   static const String feedbackPopular = '/api/feedback/popular';
   static String feedbackUpvote(String id) => '/api/feedback/$id/upvote';
+
+  // Payments (Razorpay)
+  static const String createOrder = '/api/create-order';
+  static const String verifyPayment = '/api/verify-payment';
 }

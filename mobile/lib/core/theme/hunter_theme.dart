@@ -5,6 +5,11 @@ enum HunterThemeId {
   systemAbyss,
   crimsonGate,
   emeraldCitadel,
+  shadowMonarch,
+  solarSovereign,
+  arcticFrost,
+  cyberpunkNeon,
+  abyssalVoid,
 }
 
 enum HunterFontId {
@@ -100,6 +105,105 @@ class HunterTheme {
     textMuted: Color(0xFF86A594),
   );
 
+  static const HunterPalette shadowMonarchPalette = HunterPalette(
+    name: 'Shadow Monarch',
+    subtitle: 'Violet Obsidian & Sung Jin-Woo Shadow Aura',
+    abyss: Color(0xFF06040D),
+    surface: Color(0xFF120C24),
+    surfaceLight: Color(0xFF211640),
+    cyan: Color(0xFFA855F7),
+    cyanLight: Color(0xFFD8B4FE),
+    purple: Color(0xFF7C3AED),
+    gold: Color(0xFFFACC15),
+    crimson: Color(0xFFF43F5E),
+    emerald: Color(0xFF10B981),
+    emeraldLight: Color(0xFF34D399),
+    textPrimary: Color(0xFFFAF5FF),
+    textMuted: Color(0xFFA78BFA),
+  );
+
+  static const HunterPalette solarSovereignPalette = HunterPalette(
+    name: 'Solar Sovereign',
+    subtitle: 'Imperial Charcoal & Molten Gold Crown',
+    abyss: Color(0xFF0A0804),
+    surface: Color(0xFF17130A),
+    surfaceLight: Color(0xFF292212),
+    cyan: Color(0xFFF59E0B),
+    cyanLight: Color(0xFFFDE047),
+    purple: Color(0xFFEA580C),
+    gold: Color(0xFFFACC15),
+    crimson: Color(0xFFEF4444),
+    emerald: Color(0xFF10B981),
+    emeraldLight: Color(0xFF34D399),
+    textPrimary: Color(0xFFFFFBEB),
+    textMuted: Color(0xFFD6B980),
+  );
+
+  static const HunterPalette arcticFrostPalette = HunterPalette(
+    name: 'Frost Monarch',
+    subtitle: 'Glacial Midnight & Sub-Zero Ice Prism',
+    abyss: Color(0xFF030A12),
+    surface: Color(0xFF0A1929),
+    surfaceLight: Color(0xFF132D46),
+    cyan: Color(0xFF38BDF8),
+    cyanLight: Color(0xFFBAE6FD),
+    purple: Color(0xFF818CF8),
+    gold: Color(0xFFFBBF24),
+    crimson: Color(0xFFFB7185),
+    emerald: Color(0xFF2DD4BF),
+    emeraldLight: Color(0xFF5EEAD4),
+    textPrimary: Color(0xFFF0F9FF),
+    textMuted: Color(0xFF93C5FD),
+  );
+
+  static const HunterPalette cyberpunkNeonPalette = HunterPalette(
+    name: 'Cyberpunk Neon',
+    subtitle: 'Ultraviolet Grid & Hyper Magenta Surge',
+    abyss: Color(0xFF08020F),
+    surface: Color(0xFF160726),
+    surfaceLight: Color(0xFF290E42),
+    cyan: Color(0xFFEC4899),
+    cyanLight: Color(0xFFF9A8D4),
+    purple: Color(0xFF06B6D4),
+    gold: Color(0xFFFDE047),
+    crimson: Color(0xFFFF2A5F),
+    emerald: Color(0xFF22D3EE),
+    emeraldLight: Color(0xFF67E8F9),
+    textPrimary: Color(0xFFFDF2F8),
+    textMuted: Color(0xFFC084FC),
+  );
+
+  static const HunterPalette abyssalVoidPalette = HunterPalette(
+    name: 'Void Emperor',
+    subtitle: 'Pure OLED Pitch Black & Platinum Steel',
+    abyss: Color(0xFF000000),
+    surface: Color(0xFF0D0D10),
+    surfaceLight: Color(0xFF1C1C22),
+    cyan: Color(0xFFE2E8F0),
+    cyanLight: Color(0xFFFFFFFF),
+    purple: Color(0xFF64748B),
+    gold: Color(0xFFFACC15),
+    crimson: Color(0xFFF87171),
+    emerald: Color(0xFF34D399),
+    emeraldLight: Color(0xFF6EE7B7),
+    textPrimary: Color(0xFFFFFFFF),
+    textMuted: Color(0xFF94A3B8),
+  );
+
+  static const List<HunterThemeId> freeThemes = [
+    HunterThemeId.systemAbyss,
+    HunterThemeId.crimsonGate,
+    HunterThemeId.emeraldCitadel,
+  ];
+
+  static const List<HunterThemeId> storeThemes = [
+    HunterThemeId.shadowMonarch,
+    HunterThemeId.solarSovereign,
+    HunterThemeId.arcticFrost,
+    HunterThemeId.cyberpunkNeon,
+    HunterThemeId.abyssalVoid,
+  ];
+
   // Active theme & font runtime pointers
   static HunterPalette _active = systemAbyssPalette;
   static HunterThemeId _activeThemeId = HunterThemeId.systemAbyss;
@@ -112,17 +216,7 @@ class HunterTheme {
   static void applyAppearance(HunterThemeId themeId, HunterFontId fontId) {
     _activeThemeId = themeId;
     _activeFontId = fontId;
-    switch (themeId) {
-      case HunterThemeId.systemAbyss:
-        _active = systemAbyssPalette;
-        break;
-      case HunterThemeId.crimsonGate:
-        _active = crimsonGatePalette;
-        break;
-      case HunterThemeId.emeraldCitadel:
-        _active = emeraldCitadelPalette;
-        break;
-    }
+    _active = paletteFor(themeId);
   }
 
   // Reactive color getters
@@ -169,6 +263,16 @@ class HunterTheme {
         return crimsonGatePalette;
       case HunterThemeId.emeraldCitadel:
         return emeraldCitadelPalette;
+      case HunterThemeId.shadowMonarch:
+        return shadowMonarchPalette;
+      case HunterThemeId.solarSovereign:
+        return solarSovereignPalette;
+      case HunterThemeId.arcticFrost:
+        return arcticFrostPalette;
+      case HunterThemeId.cyberpunkNeon:
+        return cyberpunkNeonPalette;
+      case HunterThemeId.abyssalVoid:
+        return abyssalVoidPalette;
       case HunterThemeId.systemAbyss:
         return systemAbyssPalette;
     }

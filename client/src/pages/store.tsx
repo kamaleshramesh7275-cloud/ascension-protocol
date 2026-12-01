@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiRequest } from "@/lib/queryClient";
+import { startRazorpayCheckout } from "@/lib/razorpay";
 import { useState, useEffect } from "react";
 
 export default function StorePage() {
@@ -16,7 +17,7 @@ export default function StorePage() {
     const { toast } = useToast();
     const queryClient = useQueryClient();
     const [activeTab, setActiveTab] = useState("themes");
-    const [hasClickedPay, setHasClickedPay] = useState(false);
+    const [isPaying, setIsPaying] = useState(false);
 
     useEffect(() => {
         // If user is redirected from lock screen, default to premium tab
@@ -101,26 +102,44 @@ export default function StorePage() {
         },
     });
 
-    const premiumRequestMutation = useMutation({
-        mutationFn: async () => {
-            const res = await apiRequest("POST", "/api/subscription/request", {});
-            return res.json();
-        },
-        onSuccess: () => {
-            toast({
-                title: "Payment Confirmation Sent",
-                description: "Your premium status will be activated within 45 minutes.",
-            });
-            setHasClickedPay(false);
-        },
-        onError: (error: Error) => {
-            toast({
-                title: "Request Failed",
-                description: error.message,
-                variant: "destructive",
-            });
-        },
-    });
+    const handleRazorpayPay = async () => {
+        if (isPaying || !user) return;
+        setIsPaying(true);
+        await startRazorpayCheckout({
+            planId: "lifetime_premium",
+            amountPaise: 10000,
+            prefill: {
+                name: user.name,
+                email: user.email,
+            },
+            onSuccess: ({ paymentId }) => {
+                setIsPaying(false);
+                queryClient.setQueryData<any>(["/api/user"], (old: any) =>
+                    old ? { ...old, isPremium: true } : old
+                );
+                queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                toast({
+                    title: "Monarch Access Activated!",
+                    description: `Payment verified (${paymentId}). Welcome to Lifetime Premium.`,
+                });
+            },
+            onError: (message) => {
+                setIsPaying(false);
+                toast({
+                    title: "Payment Failed",
+                    description: message,
+                    variant: "destructive",
+                });
+            },
+            onDismiss: () => {
+                setIsPaying(false);
+                toast({
+                    title: "Checkout Cancelled",
+                    description: "You closed the payment window before completing checkout.",
+                });
+            },
+        });
+    };
 
     if (itemsLoading || inventoryLoading || userLoading || !user) {
         return (
@@ -369,7 +388,7 @@ export default function StorePage() {
                                                 Enjoy your journey, Ascended.
                                             </p>
                                         </div>
-                                    ) : !hasClickedPay ? (
+                                    ) : (
                                         <div className="space-y-4">
                                             <div className="space-y-1">
                                                 <p className="text-sm text-yellow-500/80 uppercase tracking-widest font-bold">Lifetime Access</p>
@@ -377,46 +396,27 @@ export default function StorePage() {
                                                     <span className="text-4xl font-bold text-white">₹100</span>
                                                     <span className="text-muted-foreground line-through">₹499</span>
                                                 </div>
+                                                {String(import.meta.env.VITE_RAZORPAY_KEY_ID || "").startsWith("rzp_test_") && (
+                                                    <p className="text-xs text-amber-400/90 font-mono">
+                                                        Razorpay Test Mode Active
+                                                    </p>
+                                                )}
                                             </div>
-                                            <a
-                                                href="/pay-redirect"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                onClick={() => setHasClickedPay(true)}
-                                                className="block w-full"
-                                            >
-                                                <Button
-                                                    size="lg"
-                                                    className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold text-lg h-14"
-                                                >
-                                                    Pay ₹100 via UPI
-                                                </Button>
-                                            </a>
-                                        </div>
-                                    ) : (
-                                        <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2">
-                                            <p className="text-sm text-muted-foreground">
-                                                Please complete the payment in your UPI app.
-                                            </p>
                                             <Button
                                                 size="lg"
-                                                onClick={() => premiumRequestMutation.mutate()}
-                                                disabled={premiumRequestMutation.isPending}
-                                                className="w-full bg-green-600 hover:bg-green-500 text-white font-bold text-lg h-14 animate-pulse"
+                                                onClick={handleRazorpayPay}
+                                                disabled={isPaying}
+                                                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold text-lg h-14"
                                             >
-                                                {premiumRequestMutation.isPending ? (
-                                                    <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                                                {isPaying ? (
+                                                    <>
+                                                        <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                                                        Opening Razorpay...
+                                                    </>
                                                 ) : (
-                                                    <Check className="w-5 h-5 mr-2" />
+                                                    "Pay ₹100 via Razorpay"
                                                 )}
-                                                Payment Successful - Activate Now
                                             </Button>
-                                            <button
-                                                onClick={() => setHasClickedPay(false)}
-                                                className="text-xs text-muted-foreground underline hover:text-white"
-                                            >
-                                                Back to Payment
-                                            </button>
                                         </div>
                                     )}
                                 </div>

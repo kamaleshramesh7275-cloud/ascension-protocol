@@ -39,3 +39,12 @@ Constraint: <=1-2 extra cached AI calls per DAU; prefer deterministic rules + cl
 #2 > #1 > #10 > #4 > #3 > #5 > #8 (then #6, #7, #9)
 
 Goal alignment: real goal completion (#6, #7, #9), D7/D30/D90 retention (#1, #4, #5, #10), sensory juice (#2, #3), virality (#3, #8, #9), fan authenticity (#1, #3, #5, #6).
+
+## Saved Concept Memory: `time_monetization` (The Sovereign Time Engine)
+> Expanded unique core utility direction saved in `.agents/rules/time_monetization.md` (0 AI deterministic math + client UX).
+Core idea: Make wasted time feel as real, measurable, and painful as losing cash, while turning rest into earned, guilt-free freedom:
+1. **Opportunity Cost Ticker (THPV)**: User sets target annual income -> calculates hourly/minute dollar value (e.g. $100k/yr = $52.08/hr = ~$0.87/min). Focus/Workout sessions run a live `+$ invested` odometer; breaches trigger a cold gray reality-check intercept showing exact `$` burned for cheap dopamine.
+2. **9:00 PM "Wasted Life Invoice"**: Daily receipt auditing Time Deposited (+) vs Time Burned (-), Net Balance, Primary Beneficiary (ad algorithms), and a 1-tap `[RECLAIM $X: 30-MIN EMERGENCY SPRINT]` before midnight + share card.
+3. **"Buy Your Freedom" (Sovereign Leisure Vault)**: Start daily with 0 Leisure Credits; mint credits via output (2m focus = 1m leisure, 1 workout = 30m leisure). Sovereign Mode removes relaxation guilt ("This time is paid for").
+4. **"Memento Mori" Life Capital Ledger**: 4,000-week dot grid; every Monday 6:00 AM one dot burns gray showing weeks remaining.
+5. **Time-Asset vs. Time-Debt Simulator**: Weekly Asset-to-Debt Ratio + interactive 1-Year Trajectory Fork slider (current trajectory vs converting daily scroll into compounding assets).

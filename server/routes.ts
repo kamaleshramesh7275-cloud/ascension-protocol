@@ -83,6 +83,7 @@ import socialFeedRouter from "./routes/social-feed";
 import tacticalCacheRouter from "./routes/tactical-cache";
 import appVersionRouter from "./routes/app-version";
 import telemetryRouter from "./routes/telemetry";
+import paymentsRouter from "./routes/payments";
 import { initCronJobs } from "./services/cron";
 import { WebSocket, WebSocketServer } from "ws";
 
@@ -439,9 +440,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/tactical-cache", tacticalCacheRouter);
   app.use("/api/app", appVersionRouter);
   app.use("/api/telemetry", telemetryRouter);
+  app.use(paymentsRouter);
   // Maintenance Mode Gate (allows /api/admin/* and health checks through)
   app.use("/api", async (req, res, next) => {
-    if (req.path.startsWith("/admin") || req.path.startsWith("/telemetry") || req.path.startsWith("/app") || req.path === "/ping-direct" || req.path === "/health") {
+    if (req.path.startsWith("/admin") || req.path.startsWith("/telemetry") || req.path.startsWith("/app") || req.path === "/razorpay/webhook" || req.path === "/ping-direct" || req.path === "/health") {
       return next();
     }
     try {

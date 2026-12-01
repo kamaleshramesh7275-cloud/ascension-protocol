@@ -8,6 +8,7 @@ import '../../core/theme/hunter_theme.dart';
 import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/services/system_audio_service.dart';
+import '../../core/services/razorpay_service.dart';
 import '../../core/widgets/home_widget_bridge.dart';
 import '../../models/user_model.dart';
 import '../feedback/bug_report_sheet.dart';
@@ -22,6 +23,52 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isProcessing = false;
+  bool _isPaying = false;
+  final RazorpayService _razorpayService = RazorpayService();
+
+  @override
+  void dispose() {
+    _razorpayService.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startMonarchCheckout(UserModel? user) async {
+    if (_isPaying) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _isPaying = true);
+
+    await _razorpayService.startMonarchCheckout(
+      user: user,
+      onSuccess: (paymentId) {
+        if (!mounted) return;
+        setState(() => _isPaying = false);
+        final current = ref.read(authProvider).value;
+        if (current != null) {
+          ref.read(authProvider.notifier).updateUser(current.copyWith(isPremium: true));
+        }
+        ref.read(authProvider.notifier).checkSession();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: HunterTheme.surface,
+            content: Text(
+              'Monarch Lifetime Access unlocked! ($paymentId)',
+              style: TextStyle(color: HunterTheme.gold, fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      },
+      onError: (msg) {
+        if (!mounted) return;
+        setState(() => _isPaying = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: HunterTheme.surface,
+            content: Text(msg, style: TextStyle(color: HunterTheme.crimson)),
+          ),
+        );
+      },
+    );
+  }
 
   Future<void> _updatePreference(Map<String, dynamic> patch) async {
     HapticFeedback.selectionClick();
@@ -200,6 +247,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           : ListView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               children: [
+                // Monarch Lifetime Access (Razorpay)
+                _buildMonarchUpgradeCard(liveUser),
+                const SizedBox(height: 24),
+
                 // Appearance: Themes & Fonts (Global)
                 _buildAppearanceSection(appearance),
                 const SizedBox(height: 28),
@@ -451,7 +502,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 10),
                 Row(
-                  children: HunterThemeId.values.map((id) {
+                  children: HunterTheme.freeThemes.map((id) {
                     final palette = HunterTheme.paletteFor(id);
                     final isSelected = appearance.themeId == id;
                     return Expanded(
@@ -462,7 +513,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         },
                         child: Container(
                           margin: EdgeInsets.only(
-                            right: id != HunterThemeId.values.last ? 8 : 0,
+                            right: id != HunterTheme.freeThemes.last ? 8 : 0,
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                           decoration: BoxDecoration(
@@ -609,6 +660,94 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildMonarchUpgradeCard(UserModel? user) {
+    final isPremium = user?.isPremium ?? false;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: HunterTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isPremium
+              ? HunterTheme.gold.withValues(alpha: 0.7)
+              : HunterTheme.gold.withValues(alpha: 0.4),
+          width: 1.2,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.workspace_premium_rounded, color: HunterTheme.gold, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isPremium ? 'MONARCH ACCESS ACTIVE' : 'MONARCH LIFETIME ACCESS',
+                  style: TextStyle(
+                    color: HunterTheme.gold,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              if (!isPremium)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: HunterTheme.gold.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '₹100',
+                    style: TextStyle(
+                      color: HunterTheme.gold,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            isPremium
+                ? 'All Monarch themes, AI protocol boosts, and priority features are unlocked for your account.'
+                : 'Unlock all premium themes, AI roadmaps, and unlimited Monarch features via Razorpay.',
+            style: TextStyle(color: HunterTheme.textMuted, fontSize: 12, height: 1.4),
+          ),
+          if (!isPremium) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _isPaying ? null : () => _startMonarchCheckout(user),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: HunterTheme.gold,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: _isPaying
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                      )
+                    : const Icon(Icons.bolt_rounded, size: 18),
+                label: Text(
+                  _isPaying ? 'OPENING RAZORPAY...' : 'UPGRADE NOW — ₹100',
+                  style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
