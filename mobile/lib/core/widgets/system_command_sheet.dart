@@ -11,6 +11,7 @@ import '../../features/roadmap/roadmap_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shadows/shadow_army_screen.dart';
 import '../../features/shop/shop_screen.dart';
+import '../../features/shop/shadow_monarch_pack_modal.dart';
 import '../../features/stats/stats_screen.dart';
 import '../../features/stats/weekly_recap_sheet.dart';
 import '../../models/user_model.dart';
@@ -143,11 +144,18 @@ class SystemCommandSheet extends StatelessWidget {
             ),
             _cmd(
               ctx,
-              Icons.storefront_rounded,
+              user.isPremium ? Icons.workspace_premium_rounded : Icons.lock_rounded,
               HunterTheme.gold,
-              'Supply Shop',
-              'Titles, themes & shields',
-              () => _push(ctx, () => const ShopScreen()),
+              'Shadow Monarch Pack',
+              user.isPremium ? '8 Themes & Pro Tools' : 'Unlock full system (₹100)',
+              () {
+                if (!user.isPremium) {
+                  Navigator.of(ctx).pop();
+                  ShadowMonarchPackModal.show(context);
+                } else {
+                  _push(ctx, () => const ShopScreen());
+                }
+              },
             ),
             _cmd(
               ctx,

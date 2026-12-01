@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../../core/sync/sync_queue.dart';
 import '../../core/widgets/system_window_dialog.dart';
 import '../../models/quest_model.dart';
 import '../../models/user_model.dart';
+import '../shop/shadow_monarch_pack_modal.dart';
 
 class FocusScreen extends ConsumerStatefulWidget {
   final String? initialQuestId;
@@ -48,6 +50,26 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
   int _breachCount = 0;
   final TextEditingController _intentionController = TextEditingController();
   final TextEditingController _outputNoteController = TextEditingController();
+  final AudioPlayer _ambientPlayer = AudioPlayer();
+  bool _ambientEnabled = false;
+
+  Future<void> _toggleAmbient(bool isPremium) async {
+    if (!isPremium) {
+      await ShadowMonarchPackModal.show(context);
+      return;
+    }
+    if (_ambientEnabled) {
+      await _ambientPlayer.stop();
+      if (mounted) setState(() => _ambientEnabled = false);
+    } else {
+      try {
+        await _ambientPlayer.setReleaseMode(ReleaseMode.loop);
+        await _ambientPlayer.setVolume(0.18);
+        await _ambientPlayer.play(AssetSource('sfx/arise_rumble.wav'));
+        if (mounted) setState(() => _ambientEnabled = true);
+      } catch (_) {}
+    }
+  }
 
   @override
   void initState() {
@@ -82,6 +104,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _stopwatch.stop();
+    _ambientPlayer.dispose();
     _intentionController.dispose();
     _outputNoteController.dispose();
     super.dispose();
@@ -350,6 +373,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
   @override
   Widget build(BuildContext context) {
     ref.watch(appearanceProvider);
+    final isPremium = ref.watch(authProvider).value?.isPremium ?? false;
     final timeSummary = ref.watch(timeEconomyProvider).valueOrNull ?? const TimeEconomySummary();
     final cfg = timeSummary.config;
     final elapsedSeconds = (_selectedMinutes * 60) - _remainingSeconds;
@@ -596,25 +620,60 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
               ),
               const SizedBox(height: 40),
 
-              // Duration Presets (includes 5m starter sprint)
+              // Duration Presets + Pro Flow Audio Toggle
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 8,
                 runSpacing: 6,
-                children: [5, 25, 45, 60, 90].map((mins) {
-                  final isSelected = _selectedMinutes == mins;
-                  return ChoiceChip(
-                    label: Text('${mins}m'),
-                    selected: isSelected,
-                    onSelected: _isRunning ? null : (_) => _resetTimer(mins),
-                    backgroundColor: HunterTheme.surface,
-                    selectedColor: HunterTheme.cyan,
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.black : HunterTheme.textPrimary,
-                      fontWeight: FontWeight.bold,
+                children: [
+                  ...[5, 25, 50, 90].map((mins) {
+                    final isSelected = _selectedMinutes == mins;
+                    final label = mins == 25
+                        ? '25m Pomodoro'
+                        : mins == 50
+                            ? '50m Deep Work'
+                            : mins == 90
+                                ? '90m Ultradian'
+                                : '5m Starter';
+                    return ChoiceChip(
+                      label: Text(label),
+                      selected: isSelected,
+                      onSelected: _isRunning
+                          ? null
+                          : (_) {
+                              if ((mins == 50 || mins == 90) && !isPremium) {
+                                ShadowMonarchPackModal.show(context);
+                                return;
+                              }
+                              _resetTimer(mins);
+                            },
+                      backgroundColor: HunterTheme.surface,
+                      selectedColor: HunterTheme.cyan,
+                      labelStyle: TextStyle(
+                        color: isSelected ? Colors.black : HunterTheme.textPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11.5,
+                      ),
+                    );
+                  }),
+                  ActionChip(
+                    avatar: Icon(
+                      _ambientEnabled ? Icons.volume_up_rounded : Icons.headphones_rounded,
+                      size: 15,
+                      color: _ambientEnabled ? Colors.black : HunterTheme.gold,
                     ),
-                  );
-                }).toList(),
+                    label: Text(
+                      _ambientEnabled ? 'Ambient ON' : 'Focus Audio',
+                      style: TextStyle(
+                        color: _ambientEnabled ? Colors.black : HunterTheme.gold,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                    backgroundColor: _ambientEnabled ? HunterTheme.gold : HunterTheme.surface,
+                    onPressed: () => _toggleAmbient(isPremium),
+                  ),
+                ],
               ),
               const SizedBox(height: 32),
 

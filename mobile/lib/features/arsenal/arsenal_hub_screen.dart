@@ -17,6 +17,7 @@ import '../roadmap/roadmap_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shadows/shadow_army_screen.dart';
 import '../shop/shop_screen.dart';
+import '../shop/shadow_monarch_pack_modal.dart';
 import '../stats/stats_screen.dart';
 import '../stats/weekly_recap_sheet.dart';
 
@@ -52,9 +53,15 @@ class ArsenalHubScreen extends ConsumerWidget {
             onPressed: () => SystemCommandSheet.show(context, liveUser),
           ),
           InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ShopScreen()),
-            ),
+            onTap: () {
+              if (!liveUser.isPremium) {
+                ShadowMonarchPackModal.show(context);
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ShopScreen()),
+                );
+              }
+            },
             borderRadius: BorderRadius.circular(18),
             child: Container(
               margin: const EdgeInsets.only(right: 14, top: 8, bottom: 8),
@@ -147,15 +154,22 @@ class ArsenalHubScreen extends ConsumerWidget {
           ),
           _hubTile(
             context: context,
-            icon: Icons.storefront_rounded,
+            icon: liveUser.isPremium ? Icons.workspace_premium_rounded : Icons.lock_rounded,
             color: HunterTheme.gold,
-            title: 'SUPPLY DEPOT SHOP',
-            subtitle: liveUser.inPenaltyZone
-                ? 'LOCKED — Clear Penalty Survival Quest to trade'
-                : 'Titles, Badges, Themes & Mana Shields (${liveUser.coins} Coins)',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ShopScreen()),
-            ),
+            title: 'SHADOW MONARCH PACK',
+            subtitle: liveUser.isPremium
+                ? 'UNLOCKED • 8 Monarch Themes, Time Vault & Pro Focus Tools'
+                : 'LOCKED (₹100) • Full Life Control, Time Vault & 8 Themes',
+            badge: liveUser.isPremium ? 'UNLOCKED' : '₹100',
+            onTap: () {
+              if (!liveUser.isPremium) {
+                ShadowMonarchPackModal.show(context);
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ShopScreen()),
+                );
+              }
+            },
           ),
           _hubTile(
             context: context,

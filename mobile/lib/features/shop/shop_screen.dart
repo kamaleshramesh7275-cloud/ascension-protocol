@@ -8,6 +8,7 @@ import '../../core/observability/app_session_tracker.dart';
 import '../../core/services/razorpay_service.dart';
 import '../../core/theme/hunter_theme.dart';
 import '../../models/user_model.dart';
+import '../time_economy/time_vault_screen.dart';
 
 /// Supply Depot Store: Locked until ₹100 Monarch payment via Razorpay;
 /// unlocks 5 exclusive selectable themes once paid.
@@ -84,12 +85,12 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
         backgroundColor: HunterTheme.abyss,
         elevation: 0,
         title: Text(
-          'SUPPLY DEPOT',
+          'SHADOW MONARCH PACK',
           style: TextStyle(
             color: HunterTheme.textPrimary,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
-            fontSize: 17,
+            fontSize: 16,
           ),
         ),
         actions: [
@@ -297,29 +298,54 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: HunterTheme.emerald.withValues(alpha: 0.45)),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.workspace_premium_rounded, color: HunterTheme.gold, size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'MONARCH VAULT UNLOCKED',
-                      style: TextStyle(
-                        color: HunterTheme.gold,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13,
-                        letterSpacing: 1.2,
-                      ),
+              Row(
+                children: [
+                  Icon(Icons.workspace_premium_rounded, color: HunterTheme.gold, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'SHADOW MONARCH PACK UNLOCKED',
+                          style: TextStyle(
+                            color: HunterTheme.gold,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'All 8 Monarch Themes, Sovereign Time Vault, Top 3 Priorities, 60s Urge Reset & Playbooks are active.',
+                          style: TextStyle(color: HunterTheme.textMuted, fontSize: 12),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Choose any of the 5 exclusive Monarch themes below to apply instantly.',
-                      style: TextStyle(color: HunterTheme.textMuted, fontSize: 12),
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const TimeVaultScreen()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: HunterTheme.gold,
+                    foregroundColor: Colors.black,
+                  ),
+                  icon: const Icon(Icons.bolt_rounded, size: 18),
+                  label: const Text(
+                    'OPEN SOVEREIGN TIME VAULT & PRO TOOLS',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+                  ),
                 ),
               ),
             ],
