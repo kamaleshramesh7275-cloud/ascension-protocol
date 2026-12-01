@@ -84,6 +84,7 @@ import tacticalCacheRouter from "./routes/tactical-cache";
 import appVersionRouter from "./routes/app-version";
 import telemetryRouter from "./routes/telemetry";
 import paymentsRouter from "./routes/payments";
+import timeEconomyRouter from "./routes/time-economy";
 import { initCronJobs } from "./services/cron";
 import { WebSocket, WebSocketServer } from "ws";
 
@@ -440,6 +441,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/tactical-cache", tacticalCacheRouter);
   app.use("/api/app", appVersionRouter);
   app.use("/api/telemetry", telemetryRouter);
+  app.use("/api/time-economy", timeEconomyRouter);
   app.use(paymentsRouter);
   // Maintenance Mode Gate (allows /api/admin/* and health checks through)
   app.use("/api", async (req, res, next) => {

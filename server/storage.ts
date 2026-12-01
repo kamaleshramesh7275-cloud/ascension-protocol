@@ -200,6 +200,9 @@ import {
   userDailyTime,
   type UserDailyTime,
   type InsertUserDailyTime,
+  dailyTimeInvoices,
+  type DailyTimeInvoice,
+  type InsertDailyTimeInvoice,
   type RivalDivisionMember,
   type InsertRivalDivisionMember
 } from "@shared/schema";
@@ -563,6 +566,10 @@ export interface IStorage {
   getAllUserDailyTimeForDate(date: string): Promise<UserDailyTime[]>;
   getAllUserDailyTime(): Promise<UserDailyTime[]>;
   getUserDailyTimeHistory(userId: string, limit?: number): Promise<UserDailyTime[]>;
+  getDailyTimeInvoice(userId: string, date: string): Promise<DailyTimeInvoice | null>;
+  upsertDailyTimeInvoice(invoice: InsertDailyTimeInvoice): Promise<DailyTimeInvoice>;
+  getDailyTimeInvoiceHistory(userId: string, limit?: number): Promise<DailyTimeInvoice[]>;
+  getAllDailyTimeInvoicesAdmin(): Promise<DailyTimeInvoice[]>;
 }
 
 // Shop Items
@@ -744,6 +751,7 @@ export class MemStorage implements IStorage {
   private adminAuditLogsList: AdminAuditLog[];
   private systemAnomaliesList: SystemAnomaly[];
   private userDailyTimeMap: Map<string, UserDailyTime>;
+  private dailyTimeInvoicesMap: Map<string, DailyTimeInvoice>;
 
   constructor() {
     this.guilds = new Map();
@@ -848,6 +856,7 @@ export class MemStorage implements IStorage {
     this.adminAuditLogsList = [];
     this.systemAnomaliesList = [];
     this.userDailyTimeMap = new Map();
+    this.dailyTimeInvoicesMap = new Map();
 
     // Seed default exercises in MemStorage for workout logging without Postgres
     DEFAULT_EXERCISES.forEach((ex, idx) => {
@@ -4265,6 +4274,48 @@ export class MemStorage implements IStorage {
       .slice(0, limit);
   }
 
+  async getDailyTimeInvoice(userId: string, date: string): Promise<DailyTimeInvoice | null> {
+    return this.dailyTimeInvoicesMap.get(`${userId}_${date}`) ?? null;
+  }
+
+  async upsertDailyTimeInvoice(invoice: InsertDailyTimeInvoice): Promise<DailyTimeInvoice> {
+    const key = `${invoice.userId}_${invoice.date}`;
+    const existing = this.dailyTimeInvoicesMap.get(key);
+    const saved: DailyTimeInvoice = {
+      id: existing?.id ?? randomUUID(),
+      userId: invoice.userId,
+      date: invoice.date,
+      focusMinutes: invoice.focusMinutes ?? existing?.focusMinutes ?? 0,
+      workoutMinutes: invoice.workoutMinutes ?? existing?.workoutMinutes ?? 0,
+      breachMinutes: invoice.breachMinutes ?? existing?.breachMinutes ?? 0,
+      distractionMinutes: invoice.distractionMinutes ?? existing?.distractionMinutes ?? 0,
+      capitalEarned: invoice.capitalEarned ?? existing?.capitalEarned ?? 0,
+      capitalLost: invoice.capitalLost ?? existing?.capitalLost ?? 0,
+      netCapital: invoice.netCapital ?? existing?.netCapital ?? 0,
+      dailyTarget: invoice.dailyTarget ?? existing?.dailyTarget ?? 0,
+      targetCleared: invoice.targetCleared ?? existing?.targetCleared ?? false,
+      multiplierApplied: invoice.multiplierApplied ?? existing?.multiplierApplied ?? "1.00",
+      leisureMinutesEarned: invoice.leisureMinutesEarned ?? existing?.leisureMinutesEarned ?? 0,
+      leisureMinutesSpent: invoice.leisureMinutesSpent ?? existing?.leisureMinutesSpent ?? 0,
+      reclaimedViaSprint: invoice.reclaimedViaSprint ?? existing?.reclaimedViaSprint ?? false,
+      distractionLogs: (invoice.distractionLogs as any) ?? existing?.distractionLogs ?? [],
+      updatedAt: new Date(),
+    };
+    this.dailyTimeInvoicesMap.set(key, saved);
+    return saved;
+  }
+
+  async getDailyTimeInvoiceHistory(userId: string, limit = 30): Promise<DailyTimeInvoice[]> {
+    return Array.from(this.dailyTimeInvoicesMap.values())
+      .filter(inv => inv.userId === userId)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, limit);
+  }
+
+  async getAllDailyTimeInvoicesAdmin(): Promise<DailyTimeInvoice[]> {
+    return Array.from(this.dailyTimeInvoicesMap.values());
+  }
+
   async getAllTelemetryEventsSince(since: Date): Promise<TelemetryEvent[]> {
     const sinceMs = since.getTime();
     return Array.from(this.telemetryEvents.values()).filter(
@@ -7273,6 +7324,59 @@ export class DatabaseStorage implements IStorage {
   async getUserDailyTimeHistory(userId: string, limit = 30): Promise<UserDailyTime[]> {
     if (!db) return [];
     return await db.select().from(userDailyTime).where(eq(userDailyTime.userId, userId)).orderBy(desc(userDailyTime.date)).limit(limit);
+  }
+
+  async getDailyTimeInvoice(userId: string, date: string): Promise<DailyTimeInvoice | null> {
+    if (!db) return null;
+    const [row] = await db.select().from(dailyTimeInvoices).where(and(eq(dailyTimeInvoices.userId, userId), eq(dailyTimeInvoices.date, date))).limit(1);
+    return row ?? null;
+  }
+
+  async upsertDailyTimeInvoice(invoice: InsertDailyTimeInvoice): Promise<DailyTimeInvoice> {
+    if (!db) throw new Error("Database not initialized");
+    const [row] = await db
+      .insert(dailyTimeInvoices)
+      .values({
+        ...invoice,
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: [dailyTimeInvoices.userId, dailyTimeInvoices.date],
+        set: {
+          focusMinutes: invoice.focusMinutes ?? 0,
+          workoutMinutes: invoice.workoutMinutes ?? 0,
+          breachMinutes: invoice.breachMinutes ?? 0,
+          distractionMinutes: invoice.distractionMinutes ?? 0,
+          capitalEarned: invoice.capitalEarned ?? 0,
+          capitalLost: invoice.capitalLost ?? 0,
+          netCapital: invoice.netCapital ?? 0,
+          dailyTarget: invoice.dailyTarget ?? 0,
+          targetCleared: invoice.targetCleared ?? false,
+          multiplierApplied: invoice.multiplierApplied ?? "1.00",
+          leisureMinutesEarned: invoice.leisureMinutesEarned ?? 0,
+          leisureMinutesSpent: invoice.leisureMinutesSpent ?? 0,
+          reclaimedViaSprint: invoice.reclaimedViaSprint ?? false,
+          distractionLogs: (invoice.distractionLogs as any) ?? [],
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return row;
+  }
+
+  async getDailyTimeInvoiceHistory(userId: string, limit = 30): Promise<DailyTimeInvoice[]> {
+    if (!db) return [];
+    return await db
+      .select()
+      .from(dailyTimeInvoices)
+      .where(eq(dailyTimeInvoices.userId, userId))
+      .orderBy(desc(dailyTimeInvoices.date))
+      .limit(limit);
+  }
+
+  async getAllDailyTimeInvoicesAdmin(): Promise<DailyTimeInvoice[]> {
+    if (!db) return [];
+    return await db.select().from(dailyTimeInvoices);
   }
 
   async getAllTelemetryEventsSince(since: Date): Promise<TelemetryEvent[]> {

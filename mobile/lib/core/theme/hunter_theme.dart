@@ -10,6 +10,9 @@ enum HunterThemeId {
   arcticFrost,
   cyberpunkNeon,
   abyssalVoid,
+  bloodmoonEclipse,
+  aetherEmerald,
+  phantomGold,
 }
 
 enum HunterFontId {
@@ -190,6 +193,57 @@ class HunterTheme {
     textMuted: Color(0xFF94A3B8),
   );
 
+  static const HunterPalette bloodmoonEclipsePalette = HunterPalette(
+    name: 'Bloodmoon Eclipse',
+    subtitle: 'Deep Wine Obsidian & Crimson Amber',
+    abyss: Color(0xFF0B0306),
+    surface: Color(0xFF18080E),
+    surfaceLight: Color(0xFF2B1019),
+    cyan: Color(0xFFF43F5E),
+    cyanLight: Color(0xFFFDA4AF),
+    purple: Color(0xFFF59E0B),
+    gold: Color(0xFFFBBF24),
+    crimson: Color(0xFFE11D48),
+    emerald: Color(0xFF10B981),
+    emeraldLight: Color(0xFF34D399),
+    textPrimary: Color(0xFFFFF1F2),
+    textMuted: Color(0xFFD69EA9),
+  );
+
+  static const HunterPalette aetherEmeraldPalette = HunterPalette(
+    name: 'Aether Emerald',
+    subtitle: 'Matrix Jade & Carbon Black',
+    abyss: Color(0xFF020B07),
+    surface: Color(0xFF071A12),
+    surfaceLight: Color(0xFF0E2E20),
+    cyan: Color(0xFF22C55E),
+    cyanLight: Color(0xFF86EFAC),
+    purple: Color(0xFF14B8A6),
+    gold: Color(0xFFFACC15),
+    crimson: Color(0xFFEF4444),
+    emerald: Color(0xFF22C55E),
+    emeraldLight: Color(0xFF86EFAC),
+    textPrimary: Color(0xFFF0FDF4),
+    textMuted: Color(0xFF7BB897),
+  );
+
+  static const HunterPalette phantomGoldPalette = HunterPalette(
+    name: 'Phantom Gold',
+    subtitle: 'Matte Onyx & Champagne Gold',
+    abyss: Color(0xFF070708),
+    surface: Color(0xFF121215),
+    surfaceLight: Color(0xFF222228),
+    cyan: Color(0xFFFDE047),
+    cyanLight: Color(0xFFFEF08A),
+    purple: Color(0xFFD97706),
+    gold: Color(0xFFFACC15),
+    crimson: Color(0xFFEF4444),
+    emerald: Color(0xFF10B981),
+    emeraldLight: Color(0xFF34D399),
+    textPrimary: Color(0xFFFAFAFA),
+    textMuted: Color(0xFFA1A1AA),
+  );
+
   static const List<HunterThemeId> freeThemes = [
     HunterThemeId.systemAbyss,
     HunterThemeId.crimsonGate,
@@ -202,6 +256,9 @@ class HunterTheme {
     HunterThemeId.arcticFrost,
     HunterThemeId.cyberpunkNeon,
     HunterThemeId.abyssalVoid,
+    HunterThemeId.bloodmoonEclipse,
+    HunterThemeId.aetherEmerald,
+    HunterThemeId.phantomGold,
   ];
 
   // Active theme & font runtime pointers
@@ -273,6 +330,12 @@ class HunterTheme {
         return cyberpunkNeonPalette;
       case HunterThemeId.abyssalVoid:
         return abyssalVoidPalette;
+      case HunterThemeId.bloodmoonEclipse:
+        return bloodmoonEclipsePalette;
+      case HunterThemeId.aetherEmerald:
+        return aetherEmeraldPalette;
+      case HunterThemeId.phantomGold:
+        return phantomGoldPalette;
       case HunterThemeId.systemAbyss:
         return systemAbyssPalette;
     }

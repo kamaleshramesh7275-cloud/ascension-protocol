@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../core/providers/time_economy_provider.dart';
 import '../../core/observability/app_session_tracker.dart';
 import '../../core/services/razorpay_service.dart';
 import '../../core/theme/hunter_theme.dart';
@@ -131,6 +132,12 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
   }
 
   Widget _buildLockedStore(UserModel? user) {
+    final summary = ref.watch(timeEconomyProvider).valueOrNull ?? const TimeEconomySummary();
+    final cfg = summary.config;
+    final minted = summary.totalCapitalMinted30d > 0
+        ? summary.totalCapitalMinted30d
+        : summary.todayInvoice.capitalEarned;
+
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       children: [
@@ -139,10 +146,10 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
           decoration: BoxDecoration(
             color: HunterTheme.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: HunterTheme.gold.withValues(alpha: 0.55), width: 1.4),
+            border: Border.all(color: HunterTheme.gold.withValues(alpha: 0.6), width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: HunterTheme.gold.withValues(alpha: 0.12),
+                color: HunterTheme.gold.withValues(alpha: 0.14),
                 blurRadius: 24,
                 spreadRadius: 2,
               ),
@@ -151,36 +158,49 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
           child: Column(
             children: [
               Container(
-                width: 76,
-                height: 76,
+                width: 72,
+                height: 72,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: HunterTheme.gold.withValues(alpha: 0.12),
                   border: Border.all(color: HunterTheme.gold.withValues(alpha: 0.6), width: 1.8),
                 ),
-                child: Icon(Icons.lock_outline_rounded, color: HunterTheme.gold, size: 38),
+                child: Icon(Icons.workspace_premium_rounded, color: HunterTheme.gold, size: 36),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Text(
-                'MONARCH STORE LOCKED',
+                'SHADOW MONARCH PACK',
                 style: TextStyle(
                   color: HunterTheme.gold,
                   fontWeight: FontWeight.w900,
-                  fontSize: 18,
+                  fontSize: 19,
                   letterSpacing: 2,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                'Unlock the Supply Depot for ₹100 (one-time) via Razorpay to access and equip any of the 5 exclusive Monarch Themes.',
+                minted > 0
+                    ? 'You have already minted ${cfg.formatMoney(minted)} of Time Capital.\nUnlock the full Sovereign Time Engine & 8 Themes forever for ₹100 (less than 10 mins of your hourly value).'
+                    : 'Unlock the full Sovereign Time Engine, practical productivity tools, and all 8 exclusive themes forever for a one-time ₹100.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: HunterTheme.textMuted,
-                  fontSize: 13,
+                  fontSize: 12.5,
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _packPerk('Sovereign Leisure Vault (Guilt-Free Rest Timer)'),
+                  _packPerk('Unlimited 9 PM Wasted Life Invoices & Emergency Sprints'),
+                  _packPerk('Quick Brain-Dump -> Timed Execution Queue'),
+                  _packPerk('1-Year Trajectory Fork & Memento Mori 4,000-Week Grid'),
+                  _packPerk('All 8 Exclusive Monarch Themes (Instant Switch)'),
+                ],
+              ),
+              const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -199,11 +219,11 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                         )
                       : const Icon(Icons.bolt_rounded, size: 20),
                   label: Text(
-                    _isPaying ? 'OPENING RAZORPAY...' : 'PAY ₹100 TO UNLOCK STORE',
+                    _isPaying ? 'OPENING RAZORPAY...' : 'UNLOCK SHADOW MONARCH PACK — ₹100',
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                      fontSize: 14,
+                      letterSpacing: 0.8,
+                      fontSize: 13,
                     ),
                   ),
                 ),
@@ -213,7 +233,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
         ),
         const SizedBox(height: 24),
         Text(
-          '5 EXCLUSIVE THEMES INSIDE',
+          '8 EXCLUSIVE THEMES INCLUDED',
           style: TextStyle(
             color: HunterTheme.textMuted,
             fontWeight: FontWeight.bold,
@@ -307,7 +327,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
         ),
         const SizedBox(height: 20),
         Text(
-          'CHOOSE YOUR MONARCH THEME (5 AVAILABLE)',
+          'CHOOSE YOUR MONARCH THEME (${HunterTheme.storeThemes.length} AVAILABLE)',
           style: TextStyle(
             color: HunterTheme.cyanLight,
             fontWeight: FontWeight.bold,
@@ -425,6 +445,24 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _packPerk(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_rounded, color: HunterTheme.emeraldLight, size: 15),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: HunterTheme.textPrimary, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -4,6 +4,22 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Users table with profile, meta, and stats
+export interface UserTimeEconomyConfig {
+  currency: "INR" | "USD";
+  targetAnnualIncome: number; // e.g. 1200000 INR or 100000 USD
+  productiveHoursPerWeek: number; // default 40 (1920h/yr)
+  dailyTargetHours: number; // default 2
+  hourlyRate: number; // auto-computed
+  dailyCapitalTarget: number; // auto-computed = hourlyRate * dailyTargetHours
+  profitableDayStreak: number;
+  bestProfitableStreak: number;
+  lastClearedDate?: string | null;
+  birthDate?: string | null; // YYYY-MM-DD for Memento Mori
+  leisureRatio: number; // default 0.5 (2m focus = 1m leisure)
+  distractionApps: string[]; // top 3 time-sink apps
+  configuredAt?: string | null;
+}
+
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   // Firebase auth ID
@@ -180,6 +196,7 @@ export const users = pgTable("users", {
     passiveType: string;
     acquiredAt: string;
   }>>().default([]).notNull(),
+  timeEconomyConfig: jsonb("time_economy_config").$type<UserTimeEconomyConfig | null>().default(null),
   jobChangeState: jsonb("job_change_state").$type<{
     status: "locked" | "available" | "active" | "completed" | "cooldown";
     startedAt?: string;
@@ -2420,6 +2437,33 @@ export const userDailyTime = pgTable("user_daily_time", {
 
 export type UserDailyTime = typeof userDailyTime.$inferSelect;
 export type InsertUserDailyTime = typeof userDailyTime.$inferInsert;
+
+export const dailyTimeInvoices = pgTable("daily_time_invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  date: text("date").notNull(), // YYYY-MM-DD
+  focusMinutes: integer("focus_minutes").default(0).notNull(),
+  workoutMinutes: integer("workout_minutes").default(0).notNull(),
+  breachMinutes: integer("breach_minutes").default(0).notNull(),
+  distractionMinutes: integer("distraction_minutes").default(0).notNull(),
+  capitalEarned: integer("capital_earned").default(0).notNull(),
+  capitalLost: integer("capital_lost").default(0).notNull(),
+  netCapital: integer("net_capital").default(0).notNull(),
+  dailyTarget: integer("daily_target").default(0).notNull(),
+  targetCleared: boolean("target_cleared").default(false).notNull(),
+  multiplierApplied: text("multiplier_applied").default("1.00").notNull(),
+  leisureMinutesEarned: integer("leisure_minutes_earned").default(0).notNull(),
+  leisureMinutesSpent: integer("leisure_minutes_spent").default(0).notNull(),
+  reclaimedViaSprint: boolean("reclaimed_via_sprint").default(false).notNull(),
+  distractionLogs: jsonb("distraction_logs").$type<Array<{ app: string; minutes: number; cost: number; at: string }>>().default([]).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  userDateIdx: uniqueIndex("daily_time_invoices_user_date_idx").on(table.userId, table.date),
+  dateIdx: index("daily_time_invoices_date_idx").on(table.date),
+}));
+
+export type DailyTimeInvoice = typeof dailyTimeInvoices.$inferSelect;
+export type InsertDailyTimeInvoice = typeof dailyTimeInvoices.$inferInsert;
 
 
 

@@ -11,6 +11,7 @@ import '../../core/widgets/boss_raid_card.dart';
 import '../../core/widgets/daily_countdown_banner.dart';
 import '../../core/widgets/system_panel.dart';
 import '../../core/widgets/system_goal_directive_card.dart';
+import '../../core/widgets/time_capital_hero_card.dart';
 import '../../models/user_model.dart';
 import '../debrief/debrief_screen.dart';
 import '../journal/journal_screen.dart';
@@ -148,6 +149,12 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 14),
+
+            // 1. Time Monetization Hero Card (Daily Profit Target + Multiplier + Reasoning)
+            TimeCapitalHeroCard(
+              onStartFocus: () => onNavigateTab(3),
             ),
             const SizedBox(height: 14),
 

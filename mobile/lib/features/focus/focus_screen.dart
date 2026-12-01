@@ -10,6 +10,7 @@ import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/quests_provider.dart';
 import '../../core/providers/roadmap_provider.dart';
+import '../../core/providers/time_economy_provider.dart';
 import '../../core/services/system_audio_service.dart';
 import '../../core/sync/sync_queue.dart';
 import '../../core/widgets/system_window_dialog.dart';
@@ -196,6 +197,10 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
         }
         await ref.read(questsProvider.notifier).loadQuests();
         await ref.read(roadmapProvider.notifier).loadRoadmap();
+        await ref.read(timeEconomyProvider.notifier).recordActivity(
+          focusMinutes: _selectedMinutes,
+          breachMinutes: _breachCount > 0 ? _breachCount * 2 : 0,
+        );
         if (data is Map<String, dynamic> && mounted) {
           if (data['penaltyCleared'] == true) {
             await SystemWindowDialog.show(
@@ -345,6 +350,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
   @override
   Widget build(BuildContext context) {
     ref.watch(appearanceProvider);
+    final timeSummary = ref.watch(timeEconomyProvider).valueOrNull ?? const TimeEconomySummary();
+    final cfg = timeSummary.config;
+    final elapsedSeconds = (_selectedMinutes * 60) - _remainingSeconds;
+    final projectedEarned = (_selectedMinutes * cfg.perMinuteRate * timeSummary.multiplier).round();
+    final liveEarned = (elapsedSeconds / 60.0) * cfg.perMinuteRate * timeSummary.multiplier;
     final progress = 1.0 - (_remainingSeconds / (_selectedMinutes * 60));
 
     return Scaffold(
@@ -561,6 +571,25 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                           letterSpacing: 1.5,
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: HunterTheme.gold.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: HunterTheme.gold.withValues(alpha: 0.5)),
+                        ),
+                        child: Text(
+                          _isRunning
+                              ? '+${cfg.symbol}${liveEarned.toStringAsFixed(1)} MINTED'
+                              : 'VALUE: +${cfg.formatMoney(projectedEarned)}',
+                          style: TextStyle(
+                            color: HunterTheme.gold,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -589,12 +618,53 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
               ),
               const SizedBox(height: 32),
 
-              // Primary Action Button
+              // Primary Action Button (with CRT Reality-Check Intercept on pause/abandon)
               SizedBox(
                 width: 200,
                 height: 52,
                 child: ElevatedButton.icon(
-                  onPressed: _toggleTimer,
+                  onPressed: () async {
+                    if (_isRunning && elapsedSeconds >= 30) {
+                      final lostAmt = cfg.formatMoney(
+                        ((_selectedMinutes * cfg.perMinuteRate) - liveEarned).round().clamp(1, 999999),
+                      );
+                      final confirmPause = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          backgroundColor: const Color(0xFF111115),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: HunterTheme.crimson.withValues(alpha: 0.7)),
+                          ),
+                          title: Text(
+                            'CAPITAL FORFEITED?',
+                            style: TextStyle(color: HunterTheme.crimson, fontWeight: FontWeight.w900),
+                          ),
+                          content: Text(
+                            'Stopping now forfeits $lostAmt of your future equity for cheap dopamine.\n\nKeep focusing to protect your Daily Profit Target.',
+                            style: TextStyle(color: HunterTheme.textPrimary, fontSize: 13, height: 1.4),
+                          ),
+                          actions: [
+                            ElevatedButton(
+                              onPressed: () => Navigator.of(ctx).pop(false),
+                              style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: Colors.black),
+                              child: const Text('KEEP FOCUSING', style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(true),
+                              child: Text('PAUSE ANYWAY', style: TextStyle(color: HunterTheme.crimson)),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmPause == true) {
+                        ref.read(timeEconomyProvider.notifier).recordActivity(breachMinutes: 5);
+                        _toggleTimer();
+                      }
+                    } else {
+                      _toggleTimer();
+                    }
+                  },
                   icon: Icon(_isRunning ? Icons.pause : Icons.play_arrow),
                   label: Text(
                     _isRunning ? 'PAUSE PROTOCOL' : 'INITIALIZE FOCUS',

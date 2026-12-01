@@ -127,4 +127,10 @@ class ApiEndpoints {
 
   // App Version & OTA APK Updates
   static const String appVersion = '/api/app/version';
+
+  // Sovereign Time Monetization Engine
+  static const String timeEconomySummary = '/api/time-economy/summary';
+  static const String timeEconomyConfig = '/api/time-economy/config';
+  static const String timeEconomyRecord = '/api/time-economy/record';
+  static const String timeEconomyLeisureSpend = '/api/time-economy/leisure/spend';
 }
