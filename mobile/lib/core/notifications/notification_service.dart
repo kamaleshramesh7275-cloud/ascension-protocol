@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
 import '../storage/session_storage.dart';
+import '../widgets/force_update_gate.dart';
 
 /// Handles Firebase Cloud Messaging initialization, Android permission prompts,
 /// device token registration/unregistration, and notification tap deep-link routes.
@@ -36,8 +37,18 @@ class NotificationService {
         await _registerTokenOnServer(newToken);
       });
 
+      // Trigger immediate Force Update check if a SYSTEM_PATCH arrives while app is open
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        if (message.data['type'] == 'SYSTEM_PATCH') {
+          ForceUpdateGate.triggerCheck();
+        }
+      });
+
       // Handle notification taps from background / terminated launch
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+        if (message.data['type'] == 'SYSTEM_PATCH') {
+          ForceUpdateGate.triggerCheck();
+        }
         final route = message.data['route']?.toString();
         if (route != null && route.isNotEmpty) {
           _routeController.add(route);

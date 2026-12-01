@@ -2258,6 +2258,7 @@ export interface GlobalSystemConfigValue {
     version: string;
     buildNumber: number;
     minSupportedVersion: string;
+    minSupportedBuildNumber?: number;
     downloadUrl: string;
     sha256: string;
     isMandatory: boolean;

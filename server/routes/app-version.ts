@@ -5,6 +5,13 @@ import { sendPushToUser } from "../utils/push-notifications";
 const router = Router();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin@123";
 
+let manifestCache: { manifest: any; expiresAt: number } | null = null;
+const MANIFEST_CACHE_TTL_MS = 60_000;
+
+export function clearAppVersionCache() {
+  manifestCache = null;
+}
+
 /**
  * Public Endpoint: GET /api/app/version
  * Fetches the active firmware / APK manifest.
@@ -12,9 +19,16 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin@123";
  */
 router.get("/version", async (req, res) => {
   try {
-    const storage = getStorage();
-    const config = await storage.getSystemConfig();
-    const manifest = config.latestRelease;
+    let manifest = manifestCache && manifestCache.expiresAt > Date.now()
+      ? manifestCache.manifest
+      : undefined;
+
+    if (manifest === undefined) {
+      const storage = getStorage();
+      const config = await storage.getSystemConfig();
+      manifest = config.latestRelease ?? null;
+      manifestCache = { manifest, expiresAt: Date.now() + MANIFEST_CACHE_TTL_MS };
+    }
 
     if (!manifest) {
       return res.json({
@@ -31,12 +45,20 @@ router.get("/version", async (req, res) => {
       manifest.buildNumber > clientBuild ||
       manifest.version.localeCompare(clientVersion, undefined, { numeric: true }) > 0;
 
+    const belowMinBuild =
+      typeof manifest.minSupportedBuildNumber === "number" &&
+      manifest.minSupportedBuildNumber > 0 &&
+      clientBuild < manifest.minSupportedBuildNumber;
+
+    const isMandatory = Boolean(manifest.isMandatory || belowMinBuild);
+
     res.json({
       updateAvailable: isNewer,
-      isMandatory: manifest.isMandatory,
+      isMandatory,
       latestVersion: manifest.version,
       latestBuildNumber: manifest.buildNumber,
       minSupportedVersion: manifest.minSupportedVersion,
+      minSupportedBuildNumber: manifest.minSupportedBuildNumber,
       downloadUrl: manifest.downloadUrl,
       sha256: manifest.sha256,
       patchNotes: manifest.patchNotes || [],
@@ -63,6 +85,7 @@ router.post("/broadcast-patch", async (req, res) => {
     version,
     buildNumber,
     minSupportedVersion = "1.0.0",
+    minSupportedBuildNumber,
     downloadUrl,
     sha256,
     isMandatory = false,
@@ -81,6 +104,7 @@ router.post("/broadcast-patch", async (req, res) => {
       version: String(version).trim(),
       buildNumber: Number(buildNumber) || 1,
       minSupportedVersion: String(minSupportedVersion).trim(),
+      minSupportedBuildNumber: minSupportedBuildNumber ? Number(minSupportedBuildNumber) : undefined,
       downloadUrl: String(downloadUrl).trim(),
       sha256: String(sha256).trim().toLowerCase(),
       isMandatory: Boolean(isMandatory),
@@ -90,10 +114,11 @@ router.post("/broadcast-patch", async (req, res) => {
       broadcastedAt: nowIso,
     };
 
-    // 1. Save release to global system configuration
+    // 1. Save release to global system configuration & clear cache
     await storage.updateSystemConfig({
       latestRelease: manifest,
     });
+    clearAppVersionCache();
 
     // 2. Log admin action
     await storage.createAdminAuditLog({
@@ -122,8 +147,18 @@ router.post("/broadcast-patch", async (req, res) => {
 
       await sendPushToUser(user.id, {
         title: `[SYSTEM TRANSMISSION // FIRMWARE V${manifest.version}]`,
-        body: `System Architect has issued Patch V${manifest.version}. Tap to initialize calibration.`,
+        body: manifest.isMandatory
+          ? `Mandatory System Patch V${manifest.version} required. Tap to update now.`
+          : `System Architect has issued Patch V${manifest.version}. Tap to initialize calibration.`,
         url: "/settings/update",
+        data: {
+          type: "SYSTEM_PATCH",
+          isMandatory: String(manifest.isMandatory),
+          version: manifest.version,
+          buildNumber: String(manifest.buildNumber),
+          downloadUrl: manifest.downloadUrl,
+          sha256: manifest.sha256,
+        },
       });
       sentCount++;
     }

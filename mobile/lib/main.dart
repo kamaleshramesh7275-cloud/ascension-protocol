@@ -10,6 +10,8 @@ import 'core/sync/sync_queue.dart';
 import 'core/observability/telemetry_service.dart';
 import 'core/observability/hunter_nav_observer.dart';
 import 'core/observability/app_session_tracker.dart';
+import 'core/services/app_update_worker.dart';
+import 'core/widgets/force_update_gate.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/profile_setup_screen.dart';
 import 'features/briefing/briefing_screen.dart';
@@ -54,6 +56,7 @@ void main() async {
   await NotificationService.initialize();
   SyncQueueService.initializeConnectivityListener();
   AppSessionTracker.instance.initialize();
+  AppUpdateWorker.initialize();
 
   // Immersive Edge-to-Edge System Bar Styling
   SystemChrome.setSystemUIOverlayStyle(
@@ -89,9 +92,11 @@ class AscensionMobileApp extends ConsumerWidget {
       theme: HunterTheme.buildTheme(appearance.themeId, appearance.fontId),
       builder: (context, child) {
         final baseStyle = HunterTheme.baseTextStyle(appearance.fontId);
-        return DefaultTextStyle.merge(
-          style: baseStyle,
-          child: child ?? const SizedBox.shrink(),
+        return ForceUpdateGate(
+          child: DefaultTextStyle.merge(
+            style: baseStyle,
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       home: authState.when(

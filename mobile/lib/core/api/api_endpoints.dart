@@ -124,4 +124,7 @@ class ApiEndpoints {
   // Payments (Razorpay)
   static const String createOrder = '/api/create-order';
   static const String verifyPayment = '/api/verify-payment';
+
+  // App Version & OTA APK Updates
+  static const String appVersion = '/api/app/version';
 }

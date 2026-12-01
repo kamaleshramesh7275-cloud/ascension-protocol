@@ -40,6 +40,7 @@ export interface PushPayload {
     body: string;
     icon?: string;
     url?: string;
+    data?: Record<string, string>;
 }
 
 /**
@@ -67,6 +68,7 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
             route: payload.url || "/quests",
             title: payload.title,
             body: payload.body,
+            ...(payload.data || {}),
         },
         android: {
             priority: "high" as const,

@@ -1344,6 +1344,15 @@ export function MasterControlsExportView() {
     queryFn: () => adminFetch("/api/admin/master/config"),
   });
 
+  const [patchVersion, setPatchVersion] = useState("1.0.1");
+  const [patchBuild, setPatchBuild] = useState("2");
+  const [minBuild, setMinBuild] = useState("");
+  const [patchUrl, setPatchUrl] = useState("");
+  const [patchSha, setPatchSha] = useState("");
+  const [patchNotes, setPatchNotes] = useState("");
+  const [patchMandatory, setPatchMandatory] = useState(true);
+  const [patchResult, setPatchResult] = useState<string | null>(null);
+
   const updateMutation = useMutation({
     mutationFn: (patch: any) =>
       adminFetch("/api/admin/master/config", {
@@ -1351,6 +1360,32 @@ export function MasterControlsExportView() {
         body: JSON.stringify(patch),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["/api/admin/master/config"] }),
+  });
+
+  const broadcastPatchMutation = useMutation({
+    mutationFn: () =>
+      adminFetch("/api/app/broadcast-patch", {
+        method: "POST",
+        body: JSON.stringify({
+          version: patchVersion.trim(),
+          buildNumber: Number(patchBuild) || 1,
+          minSupportedBuildNumber: minBuild.trim() ? Number(minBuild) : undefined,
+          downloadUrl: patchUrl.trim(),
+          sha256: patchSha.trim(),
+          isMandatory: patchMandatory,
+          patchNotes: patchNotes
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean),
+        }),
+      }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["/api/admin/master/config"] });
+      setPatchResult(res?.message || "System patch broadcasted to all devices.");
+    },
+    onError: (err: any) => {
+      setPatchResult(`Error: ${err?.message || "Failed to broadcast patch"}`);
+    },
   });
 
   const downloadExport = async (scope: string, format: "json" | "csv") => {
@@ -1424,6 +1459,127 @@ export function MasterControlsExportView() {
               <span>{enabled ? "ON" : "OFF"}</span>
             </Button>
           ))}
+        </CardContent>
+      </Card>
+
+      {/* System Patch & Force Update Everyone */}
+      <Card className="bg-zinc-900/80 border-amber-500/40">
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2 text-amber-400">
+            <Zap className="w-4 h-4" />
+            APK Auto-Update & Force Update Everyone
+          </CardTitle>
+          <CardDescription>
+            Every installed app checks automatically every Sunday at midnight. Triggering a mandatory patch here immediately locks all older apps behind a System Update screen and pushes an FCM alert.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {config.latestRelease && (
+            <div className="p-3 rounded-lg bg-black/50 border border-zinc-800 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="text-zinc-300">
+                <span className="font-semibold text-white">Active Release:</span> v{config.latestRelease.version} (Build {config.latestRelease.buildNumber})
+                {config.latestRelease.isMandatory && (
+                  <Badge variant="destructive" className="ml-2 text-[10px]">MANDATORY</Badge>
+                )}
+              </div>
+              <span className="text-zinc-500 font-mono truncate max-w-xs">{config.latestRelease.sha256}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Version (e.g. 1.0.2)</label>
+              <Input
+                value={patchVersion}
+                onChange={(e) => setPatchVersion(e.target.value)}
+                className="bg-black/60 border-zinc-700"
+                placeholder="1.0.2"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Build Number (versionCode)</label>
+              <Input
+                type="number"
+                value={patchBuild}
+                onChange={(e) => setPatchBuild(e.target.value)}
+                className="bg-black/60 border-zinc-700"
+                placeholder="2"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Min Supported Build (optional)</label>
+              <Input
+                type="number"
+                value={minBuild}
+                onChange={(e) => setMinBuild(e.target.value)}
+                className="bg-black/60 border-zinc-700"
+                placeholder="2"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Direct APK Download URL</label>
+              <Input
+                value={patchUrl}
+                onChange={(e) => setPatchUrl(e.target.value)}
+                className="bg-black/60 border-zinc-700"
+                placeholder="https://github.com/.../releases/download/v1.0.2/app-release.apk"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">APK SHA-256 Checksum</label>
+              <Input
+                value={patchSha}
+                onChange={(e) => setPatchSha(e.target.value)}
+                className="bg-black/60 border-zinc-700 font-mono text-xs"
+                placeholder="certutil -hashfile app-release.apk SHA256"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-zinc-400 block mb-1">Patch Notes (one per line)</label>
+            <textarea
+              value={patchNotes}
+              onChange={(e) => setPatchNotes(e.target.value)}
+              rows={2}
+              className="w-full rounded-md bg-black/60 border border-zinc-700 px-3 py-2 text-sm text-white"
+              placeholder={"Fixed Razorpay Store unlock\nAdded 5 Monarch Themes"}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button
+              type="button"
+              variant={patchMandatory ? "destructive" : "outline"}
+              onClick={() => setPatchMandatory((v) => !v)}
+            >
+              <Shield className="w-4 h-4 mr-2" />
+              Force Mandatory Update: {patchMandatory ? "ON (LOCKS OLD APPS)" : "OFF (OPTIONAL)"}
+            </Button>
+
+            <Button
+              type="button"
+              disabled={!patchVersion.trim() || !patchUrl.trim() || !patchSha.trim() || broadcastPatchMutation.isPending}
+              onClick={() => broadcastPatchMutation.mutate()}
+              className="bg-amber-500 hover:bg-amber-400 text-black font-bold"
+            >
+              {broadcastPatchMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <Zap className="w-4 h-4 mr-2" />
+              )}
+              Broadcast & Force Update Everyone
+            </Button>
+          </div>
+
+          {patchResult && (
+            <div className="p-2.5 rounded bg-black/60 border border-zinc-700 text-xs text-amber-300">
+              {patchResult}
+            </div>
+          )}
         </CardContent>
       </Card>
 
