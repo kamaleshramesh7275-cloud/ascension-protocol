@@ -1597,6 +1597,24 @@ export function MasterControlsExportView() {
   const { data: latestBuild, isFetching: latestBuildLoading, refetch: refetchLatestBuild } = useQuery<any>({
     queryKey: ["/api/app/latest-build-info"],
     queryFn: () => adminFetch("/api/app/latest-build-info"),
+    refetchInterval: (query) => {
+      const s = query.state.data?.workflowStatus;
+      return s === "in_progress" || s === "queued" ? 10_000 : false;
+    },
+  });
+
+  const broadcastLatestMutation = useMutation({
+    mutationFn: () =>
+      adminFetch("/api/app/broadcast-latest", {
+        method: "POST",
+      }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["/api/admin/master/config"] });
+      setPatchResult(res?.message || "1-Click broadcast complete!");
+    },
+    onError: (err: any) => {
+      setPatchResult(`Error: ${err?.message || "Failed to broadcast latest build"}`);
+    },
   });
 
   const updateMutation = useMutation({
@@ -1752,12 +1770,24 @@ export function MasterControlsExportView() {
           )}
 
           {latestBuild && (
-            <div className="p-3 rounded-lg bg-amber-950/20 border border-amber-500/30 text-xs space-y-1.5">
+            <div className="p-3.5 rounded-lg bg-amber-950/25 border border-amber-500/40 text-xs space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-amber-300">
-                  Latest GitHub Build on main
-                  {latestBuild.pubspecVersion ? ` — v${latestBuild.pubspecVersion} (Build ${latestBuild.pubspecBuildNumber})` : ""}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-amber-300 text-sm">
+                    Latest GitHub Build
+                    {latestBuild.pubspecVersion ? ` — v${latestBuild.pubspecVersion} (Build ${latestBuild.pubspecBuildNumber})` : ""}
+                  </span>
+                  {(latestBuild.workflowStatus === "in_progress" || latestBuild.workflowStatus === "queued") ? (
+                    <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/40 text-[10px]">
+                      <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                      APK Building on GitHub...
+                    </Badge>
+                  ) : latestBuild.workflowConclusion === "success" ? (
+                    <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/40 text-[10px]">
+                      APK Ready to Push
+                    </Badge>
+                  ) : null}
+                </div>
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
@@ -1772,7 +1802,8 @@ export function MasterControlsExportView() {
                   <Button
                     type="button"
                     size="sm"
-                    className="h-7 text-[11px] bg-amber-500 hover:bg-amber-400 text-black font-semibold"
+                    variant="outline"
+                    className="h-7 text-[11px] border-zinc-600 text-zinc-200"
                     onClick={() => {
                       if (latestBuild.pubspecVersion) setPatchVersion(latestBuild.pubspecVersion);
                       if (latestBuild.pubspecBuildNumber) {
@@ -1784,7 +1815,7 @@ export function MasterControlsExportView() {
                       }
                     }}
                   >
-                    Fill from Latest Build
+                    Fill Form
                   </Button>
                 </div>
               </div>
@@ -1808,6 +1839,25 @@ export function MasterControlsExportView() {
                   </span>
                 )}
               </div>
+              <Button
+                type="button"
+                disabled={
+                  broadcastLatestMutation.isPending ||
+                  latestBuild.workflowStatus === "in_progress" ||
+                  latestBuild.workflowStatus === "queued"
+                }
+                onClick={() => broadcastLatestMutation.mutate()}
+                className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold h-10"
+              >
+                {broadcastLatestMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <Zap className="w-4 h-4 mr-2" />
+                )}
+                {(latestBuild.workflowStatus === "in_progress" || latestBuild.workflowStatus === "queued")
+                  ? "Waiting for GitHub Actions APK Build to Finish..."
+                  : `1-Click: Push Latest Build (v${latestBuild.pubspecVersion || "?"} • Build ${latestBuild.pubspecBuildNumber || "?"}) to All Users`}
+              </Button>
             </div>
           )}
 
