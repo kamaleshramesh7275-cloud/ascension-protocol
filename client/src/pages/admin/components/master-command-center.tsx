@@ -1585,8 +1585,10 @@ export function MasterControlsExportView() {
 
   const [patchVersion, setPatchVersion] = useState("1.0.1");
   const [patchBuild, setPatchBuild] = useState("2");
-  const [minBuild, setMinBuild] = useState("");
-  const [patchUrl, setPatchUrl] = useState("");
+  const [minBuild, setMinBuild] = useState("2");
+  const [patchUrl, setPatchUrl] = useState(
+    "https://github.com/kamaleshramesh7275-cloud/ascension-protocol/releases/latest/download/AscensionProtocol-Flutter.apk"
+  );
   const [patchSha, setPatchSha] = useState("");
   const [patchNotes, setPatchNotes] = useState("");
   const [patchMandatory, setPatchMandatory] = useState(true);
@@ -1801,7 +1803,7 @@ export function MasterControlsExportView() {
 
             <Button
               type="button"
-              disabled={!patchVersion.trim() || !patchUrl.trim() || !patchSha.trim() || broadcastPatchMutation.isPending}
+              disabled={!patchVersion.trim() || !patchUrl.trim() || broadcastPatchMutation.isPending}
               onClick={() => broadcastPatchMutation.mutate()}
               className="bg-amber-500 hover:bg-amber-400 text-black font-bold"
             >

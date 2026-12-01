@@ -92,8 +92,8 @@ router.post("/broadcast-patch", async (req, res) => {
     patchNotes = [],
   } = req.body;
 
-  if (!version || !downloadUrl || !sha256) {
-    return res.status(400).json({ error: "version, downloadUrl, and sha256 are required" });
+  if (!version || !downloadUrl) {
+    return res.status(400).json({ error: "version and downloadUrl are required" });
   }
 
   try {
@@ -106,7 +106,7 @@ router.post("/broadcast-patch", async (req, res) => {
       minSupportedVersion: String(minSupportedVersion).trim(),
       minSupportedBuildNumber: minSupportedBuildNumber ? Number(minSupportedBuildNumber) : undefined,
       downloadUrl: String(downloadUrl).trim(),
-      sha256: String(sha256).trim().toLowerCase(),
+      sha256: sha256 ? String(sha256).trim().toLowerCase() : "",
       isMandatory: Boolean(isMandatory),
       patchNotes: Array.isArray(patchNotes)
         ? patchNotes.map((n: any) => String(n).trim()).filter(Boolean)
