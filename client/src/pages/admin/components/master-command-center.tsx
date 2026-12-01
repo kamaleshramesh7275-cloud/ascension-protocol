@@ -1457,6 +1457,7 @@ export function MasterEconomyView() {
 
   const coins = data?.coinSupply || {};
   const money = data?.monetization || {};
+  const timeEco = data?.timeEconomy || {};
 
   return (
     <div className="space-y-6">
@@ -1465,7 +1466,7 @@ export function MasterEconomyView() {
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <Coins className="w-5 h-5 text-yellow-400" /> Economy & Monetization
           </h2>
-          <p className="text-xs text-zinc-400">Coin velocity, Armory store transactions, and Monarch subscriptions</p>
+          <p className="text-xs text-zinc-400">Coin velocity, Razorpay Shadow Monarch Packs, and Sovereign Time Capital</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-4 h-4 mr-2" /> Refresh Economy</Button>
       </div>
@@ -1473,9 +1474,22 @@ export function MasterEconomyView() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard label="Coins in Circulation" value={(coins.totalInCirculation ?? 0).toLocaleString()} sub={`Avg: ${coins.averagePerUser ?? 0} coins/hunter`} />
         <StatCard label="Minted Today" value={`+${(coins.coinsMintedToday ?? 0).toLocaleString()}`} sub="Quest & focus yields" />
-        <StatCard label="Paid Monarchs" value={money.premiumUsers ?? 0} sub={`${money.conversionRatePct ?? 0}% conversion rate`} />
-        <StatCard label="Est. MRR" value={`$${(money.mrrEstimateUsd ?? 0).toFixed(2)}`} sub={`${money.freeUsers ?? 0} free hunters`} />
+        <StatCard label="Paid Monarchs (₹100)" value={money.premiumUsers ?? 0} sub={`${money.conversionRatePct ?? 0}% conversion rate`} />
+        <StatCard label="Est. Shadow Pack Rev" value={`₹${((money.premiumUsers ?? 0) * 100).toLocaleString()}`} sub={`${money.freeUsers ?? 0} free hunters`} />
       </div>
+
+      <Card className="bg-zinc-900/80 border-zinc-800">
+        <CardHeader>
+          <CardTitle className="text-base">Sovereign Time Monetization Ledger (Global)</CardTitle>
+          <CardDescription>Total time capital minted vs burned across all active hunters</CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <StatCard label="Total Capital Minted" value={(timeEco.totalCapitalEarned ?? 0).toLocaleString()} sub={`${timeEco.activeTimeHunters ?? 0} hunters tracked`} />
+          <StatCard label="Capital Burned (Breaches)" value={(timeEco.totalCapitalLost ?? 0).toLocaleString()} sub="Distractions & exits" />
+          <StatCard label="Daily Targets Cleared" value={timeEco.targetsClearedCount ?? 0} sub="Profitable days closed" />
+          <StatCard label="Emergency Sprints" value={timeEco.reclaimedCount ?? 0} sub="9 PM invoice reclamations" />
+        </CardContent>
+      </Card>
     </div>
   );
 }

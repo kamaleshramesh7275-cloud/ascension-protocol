@@ -1625,7 +1625,10 @@ router.get("/analytics/economy", async (req, res) => {
   try {
     const payload = await cached("economy", 30_000, async () => {
       const storage = getStorage();
-      const users = await storage.getAllUsers();
+      const [users, invoices] = await Promise.all([
+        storage.getAllUsers(),
+        storage.getAllDailyTimeInvoicesAdmin(),
+      ]);
 
       const totalCoinsInCirculation = users.reduce((sum, u) => sum + (u.coins || 0), 0);
       const avgCoinsPerUser = users.length ? Math.round(totalCoinsInCirculation / users.length) : 0;
@@ -1633,6 +1636,12 @@ router.get("/analytics/economy", async (req, res) => {
       const freeUsers = users.filter(u => !u.isPremium).length;
       const premiumUsers = users.filter(u => u.isPremium).length;
       const mrrEstimateUsd = premiumUsers * 9.99;
+
+      const totalCapitalEarned = invoices.reduce((s, inv) => s + (inv.capitalEarned || 0), 0);
+      const totalCapitalLost = invoices.reduce((s, inv) => s + (inv.capitalLost || 0), 0);
+      const targetsClearedCount = invoices.filter(inv => inv.targetCleared).length;
+      const reclaimedCount = invoices.filter(inv => inv.reclaimedViaSprint).length;
+      const activeTimeHunters = new Set(invoices.map(inv => inv.userId)).size;
 
       return {
         coinSupply: {
@@ -1646,6 +1655,13 @@ router.get("/analytics/economy", async (req, res) => {
           premiumUsers,
           conversionRatePct: users.length ? Math.round((premiumUsers / users.length) * 100) : 0,
           mrrEstimateUsd,
+        },
+        timeEconomy: {
+          totalCapitalEarned,
+          totalCapitalLost,
+          targetsClearedCount,
+          reclaimedCount,
+          activeTimeHunters,
         },
       };
     });

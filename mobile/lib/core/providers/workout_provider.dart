@@ -8,6 +8,7 @@ import '../storage/local_cache_service.dart';
 import '../storage/session_storage.dart';
 import '../sync/sync_queue.dart';
 import 'auth_provider.dart';
+import 'time_economy_provider.dart';
 
 class WorkoutState {
   final List<ExerciseModel> exercises;
@@ -272,6 +273,9 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
             : const <String>[];
 
         await loadAll();
+        final durSecs = (sessionObj['durationSeconds'] as num?)?.toInt() ?? 1800;
+        final workoutMins = (durSecs ~/ 60).clamp(15, 180);
+        _ref.read(timeEconomyProvider.notifier).recordActivity(workoutMinutes: workoutMins);
 
         return WorkoutCompletionOutcome(
           totalVolume: (sessionObj['totalVolume'] as num?)?.toInt() ?? totalVol,

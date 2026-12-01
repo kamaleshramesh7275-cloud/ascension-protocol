@@ -3,12 +3,14 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/observability/app_session_tracker.dart';
 import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/quests_provider.dart';
 import '../../core/providers/roadmap_provider.dart';
+import '../../core/providers/time_economy_provider.dart';
 import '../../core/storage/session_storage.dart';
 import '../../core/theme/hunter_theme.dart';
 import '../../core/widgets/home_widget_bridge.dart';
@@ -24,6 +26,7 @@ import '../feedback/post_registration_feedback_dialog.dart';
 import '../focus/focus_screen.dart';
 import '../quests/quests_screen.dart';
 import '../shop/shop_screen.dart';
+import '../time_economy/life_capital_audit_sheet.dart';
 import '../stats/stats_screen.dart';
 import '../stats/weekly_recap_sheet.dart';
 import '../workout/workout_screen.dart';
@@ -86,7 +89,24 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
       _checkComebackGate();
       _maybeSchedulePostRegFeedback();
       _checkFirstTimeTour();
+      _maybePromptLifeCapitalAudit();
     });
+  }
+
+  Future<void> _maybePromptLifeCapitalAudit() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('ascension_life_audit_prompted') == true) return;
+      await Future.delayed(const Duration(milliseconds: 900));
+      if (!mounted) return;
+      final summary = ref.read(timeEconomyProvider).valueOrNull;
+      if (summary != null && !summary.config.isConfigured) {
+        await prefs.setBool('ascension_life_audit_prompted', true);
+        if (mounted) {
+          await LifeCapitalAuditSheet.show(context);
+        }
+      }
+    } catch (_) {}
   }
 
   void _checkComebackGate() {
