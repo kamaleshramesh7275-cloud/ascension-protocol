@@ -133,45 +133,47 @@ router.post("/broadcast-patch", async (req, res) => {
       note: `Broadcasted system patch v${manifest.version} (build ${manifest.buildNumber})`,
     });
 
-    // 3. Broadcast to all users who have registered device tokens
+    // 3. Respond immediately so Admin UI never times out, then broadcast FCM pushes in background
     const users = await storage.getAllUsers();
-    let sentCount = 0;
-    let skippedCount = 0;
-
-    for (const user of users) {
-      const tokens: string[] = (user as any).fcmTokens || [];
-      if (tokens.length === 0) {
-        skippedCount++;
-        continue;
-      }
-
-      await sendPushToUser(user.id, {
-        title: `[SYSTEM TRANSMISSION // FIRMWARE V${manifest.version}]`,
-        body: manifest.isMandatory
-          ? `Mandatory System Patch V${manifest.version} required. Tap to update now.`
-          : `System Architect has issued Patch V${manifest.version}. Tap to initialize calibration.`,
-        url: "/settings/update",
-        data: {
-          type: "SYSTEM_PATCH",
-          isMandatory: String(manifest.isMandatory),
-          version: manifest.version,
-          buildNumber: String(manifest.buildNumber),
-          downloadUrl: manifest.downloadUrl,
-          sha256: manifest.sha256,
-        },
-      });
-      sentCount++;
-    }
-
-    console.log(`[APP VERSION] System Patch V${manifest.version} broadcasted. Sent: ${sentCount}, Skipped: ${skippedCount}`);
+    const targetUsers = users.filter((u) => ((u as any).fcmTokens || []).length > 0);
+    const skippedCount = users.length - targetUsers.length;
+    const sentCount = targetUsers.length;
 
     res.json({
       success: true,
       manifest,
       sentCount,
       skippedCount,
-      message: `System Patch V${manifest.version} broadcasted to ${sentCount} operative devices.`,
+      message: `System Patch V${manifest.version} activated! Broadcasting push to ${sentCount} devices in background.`,
     });
+
+    if (targetUsers.length > 0) {
+      Promise.allSettled(
+        targetUsers.map((user) =>
+          sendPushToUser(user.id, {
+            title: `[SYSTEM TRANSMISSION // FIRMWARE V${manifest.version}]`,
+            body: manifest.isMandatory
+              ? `Mandatory System Patch V${manifest.version} required. Tap to update now.`
+              : `System Architect has issued Patch V${manifest.version}. Tap to initialize calibration.`,
+            url: "/settings/update",
+            data: {
+              type: "SYSTEM_PATCH",
+              isMandatory: String(manifest.isMandatory),
+              version: manifest.version,
+              buildNumber: String(manifest.buildNumber),
+              downloadUrl: manifest.downloadUrl,
+              sha256: manifest.sha256,
+            },
+          })
+        )
+      )
+        .then(() => {
+          console.log(
+            `[APP VERSION] System Patch V${manifest.version} push broadcast complete. Sent: ${sentCount}, Skipped: ${skippedCount}`
+          );
+        })
+        .catch(() => {});
+    }
   } catch (err: any) {
     console.error("[APP VERSION] Broadcast patch failed:", err);
     res.status(500).json({ error: err.message || "Failed to broadcast system patch" });
