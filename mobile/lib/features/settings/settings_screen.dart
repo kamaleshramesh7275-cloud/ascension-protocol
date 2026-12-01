@@ -9,6 +9,7 @@ import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/services/system_audio_service.dart';
 import '../../core/services/razorpay_service.dart';
+import '../../core/observability/app_session_tracker.dart';
 import '../../core/widgets/home_widget_bridge.dart';
 import '../../models/user_model.dart';
 import '../feedback/bug_report_sheet.dart';
@@ -25,6 +26,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isProcessing = false;
   bool _isPaying = false;
   final RazorpayService _razorpayService = RazorpayService();
+
+  @override
+  void initState() {
+    super.initState();
+    AppSessionTracker.instance.setActiveScreen('Settings');
+  }
 
   @override
   void dispose() {

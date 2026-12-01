@@ -163,5 +163,37 @@ describe("Telemetry & Anomaly Ingestion API", () => {
       expect(statsRes.status).toBe(200);
       expect(statsRes.body.daily.activeSeconds).toBe(300);
     });
+
+    it("accumulates per-screen seconds across session-flush calls", async () => {
+      const uid = "screen_tracker_user_1";
+      await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({
+          userId: uid,
+          seconds: 120,
+          localDate: "2026-12-01",
+          screenSeconds: { Home: 80, "Market / SupplyDepot": 40 },
+        });
+
+      await request(app)
+        .post("/api/telemetry/session-flush")
+        .send({
+          userId: uid,
+          seconds: 60,
+          localDate: "2026-12-01",
+          screenSeconds: { Home: 20, Focus: 40 },
+        });
+
+      const statsRes = await request(app)
+        .get(`/api/telemetry/daily-time?userId=${uid}&date=2026-12-01`);
+
+      expect(statsRes.status).toBe(200);
+      expect(statsRes.body.daily.activeSeconds).toBe(180);
+      expect(statsRes.body.daily.screenSeconds).toEqual({
+        Home: 100,
+        "Market / SupplyDepot": 40,
+        Focus: 40,
+      });
+    });
   });
 });

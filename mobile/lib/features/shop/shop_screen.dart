@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../core/observability/app_session_tracker.dart';
 import '../../core/services/razorpay_service.dart';
 import '../../core/theme/hunter_theme.dart';
 import '../../models/user_model.dart';
@@ -19,6 +20,12 @@ class ShopScreen extends ConsumerStatefulWidget {
 class _ShopScreenState extends ConsumerState<ShopScreen> {
   final RazorpayService _razorpayService = RazorpayService();
   bool _isPaying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppSessionTracker.instance.setActiveScreen('Market / SupplyDepot');
+  }
 
   @override
   void dispose() {

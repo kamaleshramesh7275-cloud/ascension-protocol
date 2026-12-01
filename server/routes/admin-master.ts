@@ -533,6 +533,32 @@ router.get("/users/:userId/dossier", async (req, res) => {
       }
     >();
 
+    for (const dt of userDailyTime) {
+      const scrMap = ((dt as any).screenSeconds || {}) as Record<string, number>;
+      const isOnDate = dt.date === selectedDate;
+      const ts = new Date(dt.updatedAt || `${dt.date}T00:00:00Z`).toISOString();
+      for (const [screen, rawSecs] of Object.entries(scrMap)) {
+        const secs = Number(rawSecs) || 0;
+        if (secs <= 0) continue;
+        const entry = screenMap.get(screen) || {
+          screen,
+          secondsDate: 0,
+          visitsDate: 0,
+          secondsAllTime: 0,
+          visitsAllTime: 0,
+          lastVisitedAt: ts,
+        };
+        entry.secondsAllTime += secs;
+        entry.visitsAllTime += 1;
+        if (isOnDate) {
+          entry.secondsDate += secs;
+          entry.visitsDate += 1;
+        }
+        if (ts > entry.lastVisitedAt) entry.lastVisitedAt = ts;
+        screenMap.set(screen, entry);
+      }
+    }
+
     for (const t of userTelemetry) {
       const screen = t.eventName || t.eventType || "GeneralApp";
       const dur = t.duration || 0;
@@ -579,6 +605,26 @@ router.get("/users/:userId/dossier", async (req, res) => {
         lastVisitedAt: workouts[0]?.startedAt
           ? new Date(workouts[0].startedAt).toISOString()
           : new Date(user.lastActive || user.createdAt).toISOString(),
+      });
+    }
+
+    // Show unattributed / legacy APK remainder if activeSeconds exceeds per-screen tracked seconds
+    let attributedDate = 0;
+    let attributedAllTime = 0;
+    for (const item of Array.from(screenMap.values())) {
+      attributedDate += item.secondsDate;
+      attributedAllTime += item.secondsAllTime;
+    }
+    const unattributedDate = Math.max(0, appSecondsDate - attributedDate);
+    const unattributedAllTime = Math.max(0, appSecondsAllTime - attributedAllTime);
+    if (unattributedDate > 0 || unattributedAllTime > 0) {
+      screenMap.set("Unattributed / Legacy APK", {
+        screen: "Unattributed / Legacy APK",
+        secondsDate: unattributedDate,
+        visitsDate: unattributedDate > 0 ? 1 : 0,
+        secondsAllTime: unattributedAllTime,
+        visitsAllTime: unattributedAllTime > 0 ? 1 : 0,
+        lastVisitedAt: new Date(user.lastActive || user.createdAt).toISOString(),
       });
     }
 
@@ -643,6 +689,32 @@ router.get("/users/:userId/dossier", async (req, res) => {
         });
       }
     }
+    for (const dt of userDailyTime) {
+      const scrMap = ((dt as any).screenSeconds || {}) as Record<string, number>;
+      const isOnDate = dt.date === selectedDate;
+      const ts = new Date(dt.updatedAt || `${dt.date}T00:00:00Z`).toISOString();
+      for (const [screen, rawSecs] of Object.entries(scrMap)) {
+        const secs = Number(rawSecs) || 0;
+        if (secs <= 0) continue;
+        const entry = screenMap.get(screen) || {
+          screen,
+          secondsDate: 0,
+          visitsDate: 0,
+          secondsAllTime: 0,
+          visitsAllTime: 0,
+          lastVisitedAt: ts,
+        };
+        entry.secondsAllTime += secs;
+        entry.visitsAllTime += 1;
+        if (isOnDate) {
+          entry.secondsDate += secs;
+          entry.visitsDate += 1;
+        }
+        if (ts > entry.lastVisitedAt) entry.lastVisitedAt = ts;
+        screenMap.set(screen, entry);
+      }
+    }
+
     for (const t of userTelemetry) {
       if (toYmd(t.timestamp) === selectedDate) {
         dayTimeline.push({

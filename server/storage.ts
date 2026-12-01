@@ -557,7 +557,7 @@ export interface IStorage {
   getAllWorkoutSessionsAll(): Promise<WorkoutSession[]>;
   getAllQuestsAll(): Promise<Quest[]>;
   getAllNotificationsAdmin(limit?: number): Promise<Notification[]>;
-  recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number, isPreAuth?: boolean): Promise<void>;
+  recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number; screenSeconds?: Record<string, number> } | number, isPreAuth?: boolean): Promise<void>;
   claimPreAuthTime(anonDeviceId: string, targetUserId: string): Promise<number>;
   getUserDailyTime(userId: string, date: string): Promise<UserDailyTime | null>;
   getAllUserDailyTimeForDate(date: string): Promise<UserDailyTime[]>;
@@ -4183,20 +4183,30 @@ export class MemStorage implements IStorage {
     return this.systemAnomaliesList.slice(0, limit);
   }
 
-  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number, isPreAuth = false): Promise<void> {
+  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number; screenSeconds?: Record<string, number> } | number, isPreAuth = false): Promise<void> {
     const key = `${userId}_${date}`;
     const activeInc = typeof increments === "number" ? increments : (increments.activeSeconds ?? 0);
     const focusInc = typeof increments === "number" ? 0 : (increments.focusSeconds ?? 0);
     const workoutInc = typeof increments === "number" ? 0 : (increments.workoutSeconds ?? 0);
+    const screenInc = typeof increments === "number" ? {} : (increments.screenSeconds ?? {});
 
     const existing = this.userDailyTimeMap.get(key);
     if (existing) {
       existing.activeSeconds += activeInc;
       existing.focusSeconds += focusInc;
       existing.workoutSeconds += workoutInc;
+      const mergedScreens: Record<string, number> = { ...(existing.screenSeconds || {}) };
+      for (const [scr, secs] of Object.entries(screenInc)) {
+        if (secs > 0) mergedScreens[scr] = (mergedScreens[scr] || 0) + secs;
+      }
+      existing.screenSeconds = mergedScreens;
       existing.isPreAuth = isPreAuth ? existing.isPreAuth : false;
       existing.updatedAt = new Date();
     } else {
+      const initialScreens: Record<string, number> = {};
+      for (const [scr, secs] of Object.entries(screenInc)) {
+        if (secs > 0) initialScreens[scr] = secs;
+      }
       this.userDailyTimeMap.set(key, {
         id: randomUUID(),
         userId,
@@ -4205,6 +4215,7 @@ export class MemStorage implements IStorage {
         activeSeconds: activeInc,
         focusSeconds: focusInc,
         workoutSeconds: workoutInc,
+        screenSeconds: initialScreens,
         updatedAt: new Date(),
       });
     }
@@ -4228,6 +4239,7 @@ export class MemStorage implements IStorage {
         activeSeconds: entry.activeSeconds,
         focusSeconds: entry.focusSeconds,
         workoutSeconds: entry.workoutSeconds,
+        screenSeconds: entry.screenSeconds || {},
       }, false);
     }
 
@@ -7183,11 +7195,22 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(systemAnomalies).orderBy(desc(systemAnomalies.createdAt)).limit(limit);
   }
 
-  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number } | number, isPreAuth = false): Promise<void> {
+  async recordUserDailyTime(userId: string, date: string, increments: { activeSeconds?: number; focusSeconds?: number; workoutSeconds?: number; screenSeconds?: Record<string, number> } | number, isPreAuth = false): Promise<void> {
     if (!db) return;
     const activeInc = typeof increments === "number" ? increments : (increments.activeSeconds ?? 0);
     const focusInc = typeof increments === "number" ? 0 : (increments.focusSeconds ?? 0);
     const workoutInc = typeof increments === "number" ? 0 : (increments.workoutSeconds ?? 0);
+    const screenInc = typeof increments === "number" ? {} : (increments.screenSeconds ?? {});
+
+    const screenKeys = Object.keys(screenInc);
+    let mergedScreens: Record<string, number> | undefined;
+    if (screenKeys.length > 0) {
+      const existing = await this.getUserDailyTime(userId, date);
+      mergedScreens = { ...(existing?.screenSeconds || {}) };
+      for (const [scr, secs] of Object.entries(screenInc)) {
+        if (secs > 0) mergedScreens[scr] = (mergedScreens[scr] || 0) + secs;
+      }
+    }
 
     await db.insert(userDailyTime).values({
       userId,
@@ -7196,6 +7219,7 @@ export class DatabaseStorage implements IStorage {
       activeSeconds: activeInc,
       focusSeconds: focusInc,
       workoutSeconds: workoutInc,
+      screenSeconds: mergedScreens || {},
       updatedAt: new Date(),
     }).onConflictDoUpdate({
       target: [userDailyTime.userId, userDailyTime.date],
@@ -7203,6 +7227,7 @@ export class DatabaseStorage implements IStorage {
         activeSeconds: sql`${userDailyTime.activeSeconds} + ${activeInc}`,
         focusSeconds: sql`${userDailyTime.focusSeconds} + ${focusInc}`,
         workoutSeconds: sql`${userDailyTime.workoutSeconds} + ${workoutInc}`,
+        ...(mergedScreens ? { screenSeconds: mergedScreens } : {}),
         isPreAuth: isPreAuth ? userDailyTime.isPreAuth : false,
         updatedAt: new Date(),
       },
@@ -7221,6 +7246,7 @@ export class DatabaseStorage implements IStorage {
         activeSeconds: row.activeSeconds,
         focusSeconds: row.focusSeconds,
         workoutSeconds: row.workoutSeconds,
+        screenSeconds: row.screenSeconds || {},
       }, false);
     }
 

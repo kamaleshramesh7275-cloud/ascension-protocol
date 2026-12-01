@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,15 +18,67 @@ class AppSessionTracker with WidgetsBindingObserver {
   AppSessionTracker._();
 
   static const String _prefKeyPendingSeconds = 'ascension_pending_session_seconds';
+  static const String _prefKeyPendingScreens = 'ascension_pending_screen_seconds';
   static const String _prefKeyLastActiveDate = 'ascension_last_active_date';
   static const String _prefKeyAnonDeviceId = 'ascension_anon_device_id';
   static const int _periodicCheckpointMinutes = 15;
   static const int _minFlushThresholdSeconds = 5;
 
   DateTime? _resumeTimestamp;
+  DateTime? _screenEnteredAt;
+  String _currentScreenName = 'Home';
+  final Map<String, int> _pendingScreenSeconds = {};
   Timer? _safetyCheckpointTimer;
   Timer? _localPersistenceTimer;
   bool _isInitialized = false;
+
+  /// Records elapsed time on the previous screen and begins timing [screenName].
+  void setActiveScreen(String screenName) {
+    final cleaned = screenName.trim();
+    if (cleaned.isEmpty || cleaned == 'UnnamedScreen') return;
+    _captureCurrentScreenElapsed();
+    _currentScreenName = cleaned;
+    _screenEnteredAt = DateTime.now();
+  }
+
+  void _captureCurrentScreenElapsed() {
+    if (_screenEnteredAt == null) {
+      _screenEnteredAt = DateTime.now();
+      return;
+    }
+    final now = DateTime.now();
+    final elapsed = now.difference(_screenEnteredAt!).inSeconds;
+    if (elapsed > 0) {
+      _pendingScreenSeconds[_currentScreenName] =
+          (_pendingScreenSeconds[_currentScreenName] ?? 0) + elapsed;
+    }
+    _screenEnteredAt = now;
+  }
+
+  Map<String, int> _decodeScreenMap(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final out = <String, int>{};
+        decoded.forEach((k, v) {
+          final key = k.toString();
+          final val = int.tryParse(v.toString()) ?? 0;
+          if (key.isNotEmpty && val > 0) out[key] = val;
+        });
+        return out;
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  Map<String, int> _mergeScreenMaps(Map<String, int> a, Map<String, int> b) {
+    final merged = Map<String, int>.from(a);
+    b.forEach((k, v) {
+      if (v > 0) merged[k] = (merged[k] ?? 0) + v;
+    });
+    return merged;
+  }
 
   Future<String> _getOrCreateAnonDeviceId() async {
     try {
@@ -48,6 +101,7 @@ class AppSessionTracker with WidgetsBindingObserver {
 
     WidgetsBinding.instance.addObserver(this);
     _resumeTimestamp = DateTime.now();
+    _screenEnteredAt = DateTime.now();
 
     _startPersistenceTimer();
     _startCheckpointTimer();
@@ -60,6 +114,7 @@ class AppSessionTracker with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _resumeTimestamp = DateTime.now();
+      _screenEnteredAt = DateTime.now();
       _startPersistenceTimer();
       _startCheckpointTimer();
       _flushPendingFromDisk();
@@ -101,21 +156,31 @@ class AppSessionTracker with WidgetsBindingObserver {
   }
 
   Future<void> _persistCurrentElapsedToDisk() async {
+    _captureCurrentScreenElapsed();
     if (_resumeTimestamp == null) return;
     final now = DateTime.now();
     final elapsed = now.difference(_resumeTimestamp!).inSeconds;
-    if (elapsed <= 0) return;
+    if (elapsed <= 0 && _pendingScreenSeconds.isEmpty) return;
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final currentPending = prefs.getInt(_prefKeyPendingSeconds) ?? 0;
-      await prefs.setInt(_prefKeyPendingSeconds, currentPending + elapsed);
+      if (elapsed > 0) {
+        final currentPending = prefs.getInt(_prefKeyPendingSeconds) ?? 0;
+        await prefs.setInt(_prefKeyPendingSeconds, currentPending + elapsed);
+        _resumeTimestamp = now;
+      }
+      if (_pendingScreenSeconds.isNotEmpty) {
+        final diskScreens = _decodeScreenMap(prefs.getString(_prefKeyPendingScreens));
+        final merged = _mergeScreenMaps(diskScreens, _pendingScreenSeconds);
+        await prefs.setString(_prefKeyPendingScreens, jsonEncode(merged));
+        _pendingScreenSeconds.clear();
+      }
       await prefs.setString(_prefKeyLastActiveDate, _getTodayYmd());
-      _resumeTimestamp = now;
     } catch (_) {}
   }
 
   Future<void> _recordElapsedAndFlush({String? forcedUserId}) async {
+    _captureCurrentScreenElapsed();
     int totalSecondsToFlush = 0;
     String targetDate = _getTodayYmd();
 
@@ -131,6 +196,10 @@ class AppSessionTracker with WidgetsBindingObserver {
     try {
       final prefs = await SharedPreferences.getInstance();
       final pendingOnDisk = prefs.getInt(_prefKeyPendingSeconds) ?? 0;
+      final diskScreens = _decodeScreenMap(prefs.getString(_prefKeyPendingScreens));
+      final screensToFlush = _mergeScreenMaps(diskScreens, _pendingScreenSeconds);
+      _pendingScreenSeconds.clear();
+
       final savedDate = prefs.getString(_prefKeyLastActiveDate);
       if (savedDate != null && savedDate.isNotEmpty) {
         targetDate = savedDate;
@@ -140,22 +209,34 @@ class AppSessionTracker with WidgetsBindingObserver {
       if (totalSecondsToFlush < _minFlushThresholdSeconds) {
         // Not enough time to justify a network request, save to disk
         await prefs.setInt(_prefKeyPendingSeconds, totalSecondsToFlush);
+        if (screensToFlush.isNotEmpty) {
+          await prefs.setString(_prefKeyPendingScreens, jsonEncode(screensToFlush));
+        }
         await prefs.setString(_prefKeyLastActiveDate, targetDate);
         return;
       }
 
       // Clear disk pending before transmitting to avoid double counting
       await prefs.remove(_prefKeyPendingSeconds);
+      await prefs.remove(_prefKeyPendingScreens);
 
       final success = await _dispatchSessionFlush(
         totalSecondsToFlush,
         targetDate,
+        screenSeconds: screensToFlush,
         forcedUserId: forcedUserId,
       );
       if (!success) {
         // Restore to disk on failure so it can be retried on next resume/launch
         final existing = prefs.getInt(_prefKeyPendingSeconds) ?? 0;
         await prefs.setInt(_prefKeyPendingSeconds, existing + totalSecondsToFlush);
+        if (screensToFlush.isNotEmpty) {
+          final existingScr = _decodeScreenMap(prefs.getString(_prefKeyPendingScreens));
+          await prefs.setString(
+            _prefKeyPendingScreens,
+            jsonEncode(_mergeScreenMaps(existingScr, screensToFlush)),
+          );
+        }
         await prefs.setString(_prefKeyLastActiveDate, targetDate);
       }
     } catch (e) {
@@ -169,22 +250,46 @@ class AppSessionTracker with WidgetsBindingObserver {
     try {
       final prefs = await SharedPreferences.getInstance();
       final pending = prefs.getInt(_prefKeyPendingSeconds) ?? 0;
+      final diskScreens = _decodeScreenMap(prefs.getString(_prefKeyPendingScreens));
       final savedDate = prefs.getString(_prefKeyLastActiveDate) ?? _getTodayYmd();
 
       if (pending >= _minFlushThresholdSeconds) {
         await prefs.remove(_prefKeyPendingSeconds);
-        final success = await _dispatchSessionFlush(pending, savedDate);
+        await prefs.remove(_prefKeyPendingScreens);
+        final success = await _dispatchSessionFlush(
+          pending,
+          savedDate,
+          screenSeconds: diskScreens,
+        );
         if (!success) {
           final existing = prefs.getInt(_prefKeyPendingSeconds) ?? 0;
           await prefs.setInt(_prefKeyPendingSeconds, existing + pending);
+          if (diskScreens.isNotEmpty) {
+            final existingScr = _decodeScreenMap(prefs.getString(_prefKeyPendingScreens));
+            await prefs.setString(
+              _prefKeyPendingScreens,
+              jsonEncode(_mergeScreenMaps(existingScr, diskScreens)),
+            );
+          }
         }
       }
     } catch (_) {}
   }
 
-  Future<bool> _dispatchSessionFlush(int seconds, String localDate, {String? forcedUserId}) async {
+  Future<bool> _dispatchSessionFlush(
+    int seconds,
+    String localDate, {
+    Map<String, int>? screenSeconds,
+    String? forcedUserId,
+  }) async {
     // Cap single request to 1800s (30m) to match backend limit
     final clampedSeconds = seconds.clamp(1, 1800);
+    final clampedScreens = <String, int>{};
+    screenSeconds?.forEach((k, v) {
+      if (k.isNotEmpty && v > 0) {
+        clampedScreens[k] = v.clamp(1, 1800);
+      }
+    });
 
     try {
       final user = await SessionStorage.getCachedUser();
@@ -199,6 +304,7 @@ class AppSessionTracker with WidgetsBindingObserver {
       final payload = <String, dynamic>{
         'seconds': clampedSeconds,
         'localDate': localDate,
+        if (clampedScreens.isNotEmpty) 'screenSeconds': clampedScreens,
       };
       if (userId != null && userId.isNotEmpty) {
         payload['userId'] = userId;

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/notifications/notification_service.dart';
+import '../../core/observability/app_session_tracker.dart';
 import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/quests_provider.dart';
@@ -50,9 +51,18 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
   Timer? _feedbackTimer;
   bool _showTour = false;
 
+  static const List<String> _tabScreenNames = [
+    'Home',
+    'Quests',
+    'Workout',
+    'Focus',
+    'ArsenalHub',
+  ];
+
   @override
   void initState() {
     super.initState();
+    AppSessionTracker.instance.setActiveScreen(_tabScreenNames[_currentIndex]);
     WidgetsBinding.instance.addObserver(this);
     _checkInitialConnectivity();
     _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
@@ -211,6 +221,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
   void _onTabTapped(int index) {
     HapticFeedback.selectionClick();
     setState(() => _currentIndex = index);
+    AppSessionTracker.instance.setActiveScreen(_tabScreenNames[index]);
     if (_pageController.hasClients) {
       _pageController.animateToPage(
         index,
@@ -225,6 +236,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
 
     if (_currentIndex != 0) {
       setState(() => _currentIndex = 0);
+      AppSessionTracker.instance.setActiveScreen(_tabScreenNames[0]);
       return;
     }
 

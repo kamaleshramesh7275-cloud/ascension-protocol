@@ -161,7 +161,7 @@ router.post("/session-flush", async (req: Request, res: Response) => {
       }
     }
 
-    const { seconds, localDate, focusSeconds, workoutSeconds, anonDeviceId } = req.body;
+    const { seconds, localDate, focusSeconds, workoutSeconds, anonDeviceId, screenSeconds } = req.body;
 
     let userId = user?.id || req.body.userId;
     let isPreAuth = false;
@@ -188,10 +188,22 @@ router.post("/session-flush", async (req: Request, res: Response) => {
       ? localDate
       : new Date().toISOString().split("T")[0];
 
+    const sanitizedScreens: Record<string, number> = {};
+    if (screenSeconds && typeof screenSeconds === "object" && !Array.isArray(screenSeconds)) {
+      for (const [rawKey, rawVal] of Object.entries(screenSeconds).slice(0, 30)) {
+        const key = String(rawKey).trim().slice(0, 48);
+        const val = parseInt(String(rawVal), 10);
+        if (key && !isNaN(val) && val > 0 && val <= 1800) {
+          sanitizedScreens[key] = val;
+        }
+      }
+    }
+
     await storage.recordUserDailyTime(userId, targetDate, {
       activeSeconds: parsedSeconds,
       focusSeconds: Math.max(0, isNaN(parsedFocus) ? 0 : parsedFocus),
       workoutSeconds: Math.max(0, isNaN(parsedWorkout) ? 0 : parsedWorkout),
+      screenSeconds: sanitizedScreens,
     }, isPreAuth);
 
     // Touch lastActive defensively for registered users

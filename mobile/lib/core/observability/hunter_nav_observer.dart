@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'telemetry_service.dart';
+import 'app_session_tracker.dart';
 
 /// Navigation Observer that tracks route transitions, maintains a rolling history
 /// of visited screens, and detects "dead taps" (rapid user clicks with 0 response).
@@ -36,6 +37,9 @@ class HunterNavObserver extends NavigatorObserver {
   static void _onRouteChanged(String? routeName) {
     final name = routeName ?? 'UnnamedScreen';
     _currentRoute = name;
+    if (name != 'UnnamedScreen' && name != '/') {
+      AppSessionTracker.instance.setActiveScreen(name);
+    }
     _routeHistory.add(name);
     if (_routeHistory.length > 20) {
       _routeHistory.removeAt(0);

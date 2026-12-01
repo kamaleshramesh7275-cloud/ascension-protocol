@@ -2409,6 +2409,7 @@ export const userDailyTime = pgTable("user_daily_time", {
   activeSeconds: integer("active_seconds").default(0).notNull(),
   focusSeconds: integer("focus_seconds").default(0).notNull(),
   workoutSeconds: integer("workout_seconds").default(0).notNull(),
+  screenSeconds: jsonb("screen_seconds").$type<Record<string, number>>().default(sql`'{}'::jsonb`).notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => ({
   userDateIdx: uniqueIndex("user_daily_time_user_date_idx").on(table.userId, table.date),
