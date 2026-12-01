@@ -58,7 +58,7 @@ dependencies:
   url_launcher: ^6.3.3
   razorpay_flutter: ^1.4.0
   package_info_plus: ^8.3.0
-  workmanager: ^0.5.2
+  workmanager: ^0.10.10
   crypto: ^3.0.6
   open_filex: ^4.7.0
 

@@ -55,7 +55,7 @@ class AppUpdateWorker {
         sundayApkUpdateTaskName,
         frequency: const Duration(days: 7),
         initialDelay: initialDelay,
-        existingWorkPolicy: ExistingWorkPolicy.keep,
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
         constraints: Constraints(
           networkType: NetworkType.connected,
         ),
