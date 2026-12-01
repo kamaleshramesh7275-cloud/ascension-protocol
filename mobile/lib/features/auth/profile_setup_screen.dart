@@ -53,7 +53,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           final currentUser = ref.read(authProvider).value;
           if (currentUser != null && !currentUser.onboardingCompleted) {
             Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => BriefingScreen(user: currentUser)),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'Briefing'),
+                builder: (_) => BriefingScreen(user: currentUser),
+              ),
             );
             return;
           }

@@ -101,6 +101,7 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
 
   Future<void> _affirmOathAndAwaken() async {
     HapticFeedback.heavyImpact();
+    final authNotifier = ref.read(authProvider.notifier);
 
     // Persist onboarding data to production backend
     try {
@@ -121,18 +122,21 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
       );
       if (res.data is Map<String, dynamic>) {
         final serverUser = UserModel.fromJson(res.data as Map<String, dynamic>);
-        ref.read(authProvider.notifier).updateUser(serverUser);
-        if (mounted) {
-          await SystemAwakeningDialog.show(context, serverUser, () {
-            if (mounted) {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (_) => MainNavigationScreen(initialUser: serverUser),
-                ),
-              );
-            }
-          });
+        if (!mounted) {
+          authNotifier.updateUser(serverUser);
+          return;
         }
+        await SystemAwakeningDialog.show(context, serverUser, () {
+          authNotifier.updateUser(serverUser);
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'MainNavigation'),
+                builder: (_) => MainNavigationScreen(initialUser: serverUser),
+              ),
+            );
+          }
+        });
         return;
       }
     } catch (_) {
@@ -165,19 +169,22 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
       charisma: 20,
     );
 
-    ref.read(authProvider.notifier).updateUser(awakenedUser);
-
-    if (mounted) {
-      await SystemAwakeningDialog.show(context, awakenedUser, () {
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => MainNavigationScreen(initialUser: awakenedUser),
-            ),
-          );
-        }
-      });
+    if (!mounted) {
+      authNotifier.updateUser(awakenedUser);
+      return;
     }
+
+    await SystemAwakeningDialog.show(context, awakenedUser, () {
+      authNotifier.updateUser(awakenedUser);
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'MainNavigation'),
+            builder: (_) => MainNavigationScreen(initialUser: awakenedUser),
+          ),
+        );
+      }
+    });
   }
 
   @override

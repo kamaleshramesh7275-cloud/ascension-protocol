@@ -414,7 +414,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
             completedSets: completedSets,
             notes: _notesController.text.trim(),
           );
+      if (!mounted) return;
       await ref.read(questsProvider.notifier).loadQuests();
+      if (!mounted) return;
       await ref.read(roadmapProvider.notifier).loadRoadmap();
 
       if (!mounted) return;

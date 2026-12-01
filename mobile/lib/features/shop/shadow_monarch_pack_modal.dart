@@ -53,6 +53,7 @@ class _ShadowMonarchPackModalState extends ConsumerState<ShadowMonarchPackModal>
           ref.read(authProvider.notifier).updateUser(current.copyWith(isPremium: true));
         }
         await ref.read(authProvider.notifier).checkSession();
+        if (!mounted) return;
         await ref.read(timeEconomyProvider.notifier).refresh();
         if (!mounted) return;
         widget.onUnlocked?.call();

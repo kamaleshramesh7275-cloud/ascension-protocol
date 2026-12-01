@@ -147,6 +147,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
     if (state == AppLifecycleState.resumed) {
       _maybeSchedulePostRegFeedback();
       HomeWidgetBridge.consumeLaunchRoute().then((route) {

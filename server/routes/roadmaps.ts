@@ -50,39 +50,42 @@ export async function provisionRoadmapForGoal(
         goalDomain,
     });
 
-    for (const weekData of blueprint.weeks) {
-        const bossMeta = deriveBossMetaForWeek(weekData.weekNumber, goalDomain, weekData.phaseName);
-        const bossMaxHp = Math.max(800, weekData.targetFocusMinutes * 4 + weekData.targetWorkouts * 120);
-        const week = await storage.createRoadmapWeek({
-            roadmapId: roadmap.id,
-            weekNumber: weekData.weekNumber,
-            phaseName: weekData.phaseName,
-            goal: weekData.goal,
-            description: weekData.description,
-            isLocked: weekData.weekNumber > 1,
-            targetFocusMinutes: weekData.targetFocusMinutes,
-            loggedFocusMinutes: 0,
-            targetWorkouts: weekData.targetWorkouts,
-            loggedWorkouts: 0,
-            bossName: bossMeta.bossName,
-            bossTitle: bossMeta.bossTitle,
-            bossWeaknessRule: bossMeta.bossWeaknessRule,
-            bossMaxHp,
-            bossCurrentHp: bossMaxHp,
-        });
-
-        for (let i = 0; i < weekData.tasks.length; i++) {
-            const taskData = weekData.tasks[i];
-            await storage.createRoadmapTask({
-                weekId: week.id,
-                dayNumber: taskData.dayNumber,
-                text: taskData.text,
-                order: i + 1,
-                isBoss: taskData.isBoss,
-                completed: false,
+    await Promise.all(
+        blueprint.weeks.map(async (weekData) => {
+            const bossMeta = deriveBossMetaForWeek(weekData.weekNumber, goalDomain, weekData.phaseName);
+            const bossMaxHp = Math.max(800, weekData.targetFocusMinutes * 4 + weekData.targetWorkouts * 120);
+            const week = await storage.createRoadmapWeek({
+                roadmapId: roadmap.id,
+                weekNumber: weekData.weekNumber,
+                phaseName: weekData.phaseName,
+                goal: weekData.goal,
+                description: weekData.description,
+                isLocked: weekData.weekNumber > 1,
+                targetFocusMinutes: weekData.targetFocusMinutes,
+                loggedFocusMinutes: 0,
+                targetWorkouts: weekData.targetWorkouts,
+                loggedWorkouts: 0,
+                bossName: bossMeta.bossName,
+                bossTitle: bossMeta.bossTitle,
+                bossWeaknessRule: bossMeta.bossWeaknessRule,
+                bossMaxHp,
+                bossCurrentHp: bossMaxHp,
             });
-        }
-    }
+
+            await Promise.all(
+                weekData.tasks.map((taskData, i) =>
+                    storage.createRoadmapTask({
+                        weekId: week.id,
+                        dayNumber: taskData.dayNumber,
+                        text: taskData.text,
+                        order: i + 1,
+                        isBoss: taskData.isBoss,
+                        completed: false,
+                    })
+                )
+            );
+        })
+    );
 
     return roadmap;
 }

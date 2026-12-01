@@ -142,9 +142,10 @@ router.post("/broadcast-patch", async (req, res) => {
     res.json({
       success: true,
       manifest,
+      totalUsers: users.length,
       sentCount,
       skippedCount,
-      message: `System Patch V${manifest.version} activated! Broadcasting push to ${sentCount} devices in background.`,
+      message: `System Patch V${manifest.version} activated for ALL ${users.length} users! Global force-update is live; FCM push dispatched to ${sentCount} devices with registered tokens (${skippedCount} users without push tokens will be forced to update on next app open, resume, or background check).`,
     });
 
     if (targetUsers.length > 0) {

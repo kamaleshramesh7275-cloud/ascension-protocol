@@ -242,10 +242,20 @@ async function assignDailyQuests(userId: string, options?: { force?: boolean }) 
     return; // Already has quests for today
   }
 
-  // Gather active roadmap week, focus/workout history & fatigue telemetry for smart Quest calibration
+  // Gather active roadmap week, focus/workout history & fatigue telemetry in parallel
   const missedYesterday =
     yesterdayQuests.length > 0 && !yesterdayQuests.some((q: any) => q.completed) && !user.activeRecoveryDay;
-  const roadmap = await storage.getActiveRoadmap(userId);
+  const yesterdayStr = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+
+  const [roadmap, recentWorkouts, recentFocus, debriefToday, debriefYesterday, userHabits] = await Promise.all([
+    storage.getActiveRoadmap(userId),
+    storage.getUserWorkoutSessions(userId, 15),
+    storage.getUserFocusSessions(userId),
+    storage.getEveningDebrief(userId, todayStr),
+    storage.getEveningDebrief(userId, yesterdayStr),
+    storage.getHabits(userId),
+  ]);
+
   let activeWeek = null;
   let incompleteTasks: any[] = [];
   if (roadmap) {
@@ -265,9 +275,7 @@ async function assignDailyQuests(userId: string, options?: { force?: boolean }) 
   }
 
   const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const recentWorkouts = await storage.getUserWorkoutSessions(userId, 15);
   const workouts7d = recentWorkouts.filter((w) => new Date(w.startedAt).getTime() >= sevenDaysAgo).length;
-  const recentFocus = await storage.getUserFocusSessions(userId);
   const focusMinutes7d = recentFocus
     .filter((f) => new Date(f.completedAt).getTime() >= sevenDaysAgo)
     .reduce((sum, f) => sum + (f.duration || 0), 0);
@@ -275,10 +283,7 @@ async function assignDailyQuests(userId: string, options?: { force?: boolean }) 
   const sleepNum = user.lastSleepHours ? parseFloat(String(user.lastSleepHours)) : null;
 
   const { generateAiDailyQuests } = await import("./services/goal-coach");
-  const yesterdayStr = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-  const latestDebrief =
-    (await storage.getEveningDebrief(userId, todayStr)) ||
-    (await storage.getEveningDebrief(userId, yesterdayStr));
+  const latestDebrief = debriefToday || debriefYesterday;
   const recentFocusNotes = recentFocus
     .map((f) => (f as any).outputNote)
     .filter((n): n is string => typeof n === "string" && n.trim().length > 0)
@@ -302,7 +307,6 @@ async function assignDailyQuests(userId: string, options?: { force?: boolean }) 
   });
 
   const { generateDailyQuests } = await import("./services/quest-generator");
-  const userHabits = await storage.getHabits(userId);
   const personalizedQuests =
     aiDailyResult.providerUsed !== "deterministic"
       ? aiDailyResult.quests
@@ -315,10 +319,9 @@ async function assignDailyQuests(userId: string, options?: { force?: boolean }) 
           workoutsCount7d: workouts7d,
         });
 
-  const createdQuests = [];
-  for (const questData of personalizedQuests) {
-    createdQuests.push(await storage.createQuest(questData));
-  }
+  const createdQuests = await Promise.all(
+    personalizedQuests.map((questData) => storage.createQuest(questData))
+  );
 
   // Automatically pin the #1 Roadmap/Goal needle-mover as today's Morning Anchor if not yet chosen
   if (createdQuests.length > 0 && user.anchorDate !== todayStr) {

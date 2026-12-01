@@ -75,6 +75,8 @@ function nextLowerTier(tier: DivisionTier): DivisionTier {
   return DIVISION_TIERS[idx - 1];
 }
 
+const settledWeekKeys = new Set<string>();
+
 /**
  * Ensures any prior unsettled weeks are finalized before placing or reading current pods.
  */
@@ -84,6 +86,9 @@ export async function settleExpiredDivisions(
   overrideCurrentWeekKey?: string
 ): Promise<number> {
   const currentWeekKey = overrideCurrentWeekKey ?? getDivisionWeekKey(now);
+  if (settledWeekKeys.has(currentWeekKey)) {
+    return 0;
+  }
   const pendingDivisions = await storage.getUnsettledPastDivisions(currentWeekKey);
   let settledCount = 0;
 
@@ -96,44 +101,46 @@ export async function settleExpiredDivisions(
       : "Bronze") as DivisionTier;
     const { promotionCount, demotionCount } = computeZoneCounts(tier, members.length);
 
-    for (let i = 0; i < members.length; i++) {
-      const m = members[i];
-      const rank = i + 1;
-      let outcome: "promoted" | "stayed" | "demoted" = "stayed";
-      let nextTier: DivisionTier = tier;
+    await Promise.all(
+      members.map(async (m, i) => {
+        const rank = i + 1;
+        let outcome: "promoted" | "stayed" | "demoted" = "stayed";
+        let nextTier: DivisionTier = tier;
 
-      if (promotionCount > 0 && rank <= promotionCount) {
-        outcome = "promoted";
-        nextTier = nextHigherTier(tier);
-      } else if (demotionCount > 0 && rank > members.length - demotionCount) {
-        outcome = "demoted";
-        nextTier = nextLowerTier(tier);
-      }
+        if (promotionCount > 0 && rank <= promotionCount) {
+          outcome = "promoted";
+          nextTier = nextHigherTier(tier);
+        } else if (demotionCount > 0 && rank > members.length - demotionCount) {
+          outcome = "demoted";
+          nextTier = nextLowerTier(tier);
+        }
 
-      const rewardCoins = getTierPromotionCoins(tier, rank, outcome);
-      await storage.updateRivalDivisionMember(m.id, {
-        finalRank: rank,
-        outcome,
-        rewardCoins,
-        resultSeen: false,
-      });
-
-      const dbUser = await storage.getUser(m.userId);
-      if (dbUser) {
-        await storage.updateUser(dbUser.id, {
-          divisionTier: nextTier,
-          coins: (dbUser.coins || 0) + rewardCoins,
+        const rewardCoins = getTierPromotionCoins(tier, rank, outcome);
+        await storage.updateRivalDivisionMember(m.id, {
+          finalRank: rank,
+          outcome,
+          rewardCoins,
+          resultSeen: false,
         });
-        await pushNotifications
-          .divisionResult(dbUser.id, tier, rank, outcome, rewardCoins)
-          .catch(() => {});
-      }
-    }
+
+        const dbUser = await storage.getUser(m.userId);
+        if (dbUser) {
+          await storage.updateUser(dbUser.id, {
+            divisionTier: nextTier,
+            coins: (dbUser.coins || 0) + rewardCoins,
+          });
+          await pushNotifications
+            .divisionResult(dbUser.id, tier, rank, outcome, rewardCoins)
+            .catch(() => {});
+        }
+      })
+    );
 
     await storage.updateRivalDivision(division.id, { settled: true });
     settledCount++;
   }
 
+  settledWeekKeys.add(currentWeekKey);
   return settledCount;
 }
 
@@ -241,7 +248,10 @@ export async function buildDivisionSnapshot(storage: IStorage, user: User) {
   await settleExpiredDivisions(storage, now, weekKey);
 
   const { division } = await getOrAssignUserPod(storage, user, weekKey);
-  const rawMembers = await storage.getRivalDivisionMembers(division.id);
+  const [rawMembers, pendingLastWeekOutcome] = await Promise.all([
+    storage.getRivalDivisionMembers(division.id),
+    storage.getUnseenDivisionOutcome(user.id),
+  ]);
   const sorted = [...rawMembers].sort(
     (a, b) => b.weeklyXp - a.weeklyXp || a.updatedAt.getTime() - b.updatedAt.getTime()
   );
@@ -256,7 +266,6 @@ export async function buildDivisionSnapshot(storage: IStorage, user: User) {
   const xpToNextRank =
     myIndex > 0 ? Math.max(1, sorted[myIndex - 1].weeklyXp - sorted[myIndex].weeklyXp + 1) : 0;
 
-  const pendingLastWeekOutcome = await storage.getUnseenDivisionOutcome(user.id);
   const podAvgXp = sorted.length > 0
     ? Math.round(sorted.reduce((sum, m) => sum + (m.weeklyXp || 0), 0) / sorted.length)
     : 0;
