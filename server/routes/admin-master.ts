@@ -87,6 +87,8 @@ router.get("/analytics/retention", async (req, res) => {
       // 0. Daily user time tracking (ultra-low-overhead) + pre-auth visitor funnel
       const userDailyActiveMinutesAllTime = new Map<string, number>();
       const userDailyActiveMinutesDate = new Map<string, number>();
+      const userDailyActiveSecondsAllTime = new Map<string, number>();
+      const userDailyActiveSecondsDate = new Map<string, number>();
       let preAuthVisitorsCountDate = 0;
       let preAuthTotalSecondsDate = 0;
       let preAuthVisitorsCountAllTime = 0;
@@ -101,9 +103,12 @@ router.get("/analytics/retention", async (req, res) => {
           continue; // Anonymous pre-auth sessions do not mix into registered user time maps
         }
         const uid = dt.userId;
-        const activeMins = Math.round((dt.activeSeconds || 0) / 60);
+        const secs = dt.activeSeconds || 0;
+        const activeMins = Math.round(secs / 60);
+        userDailyActiveSecondsAllTime.set(uid, (userDailyActiveSecondsAllTime.get(uid) || 0) + secs);
         userDailyActiveMinutesAllTime.set(uid, (userDailyActiveMinutesAllTime.get(uid) || 0) + activeMins);
         if (dt.date === dateParam) {
+          userDailyActiveSecondsDate.set(uid, (userDailyActiveSecondsDate.get(uid) || 0) + secs);
           userDailyActiveMinutesDate.set(uid, (userDailyActiveMinutesDate.get(uid) || 0) + activeMins);
         }
       }
@@ -199,9 +204,11 @@ router.get("/analytics/retention", async (req, res) => {
           focusMinutesAllTime: focusMinsAllTime,
           workoutMinutesAllTime: workoutMinsAllTime,
           appMinutesAllTime: Math.max(appMinsAllTime, dailyActiveMinsAllTime),
+          appSecondsAllTime: userDailyActiveSecondsAllTime.get(uid) || 0,
           totalMinutesDate,
           focusMinutesDate: focusMinsDate,
           workoutMinutesDate: workoutMinsDate,
+          appSecondsDate: userDailyActiveSecondsDate.get(uid) || 0,
         };
       };
 
@@ -439,7 +446,7 @@ router.get("/analytics/progress", async (req, res) => {
 
 /**
  * GET /api/admin/master/users/:userId/dossier
- * Complete 360-degree view of a single user's progress, states, and feature usage.
+ * Complete 360-degree view of a single user's progress, exact per-screen time, timeline, and anomalies.
  */
 router.get("/users/:userId/dossier", async (req, res) => {
   if (!requireAdmin(req, res)) return;
@@ -448,21 +455,273 @@ router.get("/users/:userId/dossier", async (req, res) => {
     const user = await storage.getUser(req.params.userId);
     if (!user) return res.status(404).json({ error: "User not found" });
 
-    const [quests, focusSessions, workouts, todayDebrief, feedbackItems] = await Promise.all([
+    const selectedDate =
+      typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
+        ? req.query.date
+        : toYmd(new Date()) || new Date().toISOString().slice(0, 10);
+
+    const [
+      quests,
+      focusSessions,
+      densityAll,
+      workouts,
+      todayDebrief,
+      feedbackItems,
+      dailyTimeAll,
+      telemetryAll,
+      anomaliesAll,
+      aiLogsAll,
+    ] = await Promise.all([
       storage.getUserQuests(user.id),
       storage.getUserFocusSessions(user.id),
+      storage.getAllFocusDensitySessionsAll(),
       storage.getUserWorkoutSessions(user.id, 30),
-      storage.getEveningDebrief(user.id, new Date().toISOString().slice(0, 10)),
+      storage.getEveningDebrief(user.id, selectedDate),
       storage.getUserFeedback(user.id),
+      storage.getAllUserDailyTime(),
+      storage.getAllTelemetryEventsAll(),
+      storage.getSystemAnomalies(500),
+      storage.getAiUsageLogsSince(new Date(Date.now() - 35 * 86400_000)),
     ]);
+
+    const userDailyTime = dailyTimeAll.filter((d) => !d.isPreAuth && d.userId === user.id);
+    const userTelemetry = telemetryAll.filter((t) => t.userId === user.id);
+    const userDensity = densityAll.filter((d) => d.userId === user.id);
+    const userAnomalies = anomaliesAll.filter((a) => a.userId === user.id);
+    const userAiLogs = aiLogsAll.filter((l) => l.userId === user.id);
+
+    // Exact seconds (Selected Date vs All-Time)
+    let appSecondsAllTime = 0;
+    let appSecondsDate = 0;
+    for (const dt of userDailyTime) {
+      const s = dt.activeSeconds || 0;
+      appSecondsAllTime += s;
+      if (dt.date === selectedDate) appSecondsDate += s;
+    }
+
+    let focusSecondsAllTime = 0;
+    let focusSecondsDate = 0;
+    for (const f of focusSessions) {
+      const s = (f.duration || 0) * 60;
+      focusSecondsAllTime += s;
+      if (toYmd(f.completedAt) === selectedDate) focusSecondsDate += s;
+    }
+    for (const d of userDensity) {
+      const s = (d.actualMinutes || 0) * 60;
+      focusSecondsAllTime += s;
+      if (toYmd(d.startedAt) === selectedDate) focusSecondsDate += s;
+    }
+
+    let workoutSecondsAllTime = 0;
+    let workoutSecondsDate = 0;
+    for (const w of workouts) {
+      const s = w.durationSeconds || 0;
+      workoutSecondsAllTime += s;
+      if (toYmd(w.startedAt) === selectedDate) workoutSecondsDate += s;
+    }
+
+    // Per-screen / per-feature time breakdown
+    const screenMap = new Map<
+      string,
+      {
+        screen: string;
+        secondsDate: number;
+        visitsDate: number;
+        secondsAllTime: number;
+        visitsAllTime: number;
+        lastVisitedAt: string;
+      }
+    >();
+
+    for (const t of userTelemetry) {
+      const screen = t.eventName || t.eventType || "GeneralApp";
+      const dur = t.duration || 0;
+      const isOnDate = toYmd(t.timestamp) === selectedDate;
+      const ts = new Date(t.timestamp).toISOString();
+      const entry = screenMap.get(screen) || {
+        screen,
+        secondsDate: 0,
+        visitsDate: 0,
+        secondsAllTime: 0,
+        visitsAllTime: 0,
+        lastVisitedAt: ts,
+      };
+      entry.secondsAllTime += dur;
+      entry.visitsAllTime += 1;
+      if (isOnDate) {
+        entry.secondsDate += dur;
+        entry.visitsDate += 1;
+      }
+      if (ts > entry.lastVisitedAt) entry.lastVisitedAt = ts;
+      screenMap.set(screen, entry);
+    }
+
+    // Add Focus & Workout derived screen buckets if not already captured by telemetry
+    if (focusSecondsAllTime > 0 && !screenMap.has("FocusSanctum")) {
+      screenMap.set("FocusSanctum", {
+        screen: "FocusSanctum",
+        secondsDate: focusSecondsDate,
+        visitsDate: focusSessions.filter((f) => toYmd(f.completedAt) === selectedDate).length,
+        secondsAllTime: focusSecondsAllTime,
+        visitsAllTime: focusSessions.length,
+        lastVisitedAt: focusSessions[0]?.completedAt
+          ? new Date(focusSessions[0].completedAt).toISOString()
+          : new Date(user.lastActive || user.createdAt).toISOString(),
+      });
+    }
+    if (workoutSecondsAllTime > 0 && !screenMap.has("WorkoutLogger")) {
+      screenMap.set("WorkoutLogger", {
+        screen: "WorkoutLogger",
+        secondsDate: workoutSecondsDate,
+        visitsDate: workouts.filter((w) => toYmd(w.startedAt) === selectedDate).length,
+        secondsAllTime: workoutSecondsAllTime,
+        visitsAllTime: workouts.length,
+        lastVisitedAt: workouts[0]?.startedAt
+          ? new Date(workouts[0].startedAt).toISOString()
+          : new Date(user.lastActive || user.createdAt).toISOString(),
+      });
+    }
+
+    const screenBreakdown = Array.from(screenMap.values()).sort(
+      (a, b) => b.secondsDate - a.secondsDate || b.secondsAllTime - a.secondsAllTime
+    );
+
+    const telemetrySecondsDate = userTelemetry
+      .filter((t) => toYmd(t.timestamp) === selectedDate)
+      .reduce((s, t) => s + (t.duration || 0), 0);
+    const telemetrySecondsAllTime = userTelemetry.reduce((s, t) => s + (t.duration || 0), 0);
+
+    const totalSecondsDate = Math.max(
+      appSecondsDate,
+      telemetrySecondsDate,
+      focusSecondsDate + workoutSecondsDate
+    );
+    const totalSecondsAllTime = Math.max(
+      appSecondsAllTime,
+      telemetrySecondsAllTime,
+      focusSecondsAllTime + workoutSecondsAllTime
+    );
+
+    // Chronological Day Activity Timeline
+    const dayTimeline: Array<{
+      timestamp: string;
+      type: "focus" | "workout" | "quest" | "screen" | "ai" | "anomaly";
+      title: string;
+      detail: string;
+      durationSeconds?: number;
+    }> = [];
+
+    for (const f of focusSessions) {
+      if (toYmd(f.completedAt) === selectedDate) {
+        dayTimeline.push({
+          timestamp: new Date(f.completedAt).toISOString(),
+          type: "focus",
+          title: `Focus Sanctum (${f.duration || 0}m)`,
+          detail: f.task || "Deep Work Session",
+          durationSeconds: (f.duration || 0) * 60,
+        });
+      }
+    }
+    for (const w of workouts) {
+      if (toYmd(w.startedAt) === selectedDate) {
+        dayTimeline.push({
+          timestamp: new Date(w.startedAt).toISOString(),
+          type: "workout",
+          title: `Workout: ${w.name || "Training"}`,
+          detail: `${w.totalSets || 0} sets • ${Math.round((w.durationSeconds || 0) / 60)}m`,
+          durationSeconds: w.durationSeconds || 0,
+        });
+      }
+    }
+    for (const q of quests) {
+      if (q.completedAt && toYmd(q.completedAt) === selectedDate) {
+        dayTimeline.push({
+          timestamp: new Date(q.completedAt).toISOString(),
+          type: "quest",
+          title: `Quest Cleared`,
+          detail: q.title || "Daily Quest",
+        });
+      }
+    }
+    for (const t of userTelemetry) {
+      if (toYmd(t.timestamp) === selectedDate) {
+        dayTimeline.push({
+          timestamp: new Date(t.timestamp).toISOString(),
+          type: "screen",
+          title: `Screen: ${t.eventName || t.eventType || "App"}`,
+          detail: t.eventType || "Session activity",
+          durationSeconds: t.duration || 0,
+        });
+      }
+    }
+    for (const l of userAiLogs) {
+      if (toYmd(l.createdAt) === selectedDate) {
+        dayTimeline.push({
+          timestamp: new Date(l.createdAt).toISOString(),
+          type: "ai",
+          title: `AI Call: ${l.feature}`,
+          detail: `${l.provider} • ${l.totalTokens || 0} tokens`,
+        });
+      }
+    }
+    for (const a of userAnomalies) {
+      if (toYmd(a.createdAt) === selectedDate) {
+        dayTimeline.push({
+          timestamp: new Date(a.createdAt).toISOString(),
+          type: "anomaly",
+          title: `${a.anomalyType} on ${a.screen || "App"}`,
+          detail: a.message || "Error detected",
+        });
+      }
+    }
+    dayTimeline.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    // Device & APK info from latest anomaly or telemetry metadata
+    const latestAnom = userAnomalies[0];
+    const anomDetails = (latestAnom?.details || {}) as any;
+    const latestTelemetry = userTelemetry[0];
+    const telMeta = ((latestTelemetry as any)?.metadata || {}) as any;
+
+    const deviceInfo = {
+      appVersion: anomDetails.appVersion || telMeta.appVersion || null,
+      buildNumber: anomDetails.buildNumber || telMeta.buildNumber || null,
+      os: anomDetails.platform || anomDetails.os || telMeta.os || null,
+      deviceModel: anomDetails.deviceModel || telMeta.deviceModel || null,
+      lastSeenAt: user.lastActive || user.createdAt,
+    };
+
+    const aiLogsDate = userAiLogs.filter((l) => toYmd(l.createdAt) === selectedDate);
+    const aiUsageDate = {
+      requests: aiLogsDate.length,
+      totalTokens: aiLogsDate.reduce((s, l) => s + (l.totalTokens || 0), 0),
+      costUsd: Number(
+        (aiLogsDate.reduce((s, l) => s + (l.costEstimatedMicrocents || 0), 0) / 100_000).toFixed(4)
+      ),
+    };
 
     res.json({
       user,
+      selectedDate,
+      timeStats: {
+        appSecondsDate,
+        appSecondsAllTime,
+        focusSecondsDate,
+        focusSecondsAllTime,
+        workoutSecondsDate,
+        workoutSecondsAllTime,
+        totalSecondsDate,
+        totalSecondsAllTime,
+      },
+      screenBreakdown,
+      dayTimeline: dayTimeline.slice(0, 50),
+      deviceInfo,
+      aiUsageDate,
+      recentAnomalies: userAnomalies.slice(0, 15),
       summary: {
         questsTotal: quests.length,
         questsCompleted: quests.filter((q: any) => q.completed).length,
         focusSessionsCount: focusSessions.length,
-        focusMinutesTotal: focusSessions.reduce((s: number, f: any) => s + (f.duration || 0), 0),
+        focusMinutesTotal: Math.round(focusSecondsAllTime / 60),
         workoutsCount: workouts.length,
         debriefsCount: todayDebrief ? 1 : 0,
         feedbackCount: feedbackItems.length,

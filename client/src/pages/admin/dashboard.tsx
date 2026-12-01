@@ -23,6 +23,11 @@ import { NotificationsTab } from "@/components/admin-push-sender";
 import { apiRequest } from "@/lib/queryClient";
 import BridgePage from "./bridge";
 import {
+    AppPulseUsersHub,
+    AppHealthIssuesHub,
+    AppRetentionFunnelsHub,
+    AppAiMonetizationHub,
+    AppControlsOtaHub,
     MasterPulseView,
     MasterProgressMatrixView,
     MasterAiLimitsView,
@@ -119,7 +124,7 @@ export default function AdminDashboard() {
     const [password, setPassword] = useState("");
 
     // UI state
-    const [activeTab, setActiveTab] = useState("overview");
+    const [activeTab, setActiveTab] = useState("app-pulse");
     const [searchTerm, setSearchTerm] = useState("");
     const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -601,35 +606,12 @@ export default function AdminDashboard() {
 
                 <nav className="flex flex-col gap-2 flex-1 overflow-y-auto pr-1">
                     {[
-                        { id: "master-pulse", icon: Activity, label: "Day Pulse & Retention" },
-                        { id: "master-matrix", icon: Users, label: "Progress & User Matrix" },
-                        { id: "master-ai", icon: Cpu, label: "AI Limits & Computations" },
-                        { id: "master-friction", icon: AlertTriangle, label: "Friction & Stalls" },
-                        { id: "master-features", icon: Target, label: "Feature Drop-offs & ROI" },
-                        { id: "master-streaks", icon: Flame, label: "Streak Death & Penalty" },
-                        { id: "master-churn", icon: UserX, label: "Churn Risk & Rescue" },
-                        { id: "master-usage", icon: BarChart3, label: "Deep Usage & Personas" },
-                        { id: "master-economy", icon: Coins, label: "Economy & Monetization" },
-                        { id: "master-combat", icon: Swords, label: "Boss Raids & ARISE" },
-                        { id: "master-controls", icon: Shield, label: "Master Controls & Export" },
-                        { id: "master-feedback", icon: MessageSquare, label: "Feedback & Bugs" },
-                        { id: "master-push", icon: Bell, label: "Push All & Audit Log" },
-                        { id: "master-anomalies", icon: Zap, label: "Live Anomalies & Telegram" },
-                        { id: "overview", icon: LayoutDashboard, label: "Overview" },
-                        { id: "users", icon: Users, label: "User Management" },
-                        { id: "quests", icon: Award, label: "Quest Management" },
-                        // { id: "guilds", icon: Activity, label: "Guilds" },
-                        // { id: "chat", icon: MessageSquare, label: "Guild Chat" },
-                        { id: "shop", icon: ShoppingBag, label: "Shop Items" },
-                        { id: "study-logs", icon: Clock, label: "Study Logs" },
-                        { id: "partners", icon: Users, label: "Partner Matching" },
-                        { id: "requests", icon: Clock, label: "Premium Verification" },
-                        { id: "referrals", icon: Users, label: "Referrals" },
-                        { id: "roadmaps", icon: Map, label: "Roadmaps" },
-                        { id: "notifications", icon: Bell, label: "Notifications" },
-                        { id: "bridge", icon: GitBranch, label: "Bridge" },
-                        { id: "data", icon: Database, label: "Data Management" },
-                        { id: "system", icon: Settings, label: "System" },
+                        { id: "app-pulse", icon: Activity, label: "Day Pulse & Users" },
+                        { id: "app-health", icon: AlertTriangle, label: "App Health & Issues" },
+                        { id: "app-retention", icon: Target, label: "Retention & Funnels" },
+                        { id: "app-monetization", icon: Coins, label: "AI & Monetization" },
+                        { id: "app-controls", icon: Shield, label: "App Controls & OTA" },
+                        { id: "users", icon: Users, label: "Raw User CRUD" },
                     ].map((item) => (
                         <button
                             key={item.id}
@@ -2205,6 +2187,21 @@ export default function AdminDashboard() {
                         activeTab === "notifications" && (
                             <NotificationsTab users={users} getAdminHeaders={getAdminHeaders} showNotification={showNotification} />
                         )
+                    }
+                    {
+                        activeTab === "app-pulse" && <AppPulseUsersHub />
+                    }
+                    {
+                        activeTab === "app-health" && <AppHealthIssuesHub />
+                    }
+                    {
+                        activeTab === "app-retention" && <AppRetentionFunnelsHub />
+                    }
+                    {
+                        activeTab === "app-monetization" && <AppAiMonetizationHub />
+                    }
+                    {
+                        activeTab === "app-controls" && <AppControlsOtaHub />
                     }
                     {
                         activeTab === "master-pulse" && <MasterPulseView />

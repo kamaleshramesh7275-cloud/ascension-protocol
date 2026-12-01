@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ChevronLeft, ChevronRight, Download, RefreshCw, Shield, Users, Cpu, Sliders,
   Bug, Send, History, Eye, Ban, Sparkles, CheckCircle2, AlertTriangle, Loader2, Clock, Timer,
-  Flame, Zap, Swords, Coins, HeartHandshake, UserX, Target, BarChart3, TrendingUp, AlertCircle, ArrowUpRight, Check, X
+  Flame, Zap, Swords, Coins, HeartHandshake, UserX, Target, BarChart3, TrendingUp, AlertCircle, ArrowUpRight, Check, X,
+  Smartphone
 } from "lucide-react";
 
 function getAdminHeaders(): Record<string, string> {
@@ -46,18 +48,37 @@ function formatDurationMinutes(mins: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
+function formatExactSeconds(secs: number): string {
+  if (!secs || secs <= 0) return "0s";
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  const remSecs = secs % 60;
+  if (mins < 60) return remSecs > 0 ? `${mins}m ${remSecs}s` : `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
 /**
- * 1. Day-by-Day Command Pulse (Entire-Day Snapshot + Day Switcher + Retention Cohorts)
+ * 1. Day-by-Day Command Pulse (Entire-Day Snapshot + Day Switcher + Clickable User Drilldown)
  */
 export function MasterPulseView() {
   const today = new Date().toISOString().slice(0, 10);
   const [selectedDate, setSelectedDate] = useState(today);
   const [userSearch, setUserSearch] = useState("");
   const [activeUserView, setActiveUserView] = useState<"day_active" | "all_users">("day_active");
+  const [selectedPulseUserId, setSelectedPulseUserId] = useState<string | null>(null);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["/api/admin/master/analytics/retention", selectedDate],
     queryFn: () => adminFetch(`/api/admin/master/analytics/retention?date=${selectedDate}`),
+  });
+
+  const { data: pulseDossier, isLoading: dossierLoading } = useQuery({
+    queryKey: ["/api/admin/master/users/pulse-dossier", selectedPulseUserId, selectedDate],
+    enabled: !!selectedPulseUserId,
+    queryFn: () =>
+      adminFetch(`/api/admin/master/users/${selectedPulseUserId}/dossier?date=${selectedDate}`),
   });
 
   const loggedIn = (data?.loggedInUsers || []).filter((u: any) =>
@@ -201,9 +222,16 @@ export function MasterPulseView() {
                 </TableHeader>
                 <TableBody>
                   {(activeUserView === "day_active" ? loggedIn : allUsersWithTime).slice(0, 50).map((u: any) => (
-                    <TableRow key={u.id}>
+                    <TableRow
+                      key={u.id}
+                      onClick={() => setSelectedPulseUserId(u.id)}
+                      className="cursor-pointer hover:bg-zinc-800/60 transition-colors"
+                    >
                       <TableCell>
-                        <div className="font-medium text-white">{u.name || "Anonymous"}</div>
+                        <div className="font-medium text-white flex items-center gap-1.5">
+                          {u.name || "Anonymous"}
+                          <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500" />
+                        </div>
                         <div className="text-xs text-zinc-400">{u.email}</div>
                       </TableCell>
                       <TableCell>
@@ -216,14 +244,18 @@ export function MasterPulseView() {
                       {activeUserView === "day_active" && (
                         <TableCell>
                           <span className="font-mono text-cyan-300 font-bold">
-                            {formatDurationMinutes(u.totalMinutesDate || 0)}
+                            {(u.totalMinutesDate || 0) === 0 && (u.appSecondsDate || 0) > 0
+                              ? `<1m (${u.appSecondsDate}s)`
+                              : formatDurationMinutes(u.totalMinutesDate || 0)}
                           </span>
                         </TableCell>
                       )}
                       <TableCell>
                         <div className="flex items-center gap-1.5 font-mono text-emerald-400 font-bold text-sm">
                           <Clock className="w-3.5 h-3.5 text-emerald-500" />
-                          {formatDurationMinutes(u.totalMinutesAllTime || 0)}
+                          {(u.totalMinutesAllTime || 0) === 0 && (u.appSecondsAllTime || 0) > 0
+                            ? `<1m (${u.appSecondsAllTime}s)`
+                            : formatDurationMinutes(u.totalMinutesAllTime || 0)}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -291,6 +323,199 @@ export function MasterPulseView() {
           </Card>
         </>
       )}
+
+      {/* Day Pulse User Time & Activity Drilldown Modal */}
+      <Dialog open={!!selectedPulseUserId} onOpenChange={(o) => !o && setSelectedPulseUserId(null)}>
+        <DialogContent className="bg-zinc-950 border-zinc-800 text-white max-w-3xl max-h-[88vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Timer className="w-5 h-5 text-cyan-400" />
+              Hunter Time & Activity Drilldown ({selectedDate})
+            </DialogTitle>
+          </DialogHeader>
+
+          {dossierLoading ? (
+            <div className="py-12 flex justify-center">
+              <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
+            </div>
+          ) : pulseDossier?.user ? (
+            <div className="space-y-4 text-sm">
+              {/* Header Identity + Android APK Badge */}
+              <div className="p-3.5 rounded-lg bg-zinc-900/90 border border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-bold text-base flex items-center gap-2">
+                    {pulseDossier.user.name || "Hunter"}
+                    <Badge variant="outline" className="font-mono text-xs border-cyan-800 text-cyan-300">
+                      {pulseDossier.user.tier}-Rank • Lv.{pulseDossier.user.level}
+                    </Badge>
+                    {pulseDossier.user.isPremium && (
+                      <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px]">
+                        MONARCH
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="text-xs text-zinc-400 mt-0.5">
+                    {pulseDossier.user.email} • Streak: {pulseDossier.user.streak || 0}d • Coins: {pulseDossier.user.coins || 0}
+                  </div>
+                </div>
+                <div className="text-right text-xs text-zinc-400 space-y-0.5">
+                  <div className="flex items-center justify-end gap-1.5 text-zinc-200 font-mono">
+                    <Smartphone className="w-3.5 h-3.5 text-cyan-400" />
+                    {pulseDossier.deviceInfo?.os || "Android"}{" "}
+                    {pulseDossier.deviceInfo?.appVersion
+                      ? `v${pulseDossier.deviceInfo.appVersion} (b${pulseDossier.deviceInfo.buildNumber || "?"})`
+                      : "(APK version not reported)"}
+                  </div>
+                  <div>
+                    Last Active:{" "}
+                    {pulseDossier.deviceInfo?.lastSeenAt
+                      ? new Date(pulseDossier.deviceInfo.lastSeenAt).toLocaleString()
+                      : "Unknown"}
+                  </div>
+                </div>
+              </div>
+
+              {/* 4 Exact Time KPI Cards */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <div className="text-[11px] text-zinc-400">App Time ({selectedDate})</div>
+                  <div className="text-xl font-bold font-mono text-cyan-300 mt-0.5">
+                    {formatExactSeconds(pulseDossier.timeStats?.totalSecondsDate || 0)}
+                  </div>
+                  <div className="text-[11px] text-zinc-500">
+                    All-Time: {formatExactSeconds(pulseDossier.timeStats?.totalSecondsAllTime || 0)}
+                  </div>
+                </div>
+                <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <div className="text-[11px] text-zinc-400">Focus Sanctum</div>
+                  <div className="text-xl font-bold font-mono text-purple-300 mt-0.5">
+                    {formatExactSeconds(pulseDossier.timeStats?.focusSecondsDate || 0)}
+                  </div>
+                  <div className="text-[11px] text-zinc-500">
+                    All-Time: {formatExactSeconds(pulseDossier.timeStats?.focusSecondsAllTime || 0)}
+                  </div>
+                </div>
+                <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <div className="text-[11px] text-zinc-400">Workout Logger</div>
+                  <div className="text-xl font-bold font-mono text-rose-300 mt-0.5">
+                    {formatExactSeconds(pulseDossier.timeStats?.workoutSecondsDate || 0)}
+                  </div>
+                  <div className="text-[11px] text-zinc-500">
+                    All-Time: {formatExactSeconds(pulseDossier.timeStats?.workoutSecondsAllTime || 0)}
+                  </div>
+                </div>
+                <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800">
+                  <div className="text-[11px] text-zinc-400">AI Usage ({selectedDate})</div>
+                  <div className="text-xl font-bold font-mono text-amber-300 mt-0.5">
+                    {pulseDossier.aiUsageDate?.requests ?? 0} calls
+                  </div>
+                  <div className="text-[11px] text-zinc-500">
+                    {pulseDossier.aiUsageDate?.totalTokens ?? 0} tok • ${pulseDossier.aiUsageDate?.costUsd ?? 0}
+                  </div>
+                </div>
+              </div>
+
+              {/* Where Time Was Spent (Per-Screen Breakdown) */}
+              <div className="p-3.5 rounded-lg bg-zinc-900/80 border border-zinc-800 space-y-2.5">
+                <div className="font-semibold text-xs uppercase tracking-wider text-zinc-400">
+                  Where Time Was Spent (Screen / Feature Breakdown)
+                </div>
+                {(pulseDossier.screenBreakdown || []).length === 0 ? (
+                  <div className="text-xs text-zinc-500 py-2">
+                    No per-screen telemetry recorded yet for this user (may be on an older APK or opened &lt; 1m without backgrounding).
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {(pulseDossier.screenBreakdown || []).map((row: any) => {
+                      const maxSecs = Math.max(
+                        1,
+                        ...(pulseDossier.screenBreakdown || []).map((r: any) => r.secondsAllTime || 0)
+                      );
+                      const pct = Math.min(100, Math.round(((row.secondsAllTime || 0) / maxSecs) * 100));
+                      return (
+                        <div key={row.screen} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono text-white">{row.screen}</span>
+                            <span className="font-mono text-zinc-300">
+                              <span className="text-cyan-300 font-semibold">
+                                {formatExactSeconds(row.secondsDate || 0)}
+                              </span>{" "}
+                              today ({row.visitsDate || 0}x) •{" "}
+                              <span className="text-zinc-400">
+                                {formatExactSeconds(row.secondsAllTime || 0)} total
+                              </span>
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-cyan-500 to-purple-500"
+                              style={{ width: `${Math.max(4, pct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Chronological Day Timeline */}
+              <div className="p-3.5 rounded-lg bg-zinc-900/80 border border-zinc-800 space-y-2.5">
+                <div className="font-semibold text-xs uppercase tracking-wider text-zinc-400">
+                  Chronological Activity Timeline ({selectedDate})
+                </div>
+                {(pulseDossier.dayTimeline || []).length === 0 ? (
+                  <div className="text-xs text-zinc-500 py-2">
+                    No activity events logged on {selectedDate}.
+                  </div>
+                ) : (
+                  <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                    {(pulseDossier.dayTimeline || []).map((ev: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className={`p-2 rounded border text-xs flex items-center justify-between gap-2 ${
+                          ev.type === "anomaly"
+                            ? "bg-red-950/30 border-red-800/60 text-red-200"
+                            : "bg-black/40 border-zinc-800 text-zinc-200"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold truncate">{ev.title}</div>
+                          <div className="text-zinc-400 truncate">{ev.detail}</div>
+                        </div>
+                        <div className="text-right shrink-0 font-mono text-[11px] text-zinc-400">
+                          {ev.durationSeconds ? `${formatExactSeconds(ev.durationSeconds)} • ` : ""}
+                          {new Date(ev.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Recent Anomalies / Crashes */}
+              {(pulseDossier.recentAnomalies || []).length > 0 && (
+                <div className="p-3.5 rounded-lg bg-red-950/20 border border-red-900/50 space-y-2">
+                  <div className="font-semibold text-xs uppercase tracking-wider text-red-400">
+                    Recent Errors & Stalls ({pulseDossier.recentAnomalies.length})
+                  </div>
+                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                    {pulseDossier.recentAnomalies.map((a: any) => (
+                      <div key={a.id} className="text-xs p-2 rounded bg-black/50 border border-red-900/40">
+                        <span className="font-mono text-red-300 font-semibold">[{a.anomalyType}]</span>{" "}
+                        <span className="text-zinc-300">{a.screen || "App"}:</span>{" "}
+                        <span className="text-zinc-400">{a.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="py-8 text-center text-zinc-500">Unable to load user details.</div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -2144,4 +2369,81 @@ export function MasterAnomaliesView() {
     </div>
   );
 }
+
+/**
+ * Compact App-First Hub Views (Consolidates 14+ intelligence tabs into 5 clean App Command Hubs)
+ */
+export function AppPulseUsersHub() {
+  return (
+    <Tabs defaultValue="pulse" className="space-y-4">
+      <TabsList className="bg-zinc-900 border border-zinc-800">
+        <TabsTrigger value="pulse">Day Pulse &amp; Drilldown</TabsTrigger>
+        <TabsTrigger value="matrix">User Matrix &amp; Overrides</TabsTrigger>
+      </TabsList>
+      <TabsContent value="pulse"><MasterPulseView /></TabsContent>
+      <TabsContent value="matrix"><MasterProgressMatrixView /></TabsContent>
+    </Tabs>
+  );
+}
+
+export function AppHealthIssuesHub() {
+  return (
+    <Tabs defaultValue="friction" className="space-y-4">
+      <TabsList className="bg-zinc-900 border border-zinc-800">
+        <TabsTrigger value="friction">Friction &amp; Stalls</TabsTrigger>
+        <TabsTrigger value="anomalies">Live Anomalies</TabsTrigger>
+        <TabsTrigger value="feedback">Feedback &amp; Bugs</TabsTrigger>
+      </TabsList>
+      <TabsContent value="friction"><MasterFrictionView /></TabsContent>
+      <TabsContent value="anomalies"><MasterAnomaliesView /></TabsContent>
+      <TabsContent value="feedback"><MasterFeedbackTriageView /></TabsContent>
+    </Tabs>
+  );
+}
+
+export function AppRetentionFunnelsHub() {
+  return (
+    <Tabs defaultValue="features" className="space-y-4">
+      <TabsList className="bg-zinc-900 border border-zinc-800 flex-wrap h-auto">
+        <TabsTrigger value="features">Feature Drop-offs &amp; ROI</TabsTrigger>
+        <TabsTrigger value="streaks">Streak Death &amp; Penalty</TabsTrigger>
+        <TabsTrigger value="churn">Churn Risk &amp; Rescue</TabsTrigger>
+        <TabsTrigger value="personas">App Usage &amp; Personas</TabsTrigger>
+      </TabsList>
+      <TabsContent value="features"><MasterFeaturesView /></TabsContent>
+      <TabsContent value="streaks"><MasterStreaksView /></TabsContent>
+      <TabsContent value="churn"><MasterChurnView /></TabsContent>
+      <TabsContent value="personas"><MasterUsageDeepView /></TabsContent>
+    </Tabs>
+  );
+}
+
+export function AppAiMonetizationHub() {
+  return (
+    <Tabs defaultValue="ai" className="space-y-4">
+      <TabsList className="bg-zinc-900 border border-zinc-800">
+        <TabsTrigger value="ai">AI Limits &amp; Costs</TabsTrigger>
+        <TabsTrigger value="economy">Razorpay Store &amp; Economy</TabsTrigger>
+        <TabsTrigger value="combat">Boss Raids &amp; ARISE</TabsTrigger>
+      </TabsList>
+      <TabsContent value="ai"><MasterAiLimitsView /></TabsContent>
+      <TabsContent value="economy"><MasterEconomyView /></TabsContent>
+      <TabsContent value="combat"><MasterCombatView /></TabsContent>
+    </Tabs>
+  );
+}
+
+export function AppControlsOtaHub() {
+  return (
+    <Tabs defaultValue="controls" className="space-y-4">
+      <TabsList className="bg-zinc-900 border border-zinc-800">
+        <TabsTrigger value="controls">APK Force Update &amp; Switches</TabsTrigger>
+        <TabsTrigger value="push">Push All &amp; Audit Log</TabsTrigger>
+      </TabsList>
+      <TabsContent value="controls"><MasterControlsExportView /></TabsContent>
+      <TabsContent value="push"><MasterPushAuditView /></TabsContent>
+    </Tabs>
+  );
+}
+
 
