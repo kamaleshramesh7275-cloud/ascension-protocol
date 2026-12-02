@@ -94,7 +94,10 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
     if (autoStart && !_isDownloading) {
       if (cachedPath != null) {
         try {
-          await AppUpdateService.installApk(cachedPath);
+          final res = await AppUpdateService.installApk(cachedPath);
+          if (res.type.name != 'done' && mounted) {
+            setState(() => _errorMsg = 'Allow "Install unknown apps" and tap INSTALL: ${res.message}');
+          }
         } catch (e) {
           if (mounted) {
             setState(() => _errorMsg = e.toString().replaceFirst('Exception: ', ''));
@@ -128,7 +131,12 @@ class _ForceUpdateGateState extends State<ForceUpdateGate>
         _isDownloading = false;
         _isReadyToInstall = true;
       });
-      await AppUpdateService.installApk(apkPath);
+      final res = await AppUpdateService.installApk(apkPath);
+      if (res.type.name != 'done' && mounted) {
+        setState(() {
+          _errorMsg = 'Allow "Install unknown apps" and tap INSTALL: ${res.message}';
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
