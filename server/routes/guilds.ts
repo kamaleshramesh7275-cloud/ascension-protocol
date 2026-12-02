@@ -39,8 +39,11 @@ const MONARCH_GUILDS = [
     },
 ];
 
+let guildsSeeded = false;
+
 // Ensure the 8 Solo Leveling Monarch guilds exist (flat structure, no hierarchy)
 async function seedGuilds() {
+    if (guildsSeeded) return;
     const storage = getStorage();
     const existingGuilds = await storage.getAllGuilds();
     const monarchNames = new Set(MONARCH_GUILDS.map((g) => g.name));
@@ -60,7 +63,10 @@ async function seedGuilds() {
     const refreshed = await storage.getAllGuilds();
     const existingByName = new Set(refreshed.map((g) => g.name));
     const missing = MONARCH_GUILDS.filter((g) => !existingByName.has(g.name));
-    if (missing.length === 0) return;
+    if (missing.length === 0) {
+        guildsSeeded = true;
+        return;
+    }
 
     // Find or create a system anchor user (no member holds leadership hierarchy)
     let systemUser = await storage.getUserByFirebaseUid("system_guild_leader");
@@ -87,6 +93,7 @@ async function seedGuilds() {
             isPublic: true,
         });
     }
+    guildsSeeded = true;
 }
 
 // Get all guilds (pre‑populated)

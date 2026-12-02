@@ -25,6 +25,7 @@ class _GuildsScreenState extends ConsumerState<GuildsScreen> {
   final GlobalKey _raidCardKey = GlobalKey();
   bool _loading = true;
   bool _acting = false;
+  String? _errorMsg;
   Map<String, dynamic>? _raidData;
   List<Map<String, dynamic>> _publicGuilds = const [];
 
@@ -35,7 +36,10 @@ class _GuildsScreenState extends ConsumerState<GuildsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _errorMsg = null;
+    });
     try {
       final dio = await ApiClient.getInstance();
       final user = ref.read(authProvider).value;
@@ -56,7 +60,10 @@ class _GuildsScreenState extends ConsumerState<GuildsScreen> {
           });
         }
       }
-    } catch (_) {
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMsg = extractApiError(e, 'Unable to load guilds right now.'));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -194,10 +201,37 @@ class _GuildsScreenState extends ConsumerState<GuildsScreen> {
       ),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: HunterTheme.cyan))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: _raidData != null ? _buildGuildRaidView() : _buildGuildBrowser(),
-            ),
+          : _errorMsg != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.cloud_off_rounded, color: HunterTheme.crimson, size: 36),
+                        const SizedBox(height: 12),
+                        Text(
+                          _errorMsg!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: HunterTheme.textMuted, fontSize: 13),
+                        ),
+                        const SizedBox(height: 14),
+                        ElevatedButton(
+                          onPressed: _load,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: HunterTheme.cyan,
+                            foregroundColor: Colors.black,
+                          ),
+                          child: const Text('RETRY', style: TextStyle(fontWeight: FontWeight.w900)),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: _raidData != null ? _buildGuildRaidView() : _buildGuildBrowser(),
+                ),
     );
   }
 
