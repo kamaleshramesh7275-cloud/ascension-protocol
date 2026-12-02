@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -403,36 +404,51 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
                 ),
               ],
             ),
-            bottomNavigationBar: Container(
-              decoration: BoxDecoration(
-                color: HunterTheme.abyss,
-                border: Border(
-                  top: BorderSide(
-                    color: navAccent.withValues(alpha: 0.4),
-                    width: 1.2,
-                  ),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  children: [
-                    _navItem(0, Icons.home_outlined, Icons.home_rounded, 'HOME', navAccent),
-                    _navItem(1, Icons.assignment_outlined, Icons.assignment, 'QUESTS', navAccent),
-                    _navItem(2, Icons.fitness_center_outlined, Icons.fitness_center, 'WORKOUT', navAccent),
-                    _navItem(3, Icons.timer_outlined, Icons.timer, 'FOCUS', navAccent),
-                    _navItem(
-                      4,
-                      Icons.dashboard_customize_outlined,
-                      Icons.dashboard_customize,
-                      'ARSENAL',
-                      navAccent,
-                      onLongPress: () {
-                        HapticFeedback.mediumImpact();
-                        SystemCommandSheet.show(context, user);
-                      },
+            bottomNavigationBar: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: HunterTheme.surface.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: navAccent.withValues(alpha: 0.28),
+                          width: 1.1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          _navItem(0, Icons.home_outlined, Icons.home_rounded, 'HOME', navAccent),
+                          _navItem(1, Icons.assignment_outlined, Icons.assignment, 'QUESTS', navAccent),
+                          _navItem(2, Icons.fitness_center_outlined, Icons.fitness_center, 'WORKOUT', navAccent),
+                          _navItem(3, Icons.timer_outlined, Icons.timer, 'FOCUS', navAccent),
+                          _navItem(
+                            4,
+                            Icons.dashboard_customize_outlined,
+                            Icons.dashboard_customize,
+                            'ARSENAL',
+                            navAccent,
+                            onLongPress: () {
+                              HapticFeedback.mediumImpact();
+                              SystemCommandSheet.show(context, user);
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -475,36 +491,31 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: selected ? 26 : 0,
-                  height: 3,
-                  margin: const EdgeInsets.only(bottom: 5),
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
-                    color: selected ? accent : Colors.transparent,
-                    borderRadius: BorderRadius.circular(2),
-                    boxShadow: selected
-                        ? [BoxShadow(color: accent.withValues(alpha: 0.7), blurRadius: 8)]
-                        : null,
+                    color: selected ? accent.withValues(alpha: 0.16) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    selected ? activeIcon : icon,
+                    size: 21,
+                    color: selected ? accent : HunterTheme.textMuted,
                   ),
                 ),
-                Icon(
-                  selected ? activeIcon : icon,
-                  size: 22,
-                  color: selected ? accent : HunterTheme.textMuted,
-                ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: selected ? accent : HunterTheme.textMuted,
-                    fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
-                    fontSize: 10,
-                    letterSpacing: 0.6,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 9.5,
+                    letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
               ],
             ),
           ),

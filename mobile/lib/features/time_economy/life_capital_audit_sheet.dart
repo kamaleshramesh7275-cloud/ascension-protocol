@@ -9,11 +9,11 @@ class LifeCapitalAuditSheet extends ConsumerStatefulWidget {
   const LifeCapitalAuditSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const LifeCapitalAuditSheet(),
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'LifeCapitalAudit'),
+        builder: (_) => const LifeCapitalAuditSheet(),
+      ),
     );
   }
 
@@ -73,43 +73,37 @@ class _LifeCapitalAuditSheetState extends ConsumerState<LifeCapitalAuditSheet> {
         ? [600000, 1200000, 2400000, 5000000]
         : [50000, 100000, 200000, 500000];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: HunterTheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: HunterTheme.cyan.withValues(alpha: 0.4)),
+    return Scaffold(
+      backgroundColor: HunterTheme.abyss,
+      appBar: AppBar(
+        backgroundColor: HunterTheme.abyss,
+        elevation: 0,
+        title: Text(
+          _showAuditReveal ? 'LIFE CAPITAL AUDIT' : 'TIME VALUE SETUP',
+          style: TextStyle(
+            color: HunterTheme.textPrimary,
+            fontWeight: FontWeight.w900,
+            fontSize: 15,
+            letterSpacing: 1.2,
+          ),
+        ),
       ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        18,
-        20,
-        24 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: HunterTheme.textMuted.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _showAuditReveal ? 'YOUR LIFE CAPITAL AUDIT' : 'CALIBRATE YOUR TIME VALUE',
+                style: TextStyle(
+                  color: HunterTheme.gold,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                  letterSpacing: 1.5,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              _showAuditReveal ? 'YOUR LIFE CAPITAL AUDIT' : 'CALIBRATE YOUR TIME VALUE',
-              style: TextStyle(
-                color: HunterTheme.gold,
-                fontWeight: FontWeight.w900,
-                fontSize: 16,
-                letterSpacing: 1.5,
-              ),
-            ),
             const SizedBox(height: 6),
             Text(
               _showAuditReveal
@@ -311,6 +305,7 @@ class _LifeCapitalAuditSheetState extends ConsumerState<LifeCapitalAuditSheet> {
             ],
           ],
         ),
+      ),
       ),
     );
   }

@@ -5,17 +5,13 @@ import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/quests_provider.dart';
 import '../../core/providers/roadmap_provider.dart';
-import '../../core/providers/system_mechanics_provider.dart';
 import '../../core/theme/hunter_theme.dart';
-import '../../core/widgets/boss_raid_card.dart';
-import '../../core/widgets/daily_countdown_banner.dart';
 import '../../core/widgets/system_panel.dart';
-import '../../core/widgets/system_goal_directive_card.dart';
 import '../../core/widgets/time_capital_hero_card.dart';
 import '../../models/user_model.dart';
 import '../debrief/debrief_screen.dart';
-import '../journal/journal_screen.dart';
 import '../roadmap/roadmap_screen.dart';
+import '../time_economy/time_vault_screen.dart';
 
 /// Dedicated Hunter Command Home Screen (Landing Tab 0).
 /// Balances 60-70% clean modern overview with 30-40% Solo Leveling System HUD.
@@ -36,12 +32,17 @@ class HomeScreen extends ConsumerWidget {
     ref.watch(appearanceProvider);
     final liveUser = ref.watch(authProvider).value ?? user;
     final quests = ref.watch(questsProvider);
-    final ultimatum = ref.watch(ultimatumProvider).valueOrNull ?? liveUser.ultimatumState;
     final activeWeek = ref.watch(roadmapProvider).roadmap?.activeWeek;
-    final pendingQuests = quests.where((q) => !q.completed).take(3).toList();
+    final remainingQuests = quests.where((q) => !q.completed).length;
 
     final xpInLevel = liveUser.xp % 100;
     final accent = liveUser.inPenaltyZone ? HunterTheme.crimson : HunterTheme.cyan;
+    final completedQuests = quests.where((q) => q.completed).length;
+    final totalQuests = quests.length;
+    final bossHpPct = activeWeek == null || activeWeek.bossMaxHp <= 0
+        ? 100
+        : ((activeWeek.bossCurrentHp / activeWeek.bossMaxHp) * 100).round().clamp(0, 100);
+    final goalText = (liveUser.currentGoal ?? 'Set your primary 30-day objective').trim();
 
     return Scaffold(
       backgroundColor: HunterTheme.abyss,
@@ -106,12 +107,13 @@ class HomeScreen extends ConsumerWidget {
           ]);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
           children: [
-            // 1. Hunter Status Hero (SystemPanel)
+            // 1. Unified Hero Cockpit Card
             SystemPanel(
-              tag: liveUser.inPenaltyZone ? 'PENALTY ZONE' : 'STATUS WINDOW',
+              tag: liveUser.inPenaltyZone ? 'PENALTY ZONE' : 'COMMAND COCKPIT',
               accentColor: accent,
+              isHero: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -133,7 +135,12 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       Text(
                         '$xpInLevel / 100 XP',
-                        style: TextStyle(color: accent, fontSize: 11.5, fontWeight: FontWeight.w900),
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ],
                   ),
@@ -147,63 +154,105 @@ class HomeScreen extends ConsumerWidget {
                       valueColor: AlwaysStoppedAnimation<Color>(accent),
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  InkWell(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        settings: const RouteSettings(name: 'Roadmap'),
+                        builder: (_) => const RoadmapScreen(),
+                      ),
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: HunterTheme.abyss.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: HunterTheme.surfaceLight),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.flag_rounded, color: accent, size: 16),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              goalText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: HunterTheme.textPrimary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded, color: HunterTheme.textMuted, size: 18),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
 
-            // 1. Time Monetization Hero Card (Daily Profit Target + Multiplier + Reasoning)
+            // 2. Time Monetization Summary Card (taps into dedicated Focus or Time Vault)
             TimeCapitalHeroCard(
               onStartFocus: () => onNavigateTab(3),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
 
-            // Designated Mandate (Primary Goal Directive)
-            SystemGoalDirectiveCard(
-              user: liveUser,
-              onOpenRoadmap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const RoadmapScreen()),
-              ),
+            // 3. 2-Column Bento Status Strip (Dedicated Pages: Quests & Boss Raid/Roadmap)
+            Row(
+              children: [
+                Expanded(
+                  child: _bentoMetricCard(
+                    title: 'DAILY QUESTS',
+                    value: '$completedQuests/$totalQuests',
+                    subtitle: '$remainingQuests remaining today',
+                    color: liveUser.inPenaltyZone ? HunterTheme.crimson : HunterTheme.cyan,
+                    progress: totalQuests > 0 ? completedQuests / totalQuests : 0.0,
+                    icon: Icons.assignment_turned_in_rounded,
+                    onTap: () => onNavigateTab(1),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _bentoMetricCard(
+                    title: 'WEEKLY BOSS',
+                    value: '$bossHpPct%',
+                    subtitle: activeWeek?.bossName ?? 'View 30-Day Roadmap',
+                    color: HunterTheme.purple,
+                    progress: bossHpPct / 100.0,
+                    icon: Icons.whatshot_rounded,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        settings: const RouteSettings(name: 'Roadmap'),
+                        builder: (_) => const RoadmapScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 14),
-
-            // 2. Daily Quest Ultimatum Countdown
-            DailyCountdownBanner(
-              inPenaltyZone: liveUser.inPenaltyZone,
-              remainingQuests: quests.where((q) => !q.completed).length,
-              completedParts: (ultimatum?['completedCount'] as num?)?.toInt() ?? 0,
-              totalParts: (ultimatum?['totalParts'] as num?)?.toInt() ?? 4,
-              shieldAbsorbed: ultimatum?['shieldAbsorbed'] == true,
-              warningLine: ultimatum?['warningLine']?.toString(),
-              items: ((ultimatum?['items'] as List?) ?? const [])
-                  .whereType<Map<String, dynamic>>()
-                  .toList(),
-            ),
-
-            // 3. Active Boss Raid HP Bar (if active)
-            if (activeWeek != null) ...[
-              const SizedBox(height: 12),
-              BossRaidCard(week: activeWeek),
-            ],
-
             const SizedBox(height: 18),
 
-            // 4. 2x2 Thumb-Friendly Quick-Launch Grid
+            // 4. Dedicated Pages Quick-Launch Grid
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'QUICK ACTIONS',
+                  'DEDICATED MODULES',
                   style: TextStyle(
                     color: HunterTheme.textMuted,
                     fontWeight: FontWeight.bold,
-                    fontSize: 11.5,
+                    fontSize: 11,
                     letterSpacing: 1.2,
                   ),
                 ),
                 TextButton(
                   onPressed: onOpenSystemCommand,
-                  child: Text('ALL MODULES >', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11)),
+                  child: Text('ALL PAGES >', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11)),
                 ),
               ],
             ),
@@ -220,132 +269,122 @@ class HomeScreen extends ConsumerWidget {
                   context: context,
                   icon: Icons.timer_rounded,
                   color: HunterTheme.cyan,
-                  label: 'Focus Sprint',
-                  sub: 'Air-Gap Timer',
+                  label: 'Focus Sanctum',
+                  sub: 'Deep Work Timer',
                   onTap: () => onNavigateTab(3),
                 ),
                 _quickTile(
                   context: context,
                   icon: Icons.fitness_center_rounded,
                   color: HunterTheme.gold,
-                  label: 'Log Workout',
-                  sub: 'Sets & PRs',
+                  label: 'Workout',
+                  sub: 'Splits & Sets',
                   onTap: () => onNavigateTab(2),
                 ),
                 _quickTile(
                   context: context,
-                  icon: Icons.shield_moon_outlined,
+                  icon: Icons.account_balance_wallet_rounded,
                   color: HunterTheme.emeraldLight,
-                  label: 'Evening Debrief',
-                  sub: 'Daily Review',
+                  label: 'Time Vault',
+                  sub: 'Invoice & Top 3',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => DebriefScreen(user: liveUser)),
+                    MaterialPageRoute(
+                      settings: const RouteSettings(name: 'TimeVault'),
+                      builder: (_) => const TimeVaultScreen(),
+                    ),
                   ),
                 ),
                 _quickTile(
                   context: context,
-                  icon: Icons.auto_stories_rounded,
+                  icon: Icons.nightlight_round,
                   color: HunterTheme.purple,
-                  label: 'Chronicle',
-                  sub: 'Private Journal',
+                  label: 'Evening Debrief',
+                  sub: 'Daily Reflection',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const JournalScreen()),
+                    MaterialPageRoute(
+                      settings: const RouteSettings(name: 'Debrief'),
+                      builder: (_) => DebriefScreen(user: liveUser),
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 18),
-
-            // 5. Today's Priority Quests
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'TODAY\'S PRIORITY QUESTS',
-                  style: TextStyle(
-                    color: HunterTheme.textMuted,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11.5,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => onNavigateTab(1),
-                  child: Text('VIEW ALL >', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11)),
-                ),
-              ],
-            ),
-            if (pendingQuests.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: HunterTheme.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: HunterTheme.surfaceLight),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.check_circle_outline, color: HunterTheme.emeraldLight),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'All current quests cleared!',
-                            style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.bold),
-                          ),
-                          TextButton(
-                            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28)),
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const RoadmapScreen()),
-                            ),
-                            child: Text('Check 30-Day Roadmap ->', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 12)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ...pendingQuests.map((q) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: HunterTheme.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(color: HunterTheme.surfaceLight),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                      minVerticalPadding: 10,
-                      leading: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: HunterTheme.cyan.withValues(alpha: 0.14),
-                        child: Text(
-                          q.attribute,
-                          style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10, fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                      title: Text(
-                        q.title,
-                        style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13.5),
-                      ),
-                      subtitle: Text(
-                        '+${q.xp} XP • +${q.coins} Coins',
-                        style: TextStyle(color: HunterTheme.gold, fontSize: 11.5),
-                      ),
-                      trailing: IconButton(
-                        tooltip: 'Go to Quests',
-                        icon: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: HunterTheme.cyanLight),
-                        onPressed: () => onNavigateTab(1),
-                      ),
-                      onTap: () => onNavigateTab(1),
-                    ),
-                  ),
-                )),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bentoMetricCard({
+    required String title,
+    required String value,
+    required String subtitle,
+    required Color color,
+    required double progress,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: HunterTheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: color.withValues(alpha: 0.32)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: HunterTheme.textMuted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  Icon(icon, color: color, size: 16),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                value,
+                style: TextStyle(
+                  color: HunterTheme.textPrimary,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: HunterTheme.textMuted, fontSize: 11),
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress.clamp(0.0, 1.0),
+                  minHeight: 4,
+                  backgroundColor: HunterTheme.surfaceLight,
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

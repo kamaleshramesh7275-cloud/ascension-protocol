@@ -559,64 +559,105 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                 ),
               ],
 
-              // Circular Timer Display
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 240,
-                    height: 240,
-                    child: CircularProgressIndicator(
-                      value: progress.clamp(0.0, 1.0),
-                      strokeWidth: 8,
-                      backgroundColor: HunterTheme.surfaceLight,
-                      valueColor: AlwaysStoppedAnimation<Color>(HunterTheme.cyan),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _formatTime(_remainingSeconds),
-                        style: TextStyle(
-                          fontSize: 48,
-                          fontWeight: FontWeight.bold,
-                          color: HunterTheme.textPrimary,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _isRunning ? 'FOCUS AIR-GAP ACTIVE' : 'STANDBY',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: _isRunning ? HunterTheme.cyanLight : HunterTheme.textMuted,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: HunterTheme.gold.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: HunterTheme.gold.withValues(alpha: 0.5)),
-                        ),
-                        child: Text(
-                          _isRunning
-                              ? '+${cfg.symbol}${liveEarned.toStringAsFixed(1)} MINTED'
-                              : 'VALUE: +${cfg.formatMoney(projectedEarned)}',
-                          style: TextStyle(
-                            color: HunterTheme.gold,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ),
+              // Glowing Radial Timer Chamber
+              Container(
+                width: 256,
+                height: 256,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      HunterTheme.cyan.withValues(alpha: _isRunning ? 0.14 : 0.05),
+                      HunterTheme.abyss.withValues(alpha: 0.0),
                     ],
                   ),
-                ],
+                  boxShadow: _isRunning
+                      ? [
+                          BoxShadow(
+                            color: HunterTheme.cyan.withValues(alpha: 0.22),
+                            blurRadius: 32,
+                            spreadRadius: 2,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: 236,
+                      height: 236,
+                      child: CircularProgressIndicator(
+                        value: progress.clamp(0.0, 1.0),
+                        strokeWidth: 9,
+                        strokeCap: StrokeCap.round,
+                        backgroundColor: HunterTheme.surfaceLight.withValues(alpha: 0.6),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          _isRunning ? HunterTheme.cyan : HunterTheme.cyan.withValues(alpha: 0.65),
+                        ),
+                      ),
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _formatTime(_remainingSeconds),
+                          style: TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w900,
+                            color: HunterTheme.textPrimary,
+                            letterSpacing: 1.5,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: _isRunning ? HunterTheme.emeraldLight : HunterTheme.textMuted,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _isRunning ? 'AIR-GAP ACTIVE' : 'STANDBY',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: _isRunning ? HunterTheme.cyanLight : HunterTheme.textMuted,
+                                letterSpacing: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: HunterTheme.gold.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: HunterTheme.gold.withValues(alpha: 0.5)),
+                          ),
+                          child: Text(
+                            _isRunning
+                                ? '+${cfg.symbol}${liveEarned.toStringAsFixed(1)} MINTED'
+                                : 'VALUE: +${cfg.formatMoney(projectedEarned)}',
+                            style: TextStyle(
+                              color: HunterTheme.gold,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11.5,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 40),
 

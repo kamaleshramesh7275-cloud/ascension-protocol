@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import '../theme/hunter_theme.dart';
 
-/// Subtle 30-40% Solo Leveling System container used selectively on hero/status panels.
-/// Renders a crisp 1px mana border, 4-corner targeting brackets, and optional [ SYSTEM // TAG ].
+/// Subtle Solo Leveling System container used selectively on hero/status panels.
+/// Renders a layered dark-glass gradient, 4-corner targeting brackets, and optional [ TAG ] pill.
 class SystemPanel extends StatelessWidget {
   final Widget child;
   final String? tag;
   final Color? accentColor;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
+  final bool isHero;
 
   const SystemPanel({
     super.key,
@@ -17,6 +18,7 @@ class SystemPanel extends StatelessWidget {
     this.accentColor,
     this.padding = const EdgeInsets.all(16),
     this.margin,
+    this.isHero = false,
   });
 
   @override
@@ -25,14 +27,30 @@ class SystemPanel extends StatelessWidget {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: HunterTheme.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(HunterTheme.surface, HunterTheme.surfaceLight, 0.32)!,
+            HunterTheme.surface,
+            Color.lerp(HunterTheme.surface, HunterTheme.abyss, 0.45)!,
+          ],
+        ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: effectiveAccent.withValues(alpha: 0.35), width: 1),
+        border: Border.all(
+          color: effectiveAccent.withValues(alpha: isHero ? 0.48 : 0.28),
+          width: isHero ? 1.2 : 1.0,
+        ),
         boxShadow: [
           BoxShadow(
-            color: effectiveAccent.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: Offset(0, 4),
+            color: effectiveAccent.withValues(alpha: isHero ? 0.16 : 0.06),
+            blurRadius: isHero ? 22 : 14,
+            offset: const Offset(0, 5),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -45,16 +63,41 @@ class SystemPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (tag != null && tag!.isNotEmpty) ...[
-                Text(
-                  '[ SYSTEM // $tag ]',
-                  style: TextStyle(
-                    color: accentColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.4,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: effectiveAccent.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: effectiveAccent.withValues(alpha: 0.28),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: effectiveAccent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        tag!,
+                        style: TextStyle(
+                          color: effectiveAccent,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
               ],
               child,
             ],

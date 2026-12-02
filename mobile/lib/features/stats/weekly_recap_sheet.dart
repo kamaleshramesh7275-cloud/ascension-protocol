@@ -16,11 +16,11 @@ class WeeklyRecapSheet extends ConsumerStatefulWidget {
   const WeeklyRecapSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const WeeklyRecapSheet(),
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'WeeklyDossier'),
+        builder: (_) => const WeeklyRecapSheet(),
+      ),
     );
   }
 
@@ -95,17 +95,23 @@ class _WeeklyRecapSheetState extends ConsumerState<WeeklyRecapSheet> {
   Widget build(BuildContext context) {
     final asyncRecap = ref.watch(weeklyRecapProvider);
 
-    return Container(
-      margin: const EdgeInsets.only(top: 48),
-      decoration: BoxDecoration(
-        color: HunterTheme.abyss,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: asyncRecap.when(
-        loading: () => SizedBox(
-          height: 320,
-          child: Center(child: CircularProgressIndicator(color: HunterTheme.cyan)),
+    return Scaffold(
+      backgroundColor: HunterTheme.abyss,
+      appBar: AppBar(
+        backgroundColor: HunterTheme.abyss,
+        elevation: 0,
+        title: Text(
+          'WEEKLY EVOLUTION DOSSIER',
+          style: TextStyle(
+            color: HunterTheme.textPrimary,
+            fontWeight: FontWeight.w900,
+            fontSize: 15,
+            letterSpacing: 1.2,
+          ),
         ),
+      ),
+      body: asyncRecap.when(
+        loading: () => Center(child: CircularProgressIndicator(color: HunterTheme.cyan)),
         error: (err, _) => Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
@@ -114,19 +120,10 @@ class _WeeklyRecapSheetState extends ConsumerState<WeeklyRecapSheet> {
           ),
         ),
         data: (recap) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: HunterTheme.textMuted.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 16),
               RepaintBoundary(
                 key: _captureKey,
                 child: Container(

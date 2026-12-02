@@ -20,6 +20,7 @@ import '../shop/shop_screen.dart';
 import '../shop/shadow_monarch_pack_modal.dart';
 import '../stats/stats_screen.dart';
 import '../stats/weekly_recap_sheet.dart';
+import '../time_economy/time_vault_screen.dart';
 
 /// Unified 5th-Tab Arsenal Hub connecting Stats/License, Shadow Army, Supply Depot Shop,
 /// Accountability Arena, 30-Day Roadmap, Knowledge Library, & Settings.
@@ -144,7 +145,7 @@ class ArsenalHubScreen extends ConsumerWidget {
           const SizedBox(height: 18),
 
           Text(
-            'SYSTEM & COMBAT PROGRESSION',
+            'CORE PAGES',
             style: TextStyle(
               color: HunterTheme.textMuted,
               fontWeight: FontWeight.bold,
@@ -154,30 +155,79 @@ class ArsenalHubScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
 
-          _hubTile(
-            context: context,
-            icon: Icons.radar,
-            color: HunterTheme.cyan,
-            title: 'HUNTER ATTRIBUTES & LICENSE',
-            subtitle: liveUser.unspentStatPoints > 0
-                ? '${liveUser.unspentStatPoints} Ability Points ready to allocate • Ghost Radar & PNG Card'
-                : 'Ghost Radar, Class Evolution & PNG Hunter Card',
-            badge: liveUser.unspentStatPoints > 0 ? '+${liveUser.unspentStatPoints}' : null,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => StatsScreen(user: liveUser)),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.55,
+            children: [
+              _bentoPageTile(
+                icon: Icons.radar,
+                color: HunterTheme.cyan,
+                title: 'Attributes',
+                subtitle: liveUser.unspentStatPoints > 0
+                    ? '+${liveUser.unspentStatPoints} pts ready'
+                    : 'Stats & License',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'Stats'),
+                    builder: (_) => StatsScreen(user: liveUser),
+                  ),
+                ),
+              ),
+              _bentoPageTile(
+                icon: Icons.shield_moon_rounded,
+                color: HunterTheme.purple,
+                title: 'Shadow Army',
+                subtitle: '${liveUser.equippedShadows.length}/3 Deployed',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'ShadowArmy'),
+                    builder: (_) => const ShadowArmyScreen(),
+                  ),
+                ),
+              ),
+              _bentoPageTile(
+                icon: Icons.account_balance_wallet_rounded,
+                color: HunterTheme.emeraldLight,
+                title: 'Time Vault',
+                subtitle: 'Invoice & Top 3',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'TimeVault'),
+                    builder: (_) => const TimeVaultScreen(),
+                  ),
+                ),
+              ),
+              _bentoPageTile(
+                icon: Icons.map_rounded,
+                color: HunterTheme.gold,
+                title: '30-Day Roadmap',
+                subtitle: 'Boss & Phases',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'Roadmap'),
+                    builder: (_) => const RoadmapScreen(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+          Text(
+            'COMPETITION, GUILDS & TOOLS',
+            style: TextStyle(
+              color: HunterTheme.textMuted,
+              fontWeight: FontWeight.bold,
+              fontSize: 11,
+              letterSpacing: 1.3,
             ),
           ),
-          _hubTile(
-            context: context,
-            icon: Icons.shield_moon_rounded,
-            color: HunterTheme.purple,
-            title: 'SHADOW MONARCH ARMY',
-            subtitle:
-                'ARISE Passives • ${liveUser.equippedShadows.length}/3 Shadows Deployed',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ShadowArmyScreen()),
-            ),
-          ),
+          const SizedBox(height: 10),
+
           _hubTile(
             context: context,
             icon: Icons.auto_graph_rounded,
@@ -186,18 +236,6 @@ class ArsenalHubScreen extends ConsumerWidget {
             subtitle: 'Archetype Classification, Tonnage & Share Card',
             onTap: () => WeeklyRecapSheet.show(context),
           ),
-
-          const SizedBox(height: 18),
-          Text(
-            'ACCOUNTABILITY, ROADMAP & CODEX',
-            style: TextStyle(
-              color: HunterTheme.textMuted,
-              fontWeight: FontWeight.bold,
-              fontSize: 11,
-              letterSpacing: 1.3,
-            ),
-          ),
-          const SizedBox(height: 10),
 
           _hubTile(
             context: context,
@@ -372,6 +410,70 @@ class ArsenalHubScreen extends ConsumerWidget {
           ),
           trailing: Icon(Icons.chevron_right, color: HunterTheme.textMuted),
           onTap: onTap,
+        ),
+      ),
+    );
+  }
+
+  Widget _bentoPageTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: HunterTheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: color.withValues(alpha: 0.3)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 20),
+                  ),
+                  Icon(Icons.arrow_forward_ios_rounded, color: HunterTheme.textMuted, size: 13),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: HunterTheme.textPrimary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: HunterTheme.textMuted, fontSize: 11),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
