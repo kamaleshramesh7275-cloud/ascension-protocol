@@ -8,6 +8,7 @@ import '../observability/telemetry_service.dart';
 class ApiClient {
   static Dio? _dio;
   static String? _cachedBaseUrl;
+  static DateTime? _lastSlowApiReportAt;
   static VoidCallback? onAuthenticationRequired;
   static Future<String?> Function()? onRefreshToken;
   static Interceptor? testInterceptor;
@@ -95,7 +96,14 @@ class ApiClient {
           final start = response.requestOptions.extra['req_start'] as int?;
           if (start != null) {
             final latencyMs = DateTime.now().millisecondsSinceEpoch - start;
-            if (latencyMs > 4000 && !response.requestOptions.path.contains('/telemetry/')) {
+            final now = DateTime.now();
+            final cooldownClear = _lastSlowApiReportAt == null ||
+                now.difference(_lastSlowApiReportAt!).inSeconds >= 60;
+            if (latencyMs > 10000 &&
+                cooldownClear &&
+                !response.requestOptions.path.contains('/telemetry/') &&
+                !response.requestOptions.path.contains('/app/version')) {
+              _lastSlowApiReportAt = now;
               TelemetryService.reportAnomaly(
                 anomalyType: 'API_FAILURE',
                 severity: 'WARNING',
