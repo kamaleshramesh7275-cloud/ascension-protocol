@@ -1003,8 +1003,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Ensure user has quests
-      await assignWeeklyQuest(user.id);
+      // Ensure user has quests (non-fatal so /api/user never 500s on transient quest write error)
+      try {
+        await assignWeeklyQuest(user.id);
+      } catch (wqErr) {
+        console.warn("[GET /api/user] Non-fatal assignWeeklyQuest skip:", wqErr);
+      }
 
       // Calculate effective subscription status (redundant check but good for explicit response)
       const { getSubscriptionStatus } = await import("./utils/subscription");

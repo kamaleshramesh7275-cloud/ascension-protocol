@@ -627,29 +627,38 @@ export function registerLocalAuthRoutes(app: Express) {
                     }
                 }
 
-                user = await storage.createUser({
-                    firebaseUid,
-                    name: chosenUsername,
-                    email: email || `${chosenUsername}@ascension.protocol`,
-                    avatarUrl: photoUrl || null,
-                    timezone: "UTC",
-                    onboardingCompleted: false,
-                    phone: null,
-                    coins: referrerId ? 250 : 150,
-                    level: 1,
-                    xp: 0,
-                    tier: "D",
-                    streak: 1,
-                    strength: 20,
-                    agility: 20,
-                    endurance: 20,
-                    discipline: 20,
-                    intelligence: 20,
-                    perception: 20,
-                    vitality: 20,
-                    recovery: 20,
-                    charisma: 20,
-                } as any);
+                try {
+                    user = await storage.createUser({
+                        firebaseUid,
+                        name: chosenUsername,
+                        email: email || `${chosenUsername}@ascension.protocol`,
+                        avatarUrl: photoUrl || null,
+                        timezone: "UTC",
+                        onboardingCompleted: false,
+                        phone: null,
+                        coins: referrerId ? 250 : 150,
+                        level: 1,
+                        xp: 0,
+                        tier: "D",
+                        streak: 1,
+                        strength: 20,
+                        agility: 20,
+                        endurance: 20,
+                        discipline: 20,
+                        intelligence: 20,
+                        perception: 20,
+                        vitality: 20,
+                        recovery: 20,
+                        charisma: 20,
+                    } as any);
+                } catch (createErr) {
+                    const existing =
+                        (await storage.getUserByFirebaseUid(firebaseUid)) ||
+                        (email ? await storage.getUserByEmail(email) : undefined);
+                    if (!existing) throw createErr;
+                    user = existing;
+                    isNewUser = false;
+                }
 
                 try {
                     await storage.createActivity({

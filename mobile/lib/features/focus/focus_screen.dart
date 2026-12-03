@@ -179,6 +179,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     _timer?.cancel();
     _stopwatch.reset();
     _stopwatch.stop();
+    if (!mounted) return;
     setState(() {
       _selectedMinutes = minutes;
       _remainingSeconds = minutes * 60;
@@ -189,7 +190,13 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
   }
 
   Future<void> _claimReward(BuildContext dialogContext) async {
-    Navigator.of(dialogContext, rootNavigator: true).pop();
+    Navigator.of(dialogContext, rootNavigator: true).maybePop();
+    final authNotifier = ref.read(authProvider.notifier);
+    final questsNotifier = ref.read(questsProvider.notifier);
+    final roadmapNotifier = ref.read(roadmapProvider.notifier);
+    final timeNotifier = ref.read(timeEconomyProvider.notifier);
+    final currentUserSnapshot = ref.read(authProvider).value;
+
     final earnedXp = (_selectedMinutes ~/ 20) * 100 > 0 ? (_selectedMinutes ~/ 20) * 100 : 50;
     final earnedCoins = _selectedMinutes;
     final sessionId = _serverSessionId ?? 'session_${DateTime.now().millisecondsSinceEpoch}';
@@ -216,11 +223,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
         final data = response.data;
         if (data is Map<String, dynamic> && data['user'] != null) {
           final updatedUser = UserModel.fromJson(data['user'] as Map<String, dynamic>);
-          ref.read(authProvider.notifier).updateUser(updatedUser);
+          authNotifier.updateUser(updatedUser);
         }
-        await ref.read(questsProvider.notifier).loadQuests();
-        await ref.read(roadmapProvider.notifier).loadRoadmap();
-        await ref.read(timeEconomyProvider.notifier).recordActivity(
+        await questsNotifier.loadQuests();
+        await roadmapNotifier.loadRoadmap();
+        await timeNotifier.recordActivity(
           focusMinutes: _selectedMinutes,
           breachMinutes: _breachCount > 0 ? _breachCount * 2 : 0,
         );
@@ -268,7 +275,6 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
       }
     } on DioException catch (e) {
       if (ApiClient.isOffline(e)) {
-        // Enqueue to persistent sync queue
         await SyncQueueService.enqueue(
           PendingOperation(
             id: 'focus_${DateTime.now().millisecondsSinceEpoch}',
@@ -282,14 +288,12 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
           ),
         );
 
-        // Optimistic local progression
-        final currentUser = ref.read(authProvider).value;
-        if (currentUser != null) {
-          final updatedLocalUser = currentUser.copyWith(
-            xp: currentUser.xp + earnedXp,
-            coins: currentUser.coins + earnedCoins,
+        if (currentUserSnapshot != null) {
+          final updatedLocalUser = currentUserSnapshot.copyWith(
+            xp: currentUserSnapshot.xp + earnedXp,
+            coins: currentUserSnapshot.coins + earnedCoins,
           );
-          ref.read(authProvider.notifier).updateUser(updatedLocalUser);
+          authNotifier.updateUser(updatedLocalUser);
         }
       }
     } catch (_) {}

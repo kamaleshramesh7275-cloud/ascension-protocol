@@ -165,6 +165,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
           .map((s) => WorkoutSetModel.fromJson(Map<String, dynamic>.from(s as Map)))
           .toList();
       final lastSets = await ref.read(workoutProvider.notifier).fetchLastSets(ex.id);
+      if (!mounted) return;
       final baseline = _computeBaseline1RM(ex.id, lastSets);
       _blocks.add(
         _ExerciseBlock(
@@ -208,6 +209,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   Future<void> _addExercise(ExerciseModel exercise) async {
     final lastSets =
         await ref.read(workoutProvider.notifier).fetchLastSets(exercise.id);
+    if (!mounted) return;
     final baseline = _computeBaseline1RM(exercise.id, lastSets);
 
     if (!mounted) return;

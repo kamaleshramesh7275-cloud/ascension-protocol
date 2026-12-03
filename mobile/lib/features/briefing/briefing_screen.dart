@@ -23,6 +23,7 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
   int _currentStep = 0;
 
   // Form State
+  bool _submitting = false;
   int _pushups = 25;
   String _selectedClass = 'assassin';
   String _equipment = 'bodyweight';
@@ -100,6 +101,8 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
   }
 
   Future<void> _affirmOathAndAwaken() async {
+    if (_submitting) return;
+    _submitting = true;
     HapticFeedback.heavyImpact();
     final authNotifier = ref.read(authProvider.notifier);
 
