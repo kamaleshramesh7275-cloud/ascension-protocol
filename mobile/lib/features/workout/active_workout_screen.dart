@@ -201,7 +201,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       exerciseId: exerciseId,
       setNumber: setNumber,
       weight: hintSet?.weight ?? 0,
-      reps: hintSet?.reps ?? 0,
+      reps: hintSet?.reps ?? 10,
       completed: false,
     );
   }

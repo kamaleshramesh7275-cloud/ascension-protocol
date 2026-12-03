@@ -6,6 +6,7 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/providers/quests_provider.dart';
 import '../../core/providers/roadmap_provider.dart';
 import '../../core/theme/hunter_theme.dart';
+import '../../core/widgets/daily_checkin_card.dart';
 import '../../core/widgets/system_panel.dart';
 import '../../core/widgets/time_capital_hero_card.dart';
 import '../../models/user_model.dart';
@@ -194,7 +195,81 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+
+            // 7-Day Escalating Daily Check-In Ladder (collapses to 1-line once claimed)
+            const DailyCheckInCard(),
+            const SizedBox(height: 14),
+
+            // 7 PM Nightly Debrief Rescue CTA (highest D30 retention driver) or Days 1-3 Ignition Prompt
+            if (DateTime.now().hour >= 19) ...[
+              InkWell(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'Debrief'),
+                    builder: (_) => DebriefScreen(user: liveUser),
+                  ),
+                ),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: HunterTheme.purple.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: HunterTheme.purple.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.nightlight_round, color: HunterTheme.purple, size: 22),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '2-MIN NIGHTLY DEBRIEF',
+                              style: TextStyle(
+                                color: HunterTheme.textPrimary,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                            Text(
+                              'Lock your streak before midnight & earn +50 XP',
+                              style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.arrow_forward_ios_rounded, color: HunterTheme.purple, size: 14),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ] else if (liveUser.streak <= 3) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: HunterTheme.cyan.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: HunterTheme.cyan.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.bolt_rounded, color: HunterTheme.cyanLight, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Day ${liveUser.streak}/3 Ignition: Clear 1 Quest + 5m Focus to reach Day 3 Shield Bonus (+25c & Shield)',
+                        style: TextStyle(color: HunterTheme.textPrimary, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
 
             // 2. Time Monetization Summary Card (taps into dedicated Focus or Time Vault)
             TimeCapitalHeroCard(

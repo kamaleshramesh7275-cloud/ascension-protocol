@@ -360,7 +360,7 @@ router.get("/protocol/roadmap/trajectory", requireAuth, async (req: Request, res
 
     const profile = await storage.getExecutionProfile(user.id);
     if (!profile) {
-      return res.status(404).json({ error: "Execution profile not calibrated yet" });
+      return res.json({ success: true, trajectory: null });
     }
 
     const disciplineScore = await storage.getDisciplineScore(user.id);
@@ -383,7 +383,7 @@ router.post("/protocol/roadmap/recalibrate", requireAuth, async (req: Request, r
 
     const profile = await storage.getExecutionProfile(user.id);
     if (!profile) {
-      return res.status(404).json({ error: "Execution profile not calibrated yet" });
+      return res.json({ success: true, trajectory: null });
     }
 
     const disciplineScore = await storage.getDisciplineScore(user.id);

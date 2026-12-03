@@ -5,6 +5,8 @@ enum HunterThemeId {
   systemAbyss,
   crimsonGate,
   emeraldCitadel,
+  cobaltStriker,
+  obsidianAmber,
   shadowMonarch,
   solarSovereign,
   arcticFrost,
@@ -244,10 +246,49 @@ class HunterTheme {
     textMuted: Color(0xFFA1A1AA),
   );
 
+  static const HunterPalette cobaltStrikerPalette = HunterPalette(
+    name: 'Cobalt Striker',
+    subtitle: 'Starter Coin Theme (5 Coins)',
+    abyss: Color(0xFF040914),
+    surface: Color(0xFF0E172A),
+    surfaceLight: Color(0xFF1E293B),
+    cyan: Color(0xFF38BDF8),
+    cyanLight: Color(0xFF7DD3FC),
+    purple: Color(0xFF6366F1),
+    gold: Color(0xFFFBBF24),
+    crimson: Color(0xFFEF4444),
+    emerald: Color(0xFF10B981),
+    emeraldLight: Color(0xFF34D399),
+    textPrimary: Color(0xFFF8FAFC),
+    textMuted: Color(0xFF94A3B8),
+  );
+
+  static const HunterPalette obsidianAmberPalette = HunterPalette(
+    name: 'Obsidian Amber',
+    subtitle: 'Starter Coin Theme (5 Coins)',
+    abyss: Color(0xFF090806),
+    surface: Color(0xFF17130E),
+    surfaceLight: Color(0xFF292118),
+    cyan: Color(0xFFF59E0B),
+    cyanLight: Color(0xFFFCD34D),
+    purple: Color(0xFFFB923C),
+    gold: Color(0xFFFDE047),
+    crimson: Color(0xFFEF4444),
+    emerald: Color(0xFF10B981),
+    emeraldLight: Color(0xFF34D399),
+    textPrimary: Color(0xFFFFFBEB),
+    textMuted: Color(0xFFA8A29E),
+  );
+
   static const List<HunterThemeId> freeThemes = [
     HunterThemeId.systemAbyss,
     HunterThemeId.crimsonGate,
     HunterThemeId.emeraldCitadel,
+  ];
+
+  static const List<HunterThemeId> coinStarterThemes = [
+    HunterThemeId.cobaltStriker,
+    HunterThemeId.obsidianAmber,
   ];
 
   static const List<HunterThemeId> storeThemes = [
@@ -320,6 +361,10 @@ class HunterTheme {
         return crimsonGatePalette;
       case HunterThemeId.emeraldCitadel:
         return emeraldCitadelPalette;
+      case HunterThemeId.cobaltStriker:
+        return cobaltStrikerPalette;
+      case HunterThemeId.obsidianAmber:
+        return obsidianAmberPalette;
       case HunterThemeId.shadowMonarch:
         return shadowMonarchPalette;
       case HunterThemeId.solarSovereign:

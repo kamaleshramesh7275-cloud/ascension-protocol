@@ -119,7 +119,13 @@ class ApiEndpoints {
   static const String feedback = '/api/feedback';
   static const String feedbackMine = '/api/feedback/mine';
   static const String feedbackPopular = '/api/feedback/popular';
+  static const String feedbackReturnReward = '/api/feedback/return-reward';
   static String feedbackUpvote(String id) => '/api/feedback/$id/upvote';
+
+  // Coin Store & Daily Login
+  static const String shopCoinPurchase = '/api/shop/coin-purchase';
+  static const String dailyLoginStatus = '/api/user/daily-login/status';
+  static const String dailyLoginClaim = '/api/user/daily-login/claim';
 
   // Payments (Razorpay)
   static const String createOrder = '/api/create-order';

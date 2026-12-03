@@ -55,13 +55,12 @@ class ArsenalHubScreen extends ConsumerWidget {
           ),
           InkWell(
             onTap: () {
-              if (!liveUser.isPremium) {
-                ShadowMonarchPackModal.show(context);
-              } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ShopScreen()),
-                );
-              }
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: 'Shop'),
+                  builder: (_) => const ShopScreen(),
+                ),
+              );
             },
             borderRadius: BorderRadius.circular(18),
             child: Container(

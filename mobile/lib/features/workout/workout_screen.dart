@@ -185,6 +185,42 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
             ),
           ],
 
+          // 1-Tap Quick 10-Min Workout (fixes empty-screen abandonment)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ElevatedButton.icon(
+              onPressed: () {
+                final all = wState.exercises;
+                final picks = <ExerciseModel>[];
+                for (final kw in ['push', 'squat', 'plank']) {
+                  final match = all.where((e) => e.name.toLowerCase().contains(kw)).firstOrNull;
+                  if (match != null && !picks.any((p) => p.id == match.id)) {
+                    picks.add(match);
+                  }
+                }
+                for (final ex in all) {
+                  if (picks.length >= 3) break;
+                  if (!picks.any((p) => p.id == ex.id)) picks.add(ex);
+                }
+                _launchSession(
+                  name: 'Quick 10-Min Circuit',
+                  initialExercises: picks,
+                );
+              },
+              icon: const Icon(Icons.bolt_rounded, size: 20),
+              label: const Text(
+                'QUICK 10-MIN WORKOUT (3 EXERCISES)',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, letterSpacing: 0.6),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: HunterTheme.gold,
+                foregroundColor: Colors.black,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+
           // Primary Launch Actions
           Row(
             children: [

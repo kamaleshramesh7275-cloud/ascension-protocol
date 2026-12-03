@@ -554,4 +554,97 @@ router.post("/use", requireAuth, async (req, res) => {
     }
 });
 
+// Direct Coin Store purchase for Starter Themes, Fonts & Progression Items
+const COIN_STORE_CATALOG: Record<string, { cost: number; label: string; kind: "theme" | "font" | "consumable" }> = {
+    cobalt_striker: { cost: 5, label: "Cobalt Striker Theme", kind: "theme" },
+    obsidian_amber: { cost: 5, label: "Obsidian Amber Theme", kind: "theme" },
+    tactical_grotesk: { cost: 15, label: "Tactical Grotesk Font", kind: "font" },
+    terminal_mono: { cost: 15, label: "Terminal Mono Font", kind: "font" },
+    mana_shield: { cost: 50, label: "Mana Shield (+1 Streak Shield)", kind: "consumable" },
+    xp_potion: { cost: 30, label: "XP Boost Potion (+50 XP)", kind: "consumable" },
+    penalty_scroll: { cost: 40, label: "Penalty Escape Scroll", kind: "consumable" },
+    stat_tome: { cost: 80, label: "Ability Point Tome (+1 Stat Point)", kind: "consumable" },
+};
+
+router.post("/coin-purchase", requireAuth, async (req, res) => {
+    try {
+        const authUser = (req as any).user;
+        if (!authUser) return res.status(401).json({ error: "Unauthorized" });
+
+        const itemKey = String(req.body?.itemKey || "").trim();
+        const item = COIN_STORE_CATALOG[itemKey];
+        if (!item) {
+            return res.status(400).json({ error: "Invalid Coin Store item." });
+        }
+
+        const storage = getStorage();
+        const dbUser = await storage.getUser(authUser.id);
+        if (!dbUser) return res.status(404).json({ error: "User not found." });
+
+        const assessment = (dbUser.assessmentData as Record<string, any>) || {};
+        const ownedCosmetics: string[] = Array.isArray(assessment.ownedCoinCosmetics)
+            ? assessment.ownedCoinCosmetics
+            : [];
+
+        if (item.kind !== "consumable" && ownedCosmetics.includes(itemKey)) {
+            return res.json({
+                success: true,
+                alreadyOwned: true,
+                message: `${item.label} is already unlocked!`,
+                user: dbUser,
+            });
+        }
+
+        if ((dbUser.coins || 0) < item.cost) {
+            return res.status(400).json({
+                error: `Need ${item.cost} Coins (you have ${dbUser.coins || 0}).`,
+            });
+        }
+
+        if (itemKey === "penalty_scroll" && !dbUser.inPenaltyZone) {
+            return res.status(400).json({ error: "You are not in the Penalty Zone right now." });
+        }
+
+        const updates: Record<string, any> = {
+            coins: (dbUser.coins || 0) - item.cost,
+        };
+
+        if (item.kind !== "consumable") {
+            updates.assessmentData = {
+                ...assessment,
+                ownedCoinCosmetics: [...ownedCosmetics, itemKey],
+            };
+        } else if (itemKey === "mana_shield") {
+            updates.streakShields = (dbUser.streakShields || 0) + 1;
+        } else if (itemKey === "xp_potion") {
+            updates.xp = (dbUser.xp || 0) + 50;
+        } else if (itemKey === "penalty_scroll") {
+            updates.inPenaltyZone = false;
+            updates.penaltyExpiresAt = null;
+        } else if (itemKey === "stat_tome") {
+            updates.unspentStatPoints = (dbUser.unspentStatPoints || 0) + 1;
+        }
+
+        const updatedUser = await storage.updateUser(dbUser.id, updates);
+        await storage.createActivity({
+            userId: dbUser.id,
+            action: "coinShopPurchase",
+            coinsDelta: -item.cost,
+            xpDelta: itemKey === "xp_potion" ? 50 : 0,
+            description: `Purchased ${item.label} for ${item.cost} Coins`,
+        } as any);
+
+        const { enrichUserWithLevelData } = await import("../middleware/auth");
+        res.json({
+            success: true,
+            itemKey,
+            message: `${item.label} unlocked!`,
+            user: enrichUserWithLevelData(updatedUser),
+        });
+    } catch (err: any) {
+        console.error("Coin store purchase error:", err);
+        res.status(500).json({ error: err?.message || "Failed to purchase item" });
+    }
+});
+
 export default router;

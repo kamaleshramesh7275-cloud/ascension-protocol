@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth";
+import { requireAuth, enrichUserWithLevelData } from "../middleware/auth";
 import { getStorage } from "../storage";
 import { insertFeedbackSchema } from "@shared/schema";
 
@@ -70,6 +70,58 @@ router.post("/", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("[FEEDBACK] Submit failed:", err);
     res.status(500).json({ error: "Failed to submit feedback" });
+  }
+});
+
+/**
+ * POST /api/feedback/return-reward
+ * Credits +10 Coins once per user after completing the compulsory return-visit feedback.
+ */
+router.post("/return-reward", requireAuth, async (req, res) => {
+  try {
+    const authUser = (req as any).user;
+    if (!authUser) return res.status(401).json({ error: "Unauthorized" });
+
+    const storage = getStorage();
+    const user = await storage.getUser(authUser.id);
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const assessment = (user.assessmentData as Record<string, any>) || {};
+    if (assessment.returnFeedbackRewarded) {
+      return res.json({
+        success: true,
+        alreadyClaimed: true,
+        coinsAwarded: 0,
+        user: enrichUserWithLevelData(user),
+      });
+    }
+
+    const updated = await storage.updateUser(user.id, {
+      coins: (user.coins || 0) + 10,
+      assessmentData: {
+        ...assessment,
+        returnFeedbackRewarded: true,
+        returnFeedbackAt: new Date().toISOString(),
+      } as any,
+    });
+
+    await storage.createActivity({
+      userId: user.id,
+      action: "feedbackReward",
+      coinsDelta: 10,
+      xpDelta: 0,
+      description: "Return-visit compulsory feedback reward (+10 Coins)",
+    } as any);
+
+    res.json({
+      success: true,
+      alreadyClaimed: false,
+      coinsAwarded: 10,
+      user: enrichUserWithLevelData(updated),
+    });
+  } catch (err) {
+    console.error("[FEEDBACK] Return reward failed:", err);
+    res.status(500).json({ error: "Failed to claim feedback reward" });
   }
 });
 

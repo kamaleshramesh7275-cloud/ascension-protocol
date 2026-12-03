@@ -3198,24 +3198,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      const SEVEN_DAY_REWARDS: Record<number, { coins: number; xp: number; shields: number; label: string }> = {
+        1: { coins: 5, xp: 0, shields: 0, label: "STARTER COINS" },
+        2: { coins: 10, xp: 0, shields: 0, label: "2-THEME UNLOCK" },
+        3: { coins: 25, xp: 0, shields: 1, label: "SHIELD SURVIVOR" },
+        4: { coins: 30, xp: 0, shields: 0, label: "MOMENTUM" },
+        5: { coins: 50, xp: 25, shields: 0, label: "DISCIPLINE" },
+        6: { coins: 75, xp: 0, shields: 0, label: "PRE-VAULT" },
+        7: { coins: 150, xp: 50, shields: 1, label: "GRAND VAULT" },
+      };
+
       // Generate 30-day calibration grid specification
       const days = Array.from({ length: 30 }, (_, i) => {
         const dayNum = i + 1;
-        let bonusCoins = 0;
-        let milestoneLabel = "";
-        if (dayNum === 7) {
-          bonusCoins = 150;
-          milestoneLabel = "INITIATE TIER";
-        } else if (dayNum === 14) {
-          bonusCoins = 300;
-          milestoneLabel = "WARRIOR TIER";
-        } else if (dayNum === 30) {
-          bonusCoins = 500;
-          milestoneLabel = "SOVEREIGN PINNACLE";
-        }
+        const sevenDay = SEVEN_DAY_REWARDS[dayNum];
+        let totalCoins = sevenDay ? sevenDay.coins : 25 + (dayNum * 5);
+        let totalXP = sevenDay ? sevenDay.xp : dayNum * 50;
+        let shields = sevenDay ? sevenDay.shields : 0;
+        let milestoneLabel = sevenDay ? sevenDay.label : "";
 
-        const totalCoins = 25 + (dayNum * 5) + bonusCoins;
-        const totalXP = dayNum * 50;
+        if (!sevenDay) {
+          if (dayNum === 14) {
+            totalCoins += 300;
+            milestoneLabel = "WARRIOR TIER";
+          } else if (dayNum === 30) {
+            totalCoins += 500;
+            milestoneLabel = "SOVEREIGN PINNACLE";
+          }
+        }
 
         let status: "claimed" | "claimable" | "locked" = "locked";
         if (dayNum < currentRewardDay || (dayNum === currentRewardDay && alreadyClaimedToday)) {
@@ -3228,6 +3238,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           day: dayNum,
           coins: totalCoins,
           xp: totalXP,
+          shields,
           milestoneLabel,
           status,
         };
@@ -3269,27 +3280,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      const SEVEN_DAY_REWARDS: Record<number, { coins: number; xp: number; shields: number; title: string }> = {
+        1: { coins: 5, xp: 0, shields: 0, title: "" },
+        2: { coins: 10, xp: 0, shields: 0, title: "" },
+        3: { coins: 25, xp: 0, shields: 1, title: "DAY 03 SHIELD SURVIVOR" },
+        4: { coins: 30, xp: 0, shields: 0, title: "" },
+        5: { coins: 50, xp: 25, shields: 0, title: "" },
+        6: { coins: 75, xp: 0, shields: 0, title: "" },
+        7: { coins: 150, xp: 50, shields: 1, title: "DAY 07 GRAND VAULT CLEARED" },
+      };
+
+      const sevenDay = SEVEN_DAY_REWARDS[currentRewardDay];
       let milestoneBonus = 0;
-      let milestoneTitle = "";
-      if (currentRewardDay === 7) {
-        milestoneBonus = 150;
-        milestoneTitle = "CALIBRATION BENCHMARK // DAY 07 CLEARED";
-      } else if (currentRewardDay === 14) {
-        milestoneBonus = 300;
-        milestoneTitle = "CALIBRATION BENCHMARK // DAY 14 CLEARED";
-      } else if (currentRewardDay === 30) {
-        milestoneBonus = 500;
-        milestoneTitle = "CALIBRATION PINNACLE // DAY 30 SOVEREIGN";
+      let milestoneTitle = sevenDay?.title || "";
+      if (!sevenDay) {
+        if (currentRewardDay === 14) {
+          milestoneBonus = 300;
+          milestoneTitle = "CALIBRATION BENCHMARK // DAY 14 CLEARED";
+        } else if (currentRewardDay === 30) {
+          milestoneBonus = 500;
+          milestoneTitle = "CALIBRATION PINNACLE // DAY 30 SOVEREIGN";
+        }
       }
 
-      const coinsAwarded = 25 + (currentRewardDay * 5) + milestoneBonus;
-      const xpAwarded = currentRewardDay * 50;
+      const coinsAwarded = sevenDay ? sevenDay.coins : 25 + (currentRewardDay * 5) + milestoneBonus;
+      const xpAwarded = sevenDay ? sevenDay.xp : currentRewardDay * 50;
+      const shieldsAwarded = sevenDay ? sevenDay.shields : 0;
 
       const nextDay = (currentRewardDay % 30) + 1;
 
       const updatedUser = await storage.updateUser(user.id, {
         coins: (user.coins || 0) + coinsAwarded,
         xp: (user.xp || 0) + xpAwarded,
+        ...(shieldsAwarded > 0 ? { streakShields: (user.streakShields || 0) + shieldsAwarded } : {}),
         loginRewardDay: nextDay,
         lastLoginRewardClaimedAt: now,
       });

@@ -68,6 +68,7 @@ class UserModel {
   final Map<String, dynamic>? doubleDungeonState;
   final Map<String, dynamic>? reawakeningState;
   final Map<String, dynamic>? monarchDomainState;
+  final Map<String, dynamic>? assessmentData;
   final String? guildId;
 
   const UserModel({
@@ -134,6 +135,7 @@ class UserModel {
     this.doubleDungeonState,
     this.reawakeningState,
     this.monarchDomainState,
+    this.assessmentData,
     this.guildId,
   });
 
@@ -252,6 +254,9 @@ class UserModel {
           : null,
       monarchDomainState: json['monarchDomainState'] is Map<String, dynamic>
           ? json['monarchDomainState'] as Map<String, dynamic>
+          : null,
+      assessmentData: json['assessmentData'] is Map<String, dynamic>
+          ? json['assessmentData'] as Map<String, dynamic>
           : null,
       guildId: json['guildId']?.toString(),
     );

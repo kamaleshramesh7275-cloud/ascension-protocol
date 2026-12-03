@@ -24,6 +24,7 @@ import '../arsenal/arsenal_hub_screen.dart';
 import '../debrief/debrief_screen.dart';
 import '../divisions/rival_divisions_screen.dart';
 import '../feedback/post_registration_feedback_dialog.dart';
+import '../feedback/return_feedback_screen.dart';
 import '../focus/focus_screen.dart';
 import '../quests/quests_screen.dart';
 import '../shop/shop_screen.dart';
@@ -91,7 +92,15 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
       _maybeSchedulePostRegFeedback();
       _checkFirstTimeTour();
       _maybePromptLifeCapitalAudit();
+      _maybeShowReturnFeedback();
     });
+  }
+
+  Future<void> _maybeShowReturnFeedback() async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
+    final u = ref.read(authProvider).value ?? widget.initialUser;
+    await ReturnFeedbackScreen.maybeShow(context, u);
   }
 
   Future<void> _maybePromptLifeCapitalAudit() async {

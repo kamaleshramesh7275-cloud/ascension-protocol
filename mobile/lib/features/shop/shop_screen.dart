@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/api_endpoints.dart';
+import '../../core/api/api_error.dart';
 import '../../core/providers/appearance_provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/time_economy_provider.dart';
@@ -22,6 +25,7 @@ class ShopScreen extends ConsumerStatefulWidget {
 class _ShopScreenState extends ConsumerState<ShopScreen> {
   final RazorpayService _razorpayService = RazorpayService();
   bool _isPaying = false;
+  String? _buyingItemKey;
 
   @override
   void initState() {
@@ -232,6 +236,8 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 24),
+        ..._buildCoinStoreSection(user, ref.watch(appearanceProvider)),
         const SizedBox(height: 24),
         Text(
           '8 EXCLUSIVE THEMES INCLUDED',
@@ -472,6 +478,296 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _buyCoinItem(
+    String itemKey, {
+    HunterThemeId? equipTheme,
+    HunterFontId? equipFont,
+  }) async {
+    if (_buyingItemKey != null) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _buyingItemKey = itemKey);
+    try {
+      final dio = await ApiClient.getInstance();
+      final res = await dio.post(
+        ApiEndpoints.shopCoinPurchase,
+        data: {'itemKey': itemKey},
+      );
+      if (!mounted) return;
+      if (res.data is Map<String, dynamic>) {
+        final data = res.data as Map<String, dynamic>;
+        if (data['user'] is Map<String, dynamic>) {
+          ref.read(authProvider.notifier).updateUser(
+                UserModel.fromJson(data['user'] as Map<String, dynamic>),
+              );
+        }
+        if (equipTheme != null) {
+          await ref.read(appearanceProvider.notifier).setTheme(equipTheme);
+        }
+        if (equipFont != null) {
+          await ref.read(appearanceProvider.notifier).setFont(equipFont);
+        }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: HunterTheme.surface,
+            content: Text(
+              data['message']?.toString() ?? 'Item unlocked!',
+              style: TextStyle(color: HunterTheme.emeraldLight, fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: HunterTheme.crimson,
+          content: Text(extractApiError(e, 'Unable to purchase item')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _buyingItemKey = null);
+    }
+  }
+
+  List<Widget> _buildCoinStoreSection(UserModel? user, AppearanceState appearance) {
+    final ownedRaw = (user?.assessmentData?['ownedCoinCosmetics'] as List?) ?? const [];
+    final owned = ownedRaw.map((e) => e.toString()).toSet();
+
+    final starterThemes = [
+      ('cobalt_striker', HunterThemeId.cobaltStriker, 5),
+      ('obsidian_amber', HunterThemeId.obsidianAmber, 5),
+    ];
+
+    final fontPacks = [
+      ('tactical_grotesk', HunterFontId.tacticalGrotesk, 'Tactical Grotesk', 'Clean geometric sans', 15),
+      ('terminal_mono', HunterFontId.terminalMono, 'Terminal Mono', 'Crisp tactical monospace', 15),
+    ];
+
+    final consumables = [
+      ('mana_shield', 'Mana Shield (+1 Shield)', 'Protects your streak if you miss 1 day', 50, Icons.shield_rounded, HunterTheme.cyan),
+      ('xp_potion', 'XP Boost Potion (+50 XP)', 'Instant +50 XP toward next Level & Rank', 30, Icons.bolt_rounded, HunterTheme.gold),
+      ('penalty_scroll', 'Penalty Escape Scroll', 'Clears an active Penalty Zone lock immediately', 40, Icons.lock_open_rounded, HunterTheme.crimson),
+      ('stat_tome', 'Ability Point Tome (+1 Pt)', 'Grants +1 Stat Point for Hunter Attributes', 80, Icons.auto_stories_rounded, HunterTheme.purple),
+    ];
+
+    return [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'COIN STORE • STARTER THEMES (5 COINS)',
+            style: TextStyle(
+              color: HunterTheme.cyanLight,
+              fontWeight: FontWeight.w900,
+              fontSize: 11,
+              letterSpacing: 1.2,
+            ),
+          ),
+          Text(
+            '${user?.coins ?? 0} Coins',
+            style: TextStyle(
+              color: HunterTheme.gold,
+              fontWeight: FontWeight.w900,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      ...starterThemes.map((entry) {
+        final key = entry.$1;
+        final themeId = entry.$2;
+        final cost = entry.$3;
+        final palette = HunterTheme.paletteFor(themeId);
+        final isOwned = owned.contains(key);
+        final isActive = appearance.themeId == themeId;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: palette.abyss,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isActive ? palette.cyan : palette.surfaceLight,
+              width: isActive ? 1.5 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              _swatchRow(palette),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      palette.name,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    Text(
+                      palette.subtitle,
+                      style: TextStyle(color: palette.textMuted, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton(
+                onPressed: _buyingItemKey != null
+                    ? null
+                    : () {
+                        if (isOwned) {
+                          ref.read(appearanceProvider.notifier).setTheme(themeId);
+                        } else {
+                          _buyCoinItem(key, equipTheme: themeId);
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isActive ? HunterTheme.emerald : HunterTheme.gold,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                ),
+                child: Text(
+                  isActive
+                      ? 'ACTIVE'
+                      : isOwned
+                          ? 'EQUIP'
+                          : _buyingItemKey == key
+                              ? '...'
+                              : '$cost COINS',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+      const SizedBox(height: 16),
+      Text(
+        'COIN STORE • FONTS & UPGRADES',
+        style: TextStyle(
+          color: HunterTheme.textMuted,
+          fontWeight: FontWeight.bold,
+          fontSize: 11,
+          letterSpacing: 1.2,
+        ),
+      ),
+      const SizedBox(height: 10),
+      ...fontPacks.map((f) {
+        final key = f.$1;
+        final fontId = f.$2;
+        final title = f.$3;
+        final sub = f.$4;
+        final cost = f.$5;
+        final isOwned = owned.contains(key);
+        final isActive = appearance.fontId == fontId;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: HunterTheme.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: isActive ? HunterTheme.cyan : HunterTheme.surfaceLight),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.font_download_rounded, color: HunterTheme.cyanLight, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13.5)),
+                    Text(sub, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5)),
+                  ],
+                ),
+              ),
+              ElevatedButton(
+                onPressed: _buyingItemKey != null
+                    ? null
+                    : () {
+                        if (isOwned) {
+                          ref.read(appearanceProvider.notifier).setFont(fontId);
+                        } else {
+                          _buyCoinItem(key, equipFont: fontId);
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isActive ? HunterTheme.emerald : HunterTheme.cyan,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                ),
+                child: Text(
+                  isActive
+                      ? 'ACTIVE'
+                      : isOwned
+                          ? 'EQUIP'
+                          : '$cost COINS',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+      ...consumables.map((c) {
+        final key = c.$1;
+        final title = c.$2;
+        final sub = c.$3;
+        final cost = c.$4;
+        final icon = c.$5;
+        final color = c.$6;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: HunterTheme.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: color.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: color, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13.5)),
+                    Text(sub, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5)),
+                  ],
+                ),
+              ),
+              ElevatedButton(
+                onPressed: _buyingItemKey != null ? null : () => _buyCoinItem(key),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: HunterTheme.gold,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                ),
+                child: Text(
+                  _buyingItemKey == key ? '...' : '$cost COINS',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+    ];
   }
 
   Widget _packPerk(String text) {

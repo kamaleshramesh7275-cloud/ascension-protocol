@@ -408,6 +408,109 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           children: [
+            // Pinned "Do This Next" 1-Tap Hero Quest
+            if (quests.any((q) => !q.completed)) ...[
+              Builder(builder: (_) {
+                final nextQ = quests.firstWhere((q) => !q.completed);
+                final isFocus = nextQ.executionMode == 'focus_verified' ||
+                    nextQ.title.toLowerCase().contains('focus');
+                final isWorkout = nextQ.category.toLowerCase() == 'fitness' ||
+                    nextQ.title.toLowerCase().contains('workout');
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: HunterTheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: HunterTheme.cyan.withValues(alpha: 0.55)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: HunterTheme.cyan.withValues(alpha: 0.14),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'DO THIS NEXT',
+                            style: TextStyle(
+                              color: HunterTheme.cyanLight,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 10.5,
+                              letterSpacing: 1.3,
+                            ),
+                          ),
+                          Text(
+                            '+${nextQ.xp} XP • +${nextQ.coins} Coins',
+                            style: TextStyle(
+                              color: HunterTheme.gold,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        nextQ.title,
+                        style: TextStyle(
+                          color: HunterTheme.textPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            if (isFocus) {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  settings: const RouteSettings(name: 'Focus'),
+                                  builder: (_) => FocusScreen(
+                                    initialQuestId: nextQ.id,
+                                    initialTask: nextQ.title,
+                                    initialDurationMinutes: nextQ.targetMinutes ?? 25,
+                                  ),
+                                ),
+                              );
+                            } else if (isWorkout) {
+                              _toggleQuest(nextQ.id);
+                            } else {
+                              _toggleQuest(nextQ.id);
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: HunterTheme.cyan,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: Icon(
+                            isFocus ? Icons.timer_rounded : Icons.check_circle_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            isFocus
+                                ? 'START ${nextQ.targetMinutes ?? 25}M FOCUS'
+                                : 'COMPLETE QUEST NOW',
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+
             // SL-1: Daily Holographic System Notice Card (non-blocking)
             if (_showSystemArrivalBanner) ...[
               Container(
