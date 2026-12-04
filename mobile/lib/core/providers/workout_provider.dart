@@ -275,7 +275,7 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
         await loadAll();
         final durSecs = (sessionObj['durationSeconds'] as num?)?.toInt() ?? 1800;
         final workoutMins = (durSecs ~/ 60).clamp(15, 180);
-        _ref.read(timeEconomyProvider.notifier).recordActivity(workoutMinutes: workoutMins);
+        await _ref.read(timeEconomyProvider.notifier).recordActivity(workoutMinutes: workoutMins);
 
         return WorkoutCompletionOutcome(
           totalVolume: (sessionObj['totalVolume'] as num?)?.toInt() ?? totalVol,

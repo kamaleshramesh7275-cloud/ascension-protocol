@@ -15,6 +15,7 @@ class DailyCountdownBanner extends StatefulWidget {
   final String? warningLine;
   final List<Map<String, dynamic>> items;
   final VoidCallback? onUrgentAlertTriggered;
+  final void Function(String key)? onItemTap;
 
   const DailyCountdownBanner({
     super.key,
@@ -27,6 +28,7 @@ class DailyCountdownBanner extends StatefulWidget {
     this.warningLine,
     this.items = const [],
     this.onUrgentAlertTriggered,
+    this.onItemTap,
   });
 
   /// Deterministic calculation for midnight remaining duration (tested in unit tests).
@@ -220,25 +222,42 @@ class _DailyCountdownBannerState extends State<DailyCountdownBanner> {
               runSpacing: 6,
               children: widget.items.map((item) {
                 final done = item['done'] == true;
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: done
-                        ? HunterTheme.emerald.withValues(alpha: 0.16)
-                        : HunterTheme.abyss,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
+                final key = item['key']?.toString() ?? '';
+                final rawLabel = item['label']?.toString() ?? 'Quest';
+                final progress = item['progress']?.toString() ?? '';
+                final canTap = !done && widget.onItemTap != null && key.isNotEmpty;
+                return InkWell(
+                  onTap: canTap ? () => widget.onItemTap!(key) : null,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
                       color: done
-                          ? HunterTheme.emerald.withValues(alpha: 0.6)
-                          : accent.withValues(alpha: 0.25),
+                          ? HunterTheme.emerald.withValues(alpha: 0.16)
+                          : HunterTheme.abyss,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: done
+                            ? HunterTheme.emerald.withValues(alpha: 0.6)
+                            : accent.withValues(alpha: canTap ? 0.45 : 0.25),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    '${done ? "✓" : "○"} ${item['label']?.toString().split(' ').take(2).join(' ')} (${item['progress']})',
-                    style: TextStyle(
-                      color: done ? HunterTheme.emerald : HunterTheme.textMuted,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${done ? "✓" : "○"} $rawLabel ($progress)',
+                          style: TextStyle(
+                            color: done ? HunterTheme.emerald : HunterTheme.textPrimary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (canTap) ...[
+                          const SizedBox(width: 4),
+                          Icon(Icons.chevron_right_rounded, size: 13, color: accent),
+                        ],
+                      ],
                     ),
                   ),
                 );

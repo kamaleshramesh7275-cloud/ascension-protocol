@@ -16,6 +16,7 @@ import '../../core/widgets/daily_countdown_banner.dart';
 import '../../core/widgets/system_window_dialog.dart';
 import '../../models/quest_model.dart';
 import '../../models/user_model.dart';
+import '../debrief/debrief_screen.dart';
 import '../divisions/rival_divisions_screen.dart';
 import '../focus/focus_screen.dart';
 import '../home/comeback_gate_sheet.dart';
@@ -787,6 +788,32 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
                   warningLine: ult?['warningLine']?.toString(),
                   items: items,
                   onUrgentAlertTriggered: SystemMechanicsActions.markUltimatumAlerted,
+                  onItemTap: (key) {
+                    if (key == 'focus') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          settings: const RouteSettings(name: 'Focus'),
+                          builder: (_) => const FocusScreen(),
+                        ),
+                      );
+                    } else if (key == 'workout') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          settings: const RouteSettings(name: 'Workout'),
+                          builder: (_) => const WorkoutScreen(),
+                        ),
+                      );
+                    } else if (key == 'debrief') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          settings: const RouteSettings(name: 'Debrief'),
+                          builder: (_) => DebriefScreen(user: user),
+                        ),
+                      );
+                    } else if (key == 'anchor') {
+                      _openAnchorPicker(quests);
+                    }
+                  },
                 );
               },
             ),

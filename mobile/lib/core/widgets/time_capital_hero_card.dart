@@ -126,6 +126,41 @@ class TimeCapitalHeroCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 10),
+          Row(
+            children: [
+              Text(
+                '+${cfg.formatMoney(inv.capitalEarned)} Earned',
+                style: TextStyle(
+                  color: HunterTheme.emeraldLight,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11.5,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (inv.capitalLost > 0) ...[
+                const SizedBox(width: 10),
+                Text(
+                  '-${cfg.formatMoney(inv.capitalLost)} Burned',
+                  style: TextStyle(
+                    color: HunterTheme.crimson,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11.5,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+              const Spacer(),
+              Text(
+                '${inv.focusMinutes}m Focus • ${inv.workoutMinutes}m Workout',
+                style: TextStyle(
+                  color: HunterTheme.textMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           // Visible "System Reasoning" badge
           Container(
             width: double.infinity,

@@ -762,7 +762,17 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                         ),
                       );
                       if (confirmPause == true) {
-                        ref.read(timeEconomyProvider.notifier).recordActivity(breachMinutes: 5);
+                        final elapsedMins = _stopwatch.elapsed.inMinutes;
+                        if (elapsedMins >= 5) {
+                          _stopwatch.reset();
+                          await ref.read(timeEconomyProvider.notifier).recordActivity(
+                                focusMinutes: elapsedMins,
+                              );
+                        } else {
+                          await ref.read(timeEconomyProvider.notifier).recordActivity(
+                                breachMinutes: 5,
+                              );
+                        }
                         _toggleTimer();
                       }
                     } else {
