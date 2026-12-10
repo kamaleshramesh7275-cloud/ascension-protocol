@@ -9,6 +9,7 @@ class ApiEndpoints {
   static const String registerLocal = '/api/auth/register-local';
   static const String refreshSession = '/api/auth/refresh-session';
   static const String completeProfile = '/api/user/complete-profile';
+  static const String calibration = '/api/user/calibration';
   static const String authMe = '/api/user';
   static const String updateUser = '/api/user';
   static const String deleteAccount = '/api/user';

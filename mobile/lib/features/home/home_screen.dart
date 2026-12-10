@@ -197,6 +197,65 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
 
+            // Dual-Core Hero Actions: Complete Fitness + Focus Sanctum
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        onNavigateTab(2);
+                      },
+                      icon: const Icon(Icons.fitness_center_rounded, size: 18),
+                      label: const Text(
+                        'Start Workout',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF050B14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        onNavigateTab(3);
+                      },
+                      icon: Icon(Icons.timer_outlined, size: 18, color: HunterTheme.cyanLight),
+                      label: Text(
+                        'Focus Sanctum',
+                        style: TextStyle(
+                          color: HunterTheme.cyanLight,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: HunterTheme.surface,
+                        side: BorderSide(color: HunterTheme.cyan.withValues(alpha: 0.55)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
             // 7-Day Escalating Daily Check-In Ladder (collapses to 1-line once claimed)
             const DailyCheckInCard(),
             const SizedBox(height: 14),

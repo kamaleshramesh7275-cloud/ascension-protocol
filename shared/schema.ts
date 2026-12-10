@@ -78,6 +78,23 @@ export const users = pgTable("users", {
     charisma: number;
     education?: string;
     stream?: string;
+    gender?: string;
+    fitnessGoal?: string;
+    focusAreas?: string[];
+    fitnessLevel?: string;
+    activityLevel?: string;
+    targetWeightKg?: number;
+    equipment?: string;
+    workoutsPerWeek?: number;
+    workoutDays?: string[];
+    healthNotes?: string;
+    smartReminders?: boolean;
+    focusMinutesTarget?: number;
+    bmi?: number;
+    calorieGoal?: number;
+    proteinGrams?: number;
+    carbsGrams?: number;
+    fatGrams?: number;
   }>(),
   currentGoal: text("current_goal"), // e.g., "Learn Spanish", "Build a Startup"
   studySubject: text("study_subject"),

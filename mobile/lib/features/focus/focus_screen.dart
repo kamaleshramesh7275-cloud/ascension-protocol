@@ -779,15 +779,19 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                       _toggleTimer();
                     }
                   },
-                  icon: Icon(_isRunning ? Icons.pause : Icons.play_arrow),
+                  icon: Icon(_isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded),
                   label: Text(
-                    _isRunning ? 'PAUSE PROTOCOL' : 'INITIALIZE FOCUS',
-                    style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                    _isRunning ? 'Pause Session' : 'Start Focus Session',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _isRunning ? HunterTheme.crimson : HunterTheme.cyan,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    backgroundColor: _isRunning ? HunterTheme.crimson : Colors.white,
+                    foregroundColor: _isRunning ? Colors.white : const Color(0xFF050B14),
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                    elevation: 0,
                   ),
                 ),
               ),

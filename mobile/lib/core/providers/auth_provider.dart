@@ -210,6 +210,22 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserModel?>> {
     }
   }
 
+  Future<bool> saveCalibration(Map<String, dynamic> payload) async {
+    if (!mounted) return false;
+    try {
+      final user = await _repo.saveCalibration(payload);
+      if (!mounted) return user != null;
+      if (user != null) {
+        _handleAuthSuccess(user);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      if (!mounted) return false;
+      rethrow;
+    }
+  }
+
   Future<void> loginGuest() async {
     if (!mounted) return;
     state = const AsyncValue.loading();

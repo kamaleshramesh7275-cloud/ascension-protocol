@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/api/api_error.dart';
 import '../../core/theme/hunter_theme.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../core/widgets/arise_ui_components.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +18,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   late final TabController _tabController;
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _showClassicAuth = false;
 
   // Sign In Form Controllers
   final _signInFormKey = GlobalKey<FormState>();
@@ -428,50 +430,129 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
 
                     const SizedBox(height: 20),
 
-                    // Dual Tab Selector (Sign In / Register)
-                    Container(
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: HunterTheme.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-                      ),
-                      child: TabBar(
-                        controller: _tabController,
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        dividerColor: Colors.transparent,
-                        indicator: BoxDecoration(
-                          color: HunterTheme.cyan,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        labelColor: Colors.black,
-                        unselectedLabelColor: HunterTheme.textMuted,
-                        labelStyle: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13,
-                          letterSpacing: 1.2,
-                        ),
-                        unselectedLabelStyle: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          letterSpacing: 1.2,
-                        ),
-                        tabs: const [
-                          Tab(text: 'SIGN IN'),
-                          Tab(text: 'REGISTER'),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Active Tab Content without nested scrollview conflict
-                    if (_tabController.index == 0) ...[
-                      _buildSignInTab(),
+                    if (!_showClassicAuth) ...[
                       const SizedBox(height: 24),
-                      _buildSocialAndGuestSection(),
+                      Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: HunterTheme.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: HunterTheme.cardBorder),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              'SUNG JIN-WOO SYSTEM',
+                              style: TextStyle(
+                                color: HunterTheme.cyanLight,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 2.2,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Level Up Your Body & Mind',
+                              textAlign: TextAlign.center,
+                              style: HunterTheme.monarchWordmarkStyle(fontSize: 22),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Complete Fitness Training + Focus Sanctum.\nSign in with Google to begin your Awakening.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: HunterTheme.textMuted,
+                                fontSize: 13,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      HunterPillButton(
+                        label: 'Continue with Google',
+                        isLoading: _isLoading,
+                        leadingIcon: const Text(
+                          'G',
+                          style: TextStyle(
+                            color: Color(0xFF050B14),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        onPressed: _isLoading ? null : _handleGoogleSignIn,
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: () => setState(() => _showClassicAuth = true),
+                        child: Text(
+                          'Use Phone / Password instead',
+                          style: TextStyle(
+                            color: HunterTheme.textMuted,
+                            fontSize: 13,
+                            decoration: TextDecoration.underline,
+                            decorationColor: HunterTheme.textMuted,
+                          ),
+                        ),
+                      ),
                     ] else ...[
-                      _buildRegisterTab(),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => setState(() => _showClassicAuth = false),
+                          icon: const Icon(Icons.arrow_back, size: 16),
+                          label: const Text('Back to Google Awakening'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: HunterTheme.cyanLight,
+                          ),
+                        ),
+                      ),
+                      // Dual Tab Selector (Sign In / Register)
+                      Container(
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: HunterTheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                        ),
+                        child: TabBar(
+                          controller: _tabController,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          dividerColor: Colors.transparent,
+                          indicator: BoxDecoration(
+                            color: HunterTheme.cyan,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          labelColor: Colors.black,
+                          unselectedLabelColor: HunterTheme.textMuted,
+                          labelStyle: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                            letterSpacing: 1.2,
+                          ),
+                          unselectedLabelStyle: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            letterSpacing: 1.2,
+                          ),
+                          tabs: const [
+                            Tab(text: 'SIGN IN'),
+                            Tab(text: 'REGISTER'),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Active Tab Content without nested scrollview conflict
+                      if (_tabController.index == 0) ...[
+                        _buildSignInTab(),
+                        const SizedBox(height: 24),
+                        _buildSocialAndGuestSection(),
+                      ] else ...[
+                        _buildRegisterTab(),
+                      ],
                     ],
                   ],
                 ),

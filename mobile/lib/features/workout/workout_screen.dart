@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/providers/appearance_provider.dart';
+import '../../core/providers/auth_provider.dart';
 import '../../core/providers/workout_provider.dart';
 import '../../core/storage/session_storage.dart';
 import '../../core/theme/hunter_theme.dart';
+import '../../core/utils/fitness_calculator.dart';
+import '../../core/widgets/solo_leveling_fitness_widgets.dart';
 import '../../models/workout_models.dart';
 import 'active_workout_screen.dart';
 import 'official_templates_sheet.dart';
@@ -23,6 +26,7 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
   late TabController _tabController;
   Map<String, dynamic>? _pendingDraft;
   String _exerciseSearch = '';
+  String _selectedMuscleFilter = 'All';
 
   @override
   void initState() {
@@ -124,11 +128,18 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
   }
 
   Widget _buildRoutinesTab(WorkoutState wState) {
+    final user = ref.watch(authProvider).value;
     return RefreshIndicator(
       onRefresh: () => ref.read(workoutProvider.notifier).loadAll(),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (user != null) ...[
+            DynamicNutritionSummaryCard(user: user),
+            const SizedBox(height: 12),
+          ],
+          MuscleRecoveryReadinessCard(sessions: wState.sessions),
+          const SizedBox(height: 14),
           if (_pendingDraft != null) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 14),
@@ -435,9 +446,12 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
 
   Widget _buildExercisesAndPrsTab(WorkoutState wState) {
     final filtered = wState.exercises.where((e) {
-      return _exerciseSearch.isEmpty ||
+      final matchesMuscle = _selectedMuscleFilter == 'All' ||
+          e.muscleGroup.toLowerCase().contains(_selectedMuscleFilter.toLowerCase());
+      final matchesQuery = _exerciseSearch.isEmpty ||
           e.name.toLowerCase().contains(_exerciseSearch.toLowerCase()) ||
           e.muscleGroup.toLowerCase().contains(_exerciseSearch.toLowerCase());
+      return matchesMuscle && matchesQuery;
     }).toList();
 
     return ListView(
@@ -489,13 +503,28 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
                       ],
                     ),
                   ),
-                  Text(
-                    '${pr.value.toStringAsFixed(1)} KG',
-                    style: TextStyle(
-                      color: HunterTheme.gold,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 14,
-                    ),
+                  Row(
+                    children: [
+                      ExerciseRankBadge(
+                        rank: FitnessCalculator.calculateExerciseRank(
+                          exerciseName: exName,
+                          weightKg: pr.value,
+                          reps: 1,
+                          bodyweightKg: (ref.read(authProvider).value?.assessmentData?['weight'] is num)
+                              ? (ref.read(authProvider).value!.assessmentData!['weight'] as num).toDouble()
+                              : 72.0,
+                        ).rank,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${pr.value.toStringAsFixed(1)} KG',
+                        style: TextStyle(
+                          color: HunterTheme.gold,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -512,27 +541,70 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
             prefixIcon: Icon(Icons.search, color: HunterTheme.cyan),
             filled: true,
             fillColor: HunterTheme.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: HunterTheme.cardBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: HunterTheme.cyan),
             ),
           ),
           onChanged: (v) => setState(() => _exerciseSearch = v),
         ),
         const SizedBox(height: 10),
+        SizedBox(
+          height: 36,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core']
+                .map((m) {
+              final active = _selectedMuscleFilter == m;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(m),
+                  selected: active,
+                  selectedColor: HunterTheme.cyan.withValues(alpha: 0.18),
+                  backgroundColor: HunterTheme.surface,
+                  labelStyle: TextStyle(
+                    color: active ? HunterTheme.cyanLight : HunterTheme.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  side: BorderSide(
+                    color: active ? HunterTheme.cyan : HunterTheme.cardBorder,
+                  ),
+                  onSelected: (_) => setState(() => _selectedMuscleFilter = m),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 12),
         ...filtered.map(
-          (ex) => ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            title: Text(
-              ex.name,
-              style: TextStyle(
-                color: HunterTheme.textPrimary,
-                fontWeight: FontWeight.bold,
-              ),
+          (ex) => Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: HunterTheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: HunterTheme.cardBorder),
             ),
-            subtitle: Text(
-              '${ex.muscleGroup.toUpperCase()} • ${ex.equipment.toUpperCase()}',
-              style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11),
+            child: ListTile(
+              onTap: () => _showExerciseRankLadder(ex),
+              title: Text(
+                ex.name,
+                style: TextStyle(
+                  color: HunterTheme.textPrimary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14.5,
+                ),
+              ),
+              subtitle: Text(
+                '${ex.muscleGroup.toUpperCase()} • ${ex.equipment.toUpperCase()}',
+                style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11),
+              ),
+              trailing: Icon(Icons.chevron_right, color: HunterTheme.textMuted, size: 18),
             ),
           ),
         ),
@@ -761,5 +833,83 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
       ),
     );
     constraintCtrl.dispose();
+  }
+
+  void _showExerciseRankLadder(ExerciseModel ex) {
+    final user = ref.read(authProvider).value;
+    final bw = (user?.assessmentData?['weight'] is num)
+        ? (user!.assessmentData!['weight'] as num).toDouble()
+        : 72.0;
+    final tiers = [
+      ('E', 0.45),
+      ('D', 0.65),
+      ('C', 0.85),
+      ('B', 1.05),
+      ('A', 1.25),
+      ('S', 1.50),
+      ('SS', 1.80),
+      ('SSS', 2.15),
+    ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: HunterTheme.abyss,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              ex.name,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Strength Rank Standards @ ${bw.round()} kg bodyweight',
+              style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: tiers.map((t) {
+                final targetKg = (bw * t.$2).round();
+                return Container(
+                  width: 78,
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: HunterTheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: HunterTheme.cardBorder),
+                  ),
+                  child: Column(
+                    children: [
+                      ExerciseRankBadge(rank: t.$1),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$targetKg kg',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

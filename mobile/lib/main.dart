@@ -13,8 +13,7 @@ import 'core/observability/app_session_tracker.dart';
 import 'core/services/app_update_worker.dart';
 import 'core/widgets/force_update_gate.dart';
 import 'features/auth/login_screen.dart';
-import 'features/auth/profile_setup_screen.dart';
-import 'features/briefing/briefing_screen.dart';
+import 'features/auth/solo_leveling_onboarding_screen.dart';
 import 'features/home/main_navigation_screen.dart';
 
 void main() async {
@@ -102,17 +101,14 @@ class AscensionMobileApp extends ConsumerWidget {
       home: authState.when(
         data: (user) {
           if (user != null) {
-            // 1. Mandatory Phone verification check (bypassed for local Guest Hunter sessions)
+            // 1. Phone + Solo Leveling Onboarding Calibration (No Paywall)
             final isGuest =
                 user.id.startsWith('guest_') || user.email.endsWith('@ascension.app');
-            if (!isGuest && (user.phone == null || user.phone!.isEmpty)) {
-              return ProfileSetupScreen(user: user);
+            if ((!isGuest && (user.phone == null || user.phone!.isEmpty)) ||
+                !user.onboardingCompleted) {
+              return SoloLevelingOnboardingScreen(user: user);
             }
-            // 2. Customization / Briefing calibration check
-            if (!user.onboardingCompleted) {
-              return BriefingScreen(user: user);
-            }
-            // 3. Direct access to Main Dashboard
+            // 2. Direct access to Main Dashboard
             return MainNavigationScreen(initialUser: user);
           }
           return const LoginScreen();
@@ -159,11 +155,9 @@ class AscensionMobileApp extends ConsumerWidget {
           if (user != null) {
             final isGuest =
                 user.id.startsWith('guest_') || user.email.endsWith('@ascension.app');
-            if (!isGuest && (user.phone == null || user.phone!.isEmpty)) {
-              return ProfileSetupScreen(user: user);
-            }
-            if (!user.onboardingCompleted) {
-              return BriefingScreen(user: user);
+            if ((!isGuest && (user.phone == null || user.phone!.isEmpty)) ||
+                !user.onboardingCompleted) {
+              return SoloLevelingOnboardingScreen(user: user);
             }
             return MainNavigationScreen(initialUser: user);
           }

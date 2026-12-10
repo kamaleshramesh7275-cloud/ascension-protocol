@@ -197,6 +197,92 @@ class AuthRepository {
     }
   }
 
+  /// Save full Solo Leveling Fitness & Focus Sanctum onboarding calibration
+  Future<UserModel?> saveCalibration(Map<String, dynamic> payload) async {
+    try {
+      final cached = await SessionStorage.getCachedUser();
+      final uid = await SessionStorage.getFirebaseUid();
+      final dio = await ApiClient.getInstance();
+      final response = await dio.post(
+        ApiEndpoints.calibration,
+        data: {
+          ...payload,
+          if (uid != null && uid.isNotEmpty) 'firebaseUid': uid,
+          if (cached?.id != null) 'userId': cached!.id,
+        },
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final data = response.data;
+        if (data['user'] != null) {
+          final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
+          await SessionStorage.saveCachedUser(user);
+          return user;
+        }
+        return await getProfile();
+      }
+      return null;
+    } on DioException catch (e) {
+      // Fallback for servers that don't yet expose /api/user/calibration
+      if (e.response?.statusCode == 404) {
+        final phone = payload['phone']?.toString() ?? '';
+        final name = payload['name']?.toString();
+        UserModel? user;
+        if (phone.isNotEmpty) {
+          user = await completeProfile(phone: phone, name: name);
+        }
+        final dio = await ApiClient.getInstance();
+        final res = await dio.post(
+          ApiEndpoints.onboarding,
+          data: {
+            'hunterClass': 'monarch',
+            'equipmentProfile': payload['equipment'] ?? 'bodyweight',
+            'currentGoal': payload['prettyGoal'] ?? payload['fitnessGoal'] ?? 'Build Muscle',
+            'goalDomain': 'fitness',
+            'dailyCapacityMinutes': payload['focusMinutesTarget'] ?? 45,
+            'deadlineDays': 90,
+            'onboardingCompleted': true,
+          },
+        );
+        if (res.data is Map<String, dynamic>) {
+          user = UserModel.fromJson(res.data as Map<String, dynamic>);
+        }
+        if (user != null) {
+          final mergedJson = <String, dynamic>{
+            ...user.toJson(),
+            'onboardingCompleted': true,
+            'assessmentData': {
+              ...?user.assessmentData,
+              'age': payload['age'],
+              'weight': (payload['currentWeightKg'] as num?)?.round(),
+              'height': (payload['heightCm'] as num?)?.round(),
+              'gender': payload['gender'],
+              'fitnessGoal': payload['fitnessGoal'],
+              'focusAreas': payload['focusAreas'],
+              'fitnessLevel': payload['fitnessLevel'],
+              'activityLevel': payload['activityLevel'],
+              'targetWeightKg': payload['targetWeightKg'],
+              'equipment': payload['equipment'],
+              'workoutsPerWeek': payload['workoutsPerWeek'],
+              'workoutDays': payload['workoutDays'],
+              'focusMinutesTarget': payload['focusMinutesTarget'],
+              'bmi': payload['bmi'],
+              'calorieGoal': payload['calorieGoal'],
+              'proteinGrams': payload['proteinGrams'],
+              'carbsGrams': payload['carbsGrams'],
+              'fatGrams': payload['fatGrams'],
+            },
+          };
+          final merged = UserModel.fromJson(mergedJson);
+          await SessionStorage.saveCachedUser(merged);
+          return merged;
+        }
+      }
+      rethrow;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   /// Anonymous guest authentication
   Future<UserModel?> signInAnonymously() async {
     try {

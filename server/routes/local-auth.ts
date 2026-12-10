@@ -774,6 +774,149 @@ export function registerLocalAuthRoutes(app: Express) {
         }
     });
 
+    // Save full Solo Leveling Fitness & Focus Sanctum onboarding calibration
+    app.post("/api/user/calibration", async (req, res) => {
+        try {
+            const authHeader = req.headers.authorization;
+            let currentUid = (req.headers["x-firebase-uid"] as string) || (req as any).firebaseUid;
+
+            if (!currentUid && authHeader?.startsWith("Bearer ")) {
+                const token = authHeader.slice(7).trim();
+                if (process.env.ALLOW_TEST_AUTH === "true" && token.startsWith("test_token_")) {
+                    currentUid = token.replace("test_token_", "");
+                } else if (token.startsWith("local_jwt.")) {
+                    const verified = verifyLocalSessionToken(token);
+                    if (verified) currentUid = verified.uid;
+                } else {
+                    try {
+                        const decoded = await verifyFirebaseToken(token);
+                        currentUid = decoded.uid;
+                    } catch {
+                        // Token verification fallback
+                    }
+                }
+            }
+
+            const storage = getStorage();
+            let user: User | undefined;
+            if (currentUid) {
+                user = await storage.getUserByFirebaseUid(currentUid);
+            }
+            if (!user && req.body?.userId) {
+                user = await storage.getUser(req.body.userId);
+            }
+            if (!user) {
+                return res.status(401).json({ error: "User session not found. Please log in again." });
+            }
+
+            const schema = z.object({
+                name: z.string().min(2).optional(),
+                phone: z.string().min(10).optional(),
+                gender: z.string().default("male"),
+                age: z.number().int().min(13).max(90),
+                heightCm: z.number().min(120).max(230),
+                currentWeightKg: z.number().min(35).max(220),
+                targetWeightKg: z.number().min(35).max(220),
+                fitnessGoal: z.string().default("build_muscle"),
+                focusAreas: z.array(z.string()).default(["Full Body"]),
+                fitnessLevel: z.string().default("beginner"),
+                activityLevel: z.string().default("sedentary"),
+                equipment: z.string().default("bodyweight"),
+                workoutsPerWeek: z.number().int().min(1).max(7).default(4),
+                workoutDays: z.array(z.string()).default(["Monday", "Tuesday", "Thursday", "Saturday"]),
+                healthNotes: z.string().optional(),
+                smartReminders: z.boolean().default(true),
+                focusMinutesTarget: z.number().int().min(15).max(360).default(45),
+                bmi: z.number().optional(),
+                calorieGoal: z.number().int().optional(),
+                proteinGrams: z.number().int().optional(),
+                carbsGrams: z.number().int().optional(),
+                fatGrams: z.number().int().optional(),
+                startingStats: z.object({
+                    strength: z.number().int().min(1).max(100),
+                    vitality: z.number().int().min(1).max(100),
+                    agility: z.number().int().min(1).max(100),
+                    willpower: z.number().int().min(1).max(100),
+                }).optional(),
+            });
+
+            const data = schema.parse(req.body);
+            const normalizedPhone = data.phone
+                ? data.phone.replace(/[\s\-\(\)]/g, "").trim()
+                : undefined;
+
+            if (normalizedPhone) {
+                const existingPhoneUser = await storage.getUserByPhone(normalizedPhone);
+                if (existingPhoneUser && existingPhoneUser.id !== user.id) {
+                    return res.status(409).json({ error: "Phone number is already associated with another account" });
+                }
+            }
+
+            const existingAssessment = (user.assessmentData as any) || {};
+            const updates: Partial<User> = {
+                onboardingCompleted: true,
+                notificationsEnabled: data.smartReminders,
+                currentGoal: data.fitnessGoal,
+                assessmentData: {
+                    ...existingAssessment,
+                    age: data.age,
+                    weight: Math.round(data.currentWeightKg),
+                    height: Math.round(data.heightCm),
+                    pushups: existingAssessment.pushups ?? 15,
+                    pullups: existingAssessment.pullups ?? 5,
+                    intelligence: existingAssessment.intelligence ?? 12,
+                    willpower: data.startingStats?.willpower ?? existingAssessment.willpower ?? 12,
+                    vitality: data.startingStats?.vitality ?? existingAssessment.vitality ?? 12,
+                    charisma: existingAssessment.charisma ?? 10,
+                    gender: data.gender,
+                    fitnessGoal: data.fitnessGoal,
+                    focusAreas: data.focusAreas,
+                    fitnessLevel: data.fitnessLevel,
+                    activityLevel: data.activityLevel,
+                    targetWeightKg: data.targetWeightKg,
+                    equipment: data.equipment,
+                    workoutsPerWeek: data.workoutsPerWeek,
+                    workoutDays: data.workoutDays,
+                    healthNotes: data.healthNotes,
+                    smartReminders: data.smartReminders,
+                    focusMinutesTarget: data.focusMinutesTarget,
+                    bmi: data.bmi,
+                    calorieGoal: data.calorieGoal,
+                    proteinGrams: data.proteinGrams,
+                    carbsGrams: data.carbsGrams,
+                    fatGrams: data.fatGrams,
+                },
+            };
+
+            if (data.name && data.name.trim().length >= 2) {
+                updates.name = data.name.trim();
+            }
+            if (normalizedPhone) {
+                updates.phone = normalizedPhone;
+            }
+            if (data.startingStats) {
+                updates.strength = data.startingStats.strength;
+                updates.vitality = data.startingStats.vitality;
+                updates.agility = data.startingStats.agility;
+                updates.willpower = data.startingStats.willpower;
+            }
+
+            const updatedUser = await storage.updateUser(user.id, updates);
+            const enrichedUser = enrichUserWithLevelData(updatedUser);
+
+            return res.json({
+                success: true,
+                user: enrichedUser,
+            });
+        } catch (error: any) {
+            if (error instanceof z.ZodError) {
+                return res.status(400).json({ error: error.errors[0].message });
+            }
+            console.error("[CALIBRATION] Error:", error);
+            res.status(500).json({ error: error?.message || "Failed to save calibration" });
+        }
+    });
+
     // Google Auth Registration
     app.post("/api/auth/register-google", async (req, res) => {
         try {

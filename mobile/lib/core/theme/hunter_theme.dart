@@ -18,6 +18,7 @@ enum HunterThemeId {
 }
 
 enum HunterFontId {
+  monarchSans,
   cyberRajdhani,
   tacticalGrotesk,
   terminalMono,
@@ -61,17 +62,17 @@ class HunterTheme {
   // Palettes
   static const HunterPalette systemAbyssPalette = HunterPalette(
     name: 'System Blue',
-    subtitle: 'Classic Solo Leveling Player HUD (Electric Cyan)',
-    abyss: Color(0xFF020617),
-    surface: Color(0xFF0B132B),
-    surfaceLight: Color(0xFF1C2541),
-    cyan: Color(0xFF00D2FF), // Iconic Solo Leveling Electric Cyan
-    cyanLight: Color(0xFF67E8F9),
+    subtitle: 'Solo Leveling Monarch HUD (Electric Sky Cyan)',
+    abyss: Color(0xFF050B14),
+    surface: Color(0xFF0B1422),
+    surfaceLight: Color(0xFF182942),
+    cyan: Color(0xFF38BDF8),
+    cyanLight: Color(0xFF7DD3FC),
     purple: Color(0xFF3B82F6),
     gold: Color(0xFFEAB308),
     crimson: Color(0xFFEF4444),
-    emerald: Color(0xFF10B981),
-    emeraldLight: Color(0xFF34D399),
+    emerald: Color(0xFF22C55E),
+    emeraldLight: Color(0xFF4ADE80),
     textPrimary: Color(0xFFF8FAFC),
     textMuted: Color(0xFF94A3B8),
   );
@@ -305,7 +306,7 @@ class HunterTheme {
   // Active theme & font runtime pointers
   static HunterPalette _active = systemAbyssPalette;
   static HunterThemeId _activeThemeId = HunterThemeId.systemAbyss;
-  static HunterFontId _activeFontId = HunterFontId.cyberRajdhani;
+  static HunterFontId _activeFontId = HunterFontId.monarchSans;
 
   static HunterThemeId get activeThemeId => _activeThemeId;
   static HunterFontId get activeFontId => _activeFontId;
@@ -330,11 +331,28 @@ class HunterTheme {
   static Color get emeraldLight => _active.emeraldLight;
   static Color get textPrimary => _active.textPrimary;
   static Color get textMuted => _active.textMuted;
+  static Color get cardBorder => _active.surfaceLight;
+
+  static TextStyle monarchWordmarkStyle({
+    double fontSize = 26,
+    FontWeight fontWeight = FontWeight.w700,
+    Color? color,
+    double letterSpacing = 1.6,
+  }) {
+    return GoogleFonts.cinzel(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color ?? textPrimary,
+      letterSpacing: letterSpacing,
+    );
+  }
 
   static ThemeData get darkTheme => buildTheme(_activeThemeId, _activeFontId);
 
   static String fontDisplayName(HunterFontId font) {
     switch (font) {
+      case HunterFontId.monarchSans:
+        return 'Monarch Sans';
       case HunterFontId.cyberRajdhani:
         return 'Cyber Rajdhani';
       case HunterFontId.tacticalGrotesk:
@@ -346,6 +364,8 @@ class HunterTheme {
 
   static String fontSubtitle(HunterFontId font) {
     switch (font) {
+      case HunterFontId.monarchSans:
+        return 'Plus Jakarta Sans + Cinzel System titles';
       case HunterFontId.cyberRajdhani:
         return 'System HUD + Orbitron titles';
       case HunterFontId.tacticalGrotesk:
@@ -421,6 +441,13 @@ class HunterTheme {
       );
     }
     switch (font) {
+      case HunterFontId.monarchSans:
+        return GoogleFonts.plusJakartaSans(
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          color: color,
+          letterSpacing: letterSpacing,
+        );
       case HunterFontId.tacticalGrotesk:
         return GoogleFonts.spaceGrotesk(
           fontSize: fontSize,
@@ -453,6 +480,9 @@ class HunterTheme {
     final baseDark = ThemeData(brightness: brightness).textTheme;
     final TextTheme familyTheme;
     switch (font) {
+      case HunterFontId.monarchSans:
+        familyTheme = GoogleFonts.plusJakartaSansTextTheme(baseDark);
+        break;
       case HunterFontId.tacticalGrotesk:
         familyTheme = GoogleFonts.spaceGroteskTextTheme(baseDark);
         break;

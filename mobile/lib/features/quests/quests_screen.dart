@@ -13,6 +13,7 @@ import '../../core/storage/session_storage.dart';
 import '../../core/theme/hunter_theme.dart';
 import '../../core/widgets/boss_raid_card.dart';
 import '../../core/widgets/daily_countdown_banner.dart';
+import '../../core/widgets/solo_leveling_fitness_widgets.dart';
 import '../../core/widgets/system_window_dialog.dart';
 import '../../models/quest_model.dart';
 import '../../models/user_model.dart';
@@ -409,6 +410,8 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           children: [
+            JinWooDailyQuestCard(user: user),
+            const SizedBox(height: 14),
             // Pinned "Do This Next" 1-Tap Hero Quest
             if (quests.any((q) => !q.completed)) ...[
               Builder(builder: (_) {
@@ -423,14 +426,7 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
                   decoration: BoxDecoration(
                     color: HunterTheme.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: HunterTheme.cyan.withValues(alpha: 0.55)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: HunterTheme.cyan.withValues(alpha: 0.14),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    border: Border.all(color: HunterTheme.cardBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -644,20 +640,9 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [HunterTheme.surfaceLight, HunterTheme.surface],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: HunterTheme.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: HunterTheme.cyan.withValues(alpha: 0.3)),
-                boxShadow: [
-                  BoxShadow(
-                    color: HunterTheme.cyan.withValues(alpha: 0.08),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.all(color: HunterTheme.cardBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -53,11 +53,11 @@ class AppearanceNotifier extends StateNotifier<AppearanceState> {
         );
       }
 
-      HunterFontId fontId = HunterFontId.cyberRajdhani;
+      HunterFontId fontId = HunterFontId.monarchSans;
       if (savedFont != null) {
         fontId = HunterFontId.values.firstWhere(
           (f) => f.name == savedFont,
-          orElse: () => HunterFontId.cyberRajdhani,
+          orElse: () => HunterFontId.monarchSans,
         );
       }
 
@@ -89,7 +89,7 @@ class AppearanceNotifier extends StateNotifier<AppearanceState> {
       if (savedFont != null) {
         currentFont = HunterFontId.values.firstWhere(
           (f) => f.name == savedFont,
-          orElse: () => HunterFontId.cyberRajdhani,
+          orElse: () => HunterFontId.monarchSans,
         );
       }
 

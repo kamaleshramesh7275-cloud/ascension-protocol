@@ -27,82 +27,54 @@ class SystemPanel extends StatelessWidget {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(HunterTheme.surface, HunterTheme.surfaceLight, 0.32)!,
-            HunterTheme.surface,
-            Color.lerp(HunterTheme.surface, HunterTheme.abyss, 0.45)!,
-          ],
-        ),
+        color: isHero ? const Color(0xFF08101C) : HunterTheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: effectiveAccent.withValues(alpha: isHero ? 0.48 : 0.28),
+          color: isHero
+              ? effectiveAccent.withValues(alpha: 0.55)
+              : HunterTheme.cardBorder,
           width: isHero ? 1.2 : 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: effectiveAccent.withValues(alpha: isHero ? 0.16 : 0.06),
-            blurRadius: isHero ? 22 : 14,
-            offset: const Offset(0, 5),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: CustomPaint(
-        painter: _CornerBracketsPainter(color: effectiveAccent),
-        child: Padding(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (tag != null && tag!.isNotEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: effectiveAccent.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: effectiveAccent.withValues(alpha: 0.28),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: effectiveAccent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        tag!,
-                        style: TextStyle(
-                          color: effectiveAccent,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ],
-                  ),
+        boxShadow: isHero
+            ? [
+                BoxShadow(
+                  color: effectiveAccent.withValues(alpha: 0.14),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
                 ),
-                const SizedBox(height: 10),
-              ],
-              child,
-            ],
-          ),
-        ),
+              ]
+            : null,
+      ),
+      child: isHero
+          ? CustomPaint(
+              painter: _CornerBracketsPainter(color: effectiveAccent),
+              child: _buildBody(effectiveAccent),
+            )
+          : _buildBody(effectiveAccent),
+    );
+  }
+
+  Widget _buildBody(Color effectiveAccent) {
+    return Padding(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (tag != null && tag!.isNotEmpty) ...[
+            Text(
+              tag!,
+              style: TextStyle(
+                color: effectiveAccent,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.4,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          child,
+        ],
       ),
     );
   }

@@ -423,19 +423,12 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
                     filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: HunterTheme.surface.withValues(alpha: 0.88),
+                        color: const Color(0xFF08101C).withValues(alpha: 0.94),
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(
-                          color: navAccent.withValues(alpha: 0.28),
-                          width: 1.1,
+                          color: HunterTheme.cardBorder,
+                          width: 1.0,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
                       ),
                       child: Row(
                         children: [
