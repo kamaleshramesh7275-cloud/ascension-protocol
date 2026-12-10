@@ -753,8 +753,9 @@ class _QuestsScreenState extends ConsumerState<QuestsScreen> {
                 ),
               ),
 
-            // #1 Daily Quest Ultimatum + Midnight Countdown Timer
-            Builder(
+            // #1 Daily Quest Ultimatum + Midnight Countdown Timer (Day 3+ or Penalty Zone)
+            if (!(user.streak < 3 && user.level < 3) || user.inPenaltyZone)
+              Builder(
               builder: (context) {
                 final ult = ref.watch(ultimatumProvider).valueOrNull;
                 final items = ult?['items'] is List

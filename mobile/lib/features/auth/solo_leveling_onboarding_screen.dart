@@ -45,6 +45,7 @@ class _SoloLevelingOnboardingScreenState
   int _workoutsPerWeek = 4;
   final Set<String> _workoutDays = {'Monday', 'Tuesday', 'Thursday', 'Saturday'};
   bool _smartReminders = true;
+  int _preferredPeakHour = 18;
   int _focusMinutesTarget = 45;
 
   // Interactive UI states
@@ -133,6 +134,7 @@ class _SoloLevelingOnboardingScreenState
       'workoutsPerWeek': _workoutsPerWeek,
       'workoutDays': _workoutDays.toList(),
       'smartReminders': _smartReminders,
+      'preferredPeakHour': _preferredPeakHour,
       'focusMinutesTarget': _focusMinutesTarget,
       'bmi': nutrition.bmi,
       'calorieGoal': nutrition.calorieGoal,
@@ -728,6 +730,44 @@ class _SoloLevelingOnboardingScreenState
               );
             }).toList(),
           ),
+          const SizedBox(height: 16),
+          Text(
+            'When do you usually train or study?',
+            style: TextStyle(
+              color: HunterTheme.textMuted,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: const [
+              (7, 'Morning 7 AM'),
+              (14, 'Afternoon 2 PM'),
+              (18, 'Evening 6 PM'),
+              (21, 'Night 9 PM'),
+            ].map((slot) {
+              final active = _preferredPeakHour == slot.$1;
+              return ChoiceChip(
+                label: Text(slot.$2),
+                selected: active,
+                selectedColor: HunterTheme.cyan.withValues(alpha: 0.2),
+                backgroundColor: HunterTheme.surface,
+                labelStyle: TextStyle(
+                  color: active ? HunterTheme.cyanLight : HunterTheme.textPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+                side: BorderSide(
+                  color: active ? HunterTheme.cyan : HunterTheme.cardBorder,
+                ),
+                onSelected: (_) => setState(() => _preferredPeakHour = slot.$1),
+              );
+            }).toList(),
+          ),
           const Spacer(),
           Container(
             padding: const EdgeInsets.all(16),
@@ -964,6 +1004,44 @@ class _SoloLevelingOnboardingScreenState
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       child: Column(
         children: [
+          const SizedBox(height: 16),
+          Text(
+            'When do you usually train or study?',
+            style: TextStyle(
+              color: HunterTheme.textMuted,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: const [
+              (7, 'Morning 7 AM'),
+              (14, 'Afternoon 2 PM'),
+              (18, 'Evening 6 PM'),
+              (21, 'Night 9 PM'),
+            ].map((slot) {
+              final active = _preferredPeakHour == slot.$1;
+              return ChoiceChip(
+                label: Text(slot.$2),
+                selected: active,
+                selectedColor: HunterTheme.cyan.withValues(alpha: 0.2),
+                backgroundColor: HunterTheme.surface,
+                labelStyle: TextStyle(
+                  color: active ? HunterTheme.cyanLight : HunterTheme.textPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+                side: BorderSide(
+                  color: active ? HunterTheme.cyan : HunterTheme.cardBorder,
+                ),
+                onSelected: (_) => setState(() => _preferredPeakHour = slot.$1),
+              );
+            }).toList(),
+          ),
           const Spacer(),
           Container(
             width: 120,

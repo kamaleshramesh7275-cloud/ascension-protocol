@@ -250,6 +250,8 @@ class AuthRepository {
           final mergedJson = <String, dynamic>{
             ...user.toJson(),
             'onboardingCompleted': true,
+            if (payload['preferredPeakHour'] != null)
+              'preferredPeakHour': payload['preferredPeakHour'],
             'assessmentData': {
               ...?user.assessmentData,
               'age': payload['age'],

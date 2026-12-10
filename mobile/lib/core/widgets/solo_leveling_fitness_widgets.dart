@@ -397,3 +397,176 @@ class _QuestLine extends StatelessWidget {
     );
   }
 }
+
+/// Pillar 1: Locked Day-2 Gate card showing exact time user returns tomorrow.
+class Day2GateCountdownCard extends StatelessWidget {
+  final UserModel user;
+  const Day2GateCountdownCard({super.key, required this.user});
+
+  String _formatHour(int hour) {
+    final h = hour % 24;
+    if (h == 0) return '12:00 AM';
+    if (h < 12) return '$h:00 AM';
+    if (h == 12) return '12:00 PM';
+    return '${h - 12}:00 PM';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final peakHour = user.preferredPeakHour ?? 18;
+    final formatted = _formatHour(peakHour);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF08101C),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: HunterTheme.cyan.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: HunterTheme.cyan.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.lock_clock_outlined, color: HunterTheme.cyanLight, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'DAY 2 GATE LOCKED',
+                  style: TextStyle(
+                    color: HunterTheme.cyanLight,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Opens tomorrow at $formatted — return then to lock your Day 2 streak.',
+                  style: TextStyle(
+                    color: HunterTheme.textPrimary,
+                    fontSize: 12.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pillar 2: Simple 7-Day Awakening Milestone Strip + Rank D Forecast.
+class SevenDayAwakeningStrip extends StatelessWidget {
+  final int streak;
+  final String tier;
+  const SevenDayAwakeningStrip({
+    super.key,
+    required this.streak,
+    required this.tier,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const milestones = [
+      (1, 'D1', 'First Win'),
+      (2, 'D2', 'Streak'),
+      (3, 'D3', 'Title'),
+      (5, 'D5', 'Trial'),
+      (7, 'D7', 'Boss'),
+    ];
+    final currentDay = streak.clamp(1, 7);
+    final daysToRankD = (6 - streak).clamp(0, 6);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: HunterTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: HunterTheme.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '7-DAY AWAKENING PATH',
+                style: TextStyle(
+                  color: HunterTheme.cyanLight,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.3,
+                ),
+              ),
+              Text(
+                daysToRankD == 0
+                    ? 'Rank $tier Ready'
+                    : '$daysToRankD days to Rank D',
+                style: TextStyle(
+                  color: HunterTheme.emeraldLight,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: milestones.map((m) {
+              final reached = currentDay >= m.$1;
+              return Column(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: reached
+                          ? HunterTheme.cyan.withValues(alpha: 0.2)
+                          : HunterTheme.abyss,
+                      border: Border.all(
+                        color: reached ? HunterTheme.cyan : HunterTheme.cardBorder,
+                        width: reached ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        m.$2,
+                        style: TextStyle(
+                          color: reached ? HunterTheme.cyanLight : HunterTheme.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    m.$3,
+                    style: TextStyle(
+                      color: reached ? HunterTheme.textPrimary : HunterTheme.textMuted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}

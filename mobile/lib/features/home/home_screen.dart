@@ -7,6 +7,7 @@ import '../../core/providers/quests_provider.dart';
 import '../../core/providers/roadmap_provider.dart';
 import '../../core/theme/hunter_theme.dart';
 import '../../core/widgets/daily_checkin_card.dart';
+import '../../core/widgets/solo_leveling_fitness_widgets.dart';
 import '../../core/widgets/system_panel.dart';
 import '../../core/widgets/time_capital_hero_card.dart';
 import '../../models/user_model.dart';
@@ -256,12 +257,22 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
 
+            // Pillar 2: Visible 7-Day Awakening Path + Rank Forecast
+            SevenDayAwakeningStrip(streak: liveUser.streak, tier: liveUser.tier),
+            const SizedBox(height: 14),
+
+            // Pillar 1: Locked Day-2 Gate showing exact return time tomorrow
+            if (liveUser.streak <= 1) ...[
+              Day2GateCountdownCard(user: liveUser),
+              const SizedBox(height: 14),
+            ],
+
             // 7-Day Escalating Daily Check-In Ladder (collapses to 1-line once claimed)
             const DailyCheckInCard(),
             const SizedBox(height: 14),
 
-            // 7 PM Nightly Debrief Rescue CTA (highest D30 retention driver) or Days 1-3 Ignition Prompt
-            if (DateTime.now().hour >= 19) ...[
+            // 7 PM Nightly Debrief Rescue CTA (shown from Day 3+ to keep Day 1-2 clutter-free)
+            if (!(liveUser.streak < 3 && liveUser.level < 3) && DateTime.now().hour >= 19) ...[
               InkWell(
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -371,7 +382,8 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 18),
 
-            // 4. Dedicated Pages Quick-Launch Grid
+            // 4. Dedicated Pages Quick-Launch Grid (hidden on Day 1-2 to keep focus)
+            if (!(liveUser.streak < 3 && liveUser.level < 3)) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -443,6 +455,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            ],
           ],
         ),
       ),

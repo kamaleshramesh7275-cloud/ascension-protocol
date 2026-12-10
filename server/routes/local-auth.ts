@@ -826,6 +826,7 @@ export function registerLocalAuthRoutes(app: Express) {
                 workoutDays: z.array(z.string()).default(["Monday", "Tuesday", "Thursday", "Saturday"]),
                 healthNotes: z.string().optional(),
                 smartReminders: z.boolean().default(true),
+                preferredPeakHour: z.number().int().min(0).max(23).default(18),
                 focusMinutesTarget: z.number().int().min(15).max(360).default(45),
                 bmi: z.number().optional(),
                 calorieGoal: z.number().int().optional(),
@@ -856,6 +857,8 @@ export function registerLocalAuthRoutes(app: Express) {
             const updates: Partial<User> = {
                 onboardingCompleted: true,
                 notificationsEnabled: data.smartReminders,
+                notificationTime: data.preferredPeakHour,
+                preferredPeakHour: data.preferredPeakHour,
                 currentGoal: data.fitnessGoal,
                 assessmentData: {
                     ...existingAssessment,
