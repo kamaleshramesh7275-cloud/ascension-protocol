@@ -59,6 +59,7 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
   }) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'ActiveWorkout'),
         builder: (_) => ActiveWorkoutScreen(
           workoutName: name,
           templateId: templateId,

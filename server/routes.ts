@@ -1310,8 +1310,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUserByFirebaseUid(req.firebaseUid!);
       if (!user) return res.status(404).json({ error: "User not found" });
 
-      const trials = await storage.getUserRankTrials(user.id);
-      const quests = await storage.getUserQuests(user.id);
+      const [trials, quests] = await Promise.all([
+        storage.getUserRankTrials(user.id),
+        storage.getUserQuests(user.id),
+      ]);
       const enriched = trials.map((t) => ({
         ...t,
         quest: quests.find((q) => q.id === t.questId) || null,
@@ -2691,9 +2693,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "User not found" });
       }
 
-      // Ensure user has quests
-      await assignDailyQuests(user.id);
-      await assignWeeklyQuest(user.id);
+      // Ensure user has quests (parallelized)
+      await Promise.all([
+        assignDailyQuests(user.id),
+        assignWeeklyQuest(user.id),
+      ]);
 
       const quests = await storage.getUserQuests(user.id);
       res.json(quests);

@@ -136,7 +136,10 @@ class ArsenalHubScreen extends ConsumerWidget {
                 ShadowMonarchPackModal.show(context);
               } else {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ShopScreen()),
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'Shop'),
+                    builder: (_) => const ShopScreen(),
+                  ),
                 );
               }
             },
@@ -243,7 +246,10 @@ class ArsenalHubScreen extends ConsumerWidget {
             title: 'RIVAL DIVISIONS (${liveUser.divisionTier.toUpperCase()})',
             subtitle: 'Weekly 10-Hunter Pod • Top 2 Promote, Bottom 2 Demote',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const RivalDivisionsScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'RivalDivisions'),
+                builder: (_) => const RivalDivisionsScreen(),
+              ),
             ),
           ),
           _hubTile(
@@ -253,7 +259,10 @@ class ArsenalHubScreen extends ConsumerWidget {
             title: 'HUNTER GUILD & RAIDS',
             subtitle: 'Shared Weekly Guild Boss HP • Roster Output & Invites',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const GuildsScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'Guilds'),
+                builder: (_) => const GuildsScreen(),
+              ),
             ),
           ),
           _hubTile(
@@ -263,7 +272,10 @@ class ArsenalHubScreen extends ConsumerWidget {
             title: 'MONARCH\'S DOMAIN (4H LOCK)',
             subtitle: 'Weekly 4-Hour Sovereign Sprint + Workout (2x XP up to +600)',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const MonarchDomainScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'MonarchDomain'),
+                builder: (_) => const MonarchDomainScreen(),
+              ),
             ),
           ),
           _hubTile(
@@ -273,7 +285,10 @@ class ArsenalHubScreen extends ConsumerWidget {
             title: 'ACCOUNTABILITY ARENA',
             subtitle: 'Weekly Blood Contracts, 1v1 Buddy Covenants & Witness Wall',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ContractsArenaScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'ContractsArena'),
+                builder: (_) => const ContractsArenaScreen(),
+              ),
             ),
           ),
           _hubTile(
@@ -283,7 +298,10 @@ class ArsenalHubScreen extends ConsumerWidget {
             title: '30-DAY PROTOCOL ROADMAP',
             subtitle: '4 Sequential Execution Phases & Trajectory Forecast',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const RoadmapScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'Roadmap'),
+                builder: (_) => const RoadmapScreen(),
+              ),
             ),
           ),
           _hubTile(
@@ -293,7 +311,10 @@ class ArsenalHubScreen extends ConsumerWidget {
             title: 'HUNTER\'S CHRONICLE (JOURNAL)',
             subtitle: 'Private On-Device Journal, Prompts & Markdown Export',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const JournalScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'Journal'),
+                builder: (_) => const JournalScreen(),
+              ),
             ),
           ),
           _hubTile(
@@ -303,7 +324,10 @@ class ArsenalHubScreen extends ConsumerWidget {
             title: 'SYSTEM FEEDBACK & BUGS',
             subtitle: 'Report Bugs, Request New Features & Upvote Community Ideas',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const FeedbackScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'Feedback'),
+                builder: (_) => const FeedbackScreen(),
+              ),
             ),
           ),
           _hubTile(

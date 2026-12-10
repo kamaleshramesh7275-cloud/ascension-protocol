@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_error.dart';
+import '../../core/notifications/notification_service.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/theme/hunter_theme.dart';
 import '../../core/utils/fitness_calculator.dart';
@@ -151,6 +152,9 @@ class _SoloLevelingOnboardingScreenState
       if (!mounted) return;
       final updatedUser = ref.read(authProvider).value ?? widget.user;
       if (ok) {
+        if (_smartReminders) {
+          NotificationService.initialize().catchError((_) {});
+        }
         // Zero paywall: enter the app directly after Start My Program
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(

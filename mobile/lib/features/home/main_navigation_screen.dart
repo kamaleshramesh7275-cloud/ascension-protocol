@@ -197,24 +197,36 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
       final u = ref.read(authProvider).value ?? widget.initialUser;
       if (u != null) {
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => DebriefScreen(user: u)),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'Debrief'),
+            builder: (_) => DebriefScreen(user: u),
+          ),
         );
       }
     } else if (clean.contains('arsenal')) {
       _onTabTapped(4);
     } else if (clean.contains('division')) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const RivalDivisionsScreen()),
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'RivalDivisions'),
+          builder: (_) => const RivalDivisionsScreen(),
+        ),
       );
     } else if (clean.contains('shop')) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ShopScreen()),
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'Shop'),
+          builder: (_) => const ShopScreen(),
+        ),
       );
     } else if (clean.contains('contract') ||
         clean.contains('covenant') ||
         clean.contains('arena')) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ContractsArenaScreen()),
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'ContractsArena'),
+          builder: (_) => const ContractsArenaScreen(),
+        ),
       );
     } else if (clean.contains('recap')) {
       WeeklyRecapSheet.show(context);
