@@ -13,6 +13,7 @@ import '../focus/monarch_domain_screen.dart';
 import '../feedback/feedback_screen.dart';
 import '../guilds/guilds_screen.dart';
 import '../journal/journal_screen.dart';
+import '../referrals/referral_hub_screen.dart';
 import '../roadmap/roadmap_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shadows/shadow_army_screen.dart';
@@ -275,6 +276,19 @@ class ArsenalHubScreen extends ConsumerWidget {
               MaterialPageRoute(
                 settings: const RouteSettings(name: 'MonarchDomain'),
                 builder: (_) => const MonarchDomainScreen(),
+              ),
+            ),
+          ),
+          _hubTile(
+            context: context,
+            icon: Icons.group_add_rounded,
+            color: HunterTheme.cyanLight,
+            title: 'SQUAD & REFERRAL PASS',
+            subtitle: 'Invite Friends (+2 Shields) • 10 Referrals = Premium Hunter Pass',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'ReferralHub'),
+                builder: (_) => const ReferralHubScreen(),
               ),
             ),
           ),

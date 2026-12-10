@@ -12,6 +12,7 @@ import '../../core/widgets/system_panel.dart';
 import '../../core/widgets/time_capital_hero_card.dart';
 import '../../models/user_model.dart';
 import '../debrief/debrief_screen.dart';
+import '../referrals/referral_hub_screen.dart';
 import '../roadmap/roadmap_screen.dart';
 import '../time_economy/time_vault_screen.dart';
 
@@ -266,6 +267,54 @@ class HomeScreen extends ConsumerWidget {
               Day2GateCountdownCard(user: liveUser),
               const SizedBox(height: 14),
             ],
+
+            // Engine 2 & 3: Summon Raid Partner -> 10 Referrals = Premium Hunter Pass
+            InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: 'ReferralHub'),
+                  builder: (_) => const ReferralHubScreen(),
+                ),
+              ),
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: HunterTheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: HunterTheme.cardBorder),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.group_add_rounded, color: HunterTheme.cyanLight, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SUMMON RAID PARTNER',
+                            style: TextStyle(
+                              color: HunterTheme.cyanLight,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Invite friends for +2 Mana Shields • 10 referrals = Premium Hunter Pass',
+                            style: TextStyle(color: HunterTheme.textPrimary, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: HunterTheme.textMuted),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
 
             // 7-Day Escalating Daily Check-In Ladder (collapses to 1-line once claimed)
             const DailyCheckInCard(),

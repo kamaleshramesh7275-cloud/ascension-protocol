@@ -10,6 +10,7 @@ import '../../core/theme/hunter_theme.dart';
 import '../../core/utils/fitness_calculator.dart';
 import '../../core/widgets/solo_leveling_fitness_widgets.dart';
 import '../../models/workout_models.dart';
+import '../referrals/story_share_card_sheet.dart';
 import 'active_workout_screen.dart';
 import 'official_templates_sheet.dart';
 
@@ -422,6 +423,28 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen>
                         fontWeight: FontWeight.w900,
                         fontSize: 12,
                       ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'Share Story Card',
+                      icon: Icon(Icons.ios_share_rounded, color: HunterTheme.cyanLight, size: 18),
+                      onPressed: () {
+                        final u = ref.read(authProvider).value;
+                        StoryShareCardSheet.show(
+                          context,
+                          hunterName: u?.name ?? 'Hunter',
+                          level: u?.level ?? 1,
+                          tier: u?.tier ?? 'D',
+                          streak: u?.streak ?? 1,
+                          headline: s.name,
+                          metricLabel: '${s.totalSets} SETS • ${s.totalVolume} KG VOLUME',
+                          metricValue: '+${s.xpEarned} XP',
+                          referralCode: (u?.name ?? 'HUNTER')
+                              .toUpperCase()
+                              .replaceAll(RegExp(r'[^A-Z0-9]'), ''),
+                          cardType: 'workout',
+                        );
+                      },
                     ),
                   ],
                 ),

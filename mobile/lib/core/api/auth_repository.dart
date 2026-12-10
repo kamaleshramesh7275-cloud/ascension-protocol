@@ -246,6 +246,12 @@ class AuthRepository {
         if (res.data is Map<String, dynamic>) {
           user = UserModel.fromJson(res.data as Map<String, dynamic>);
         }
+        final refCode = payload['referralCode']?.toString() ?? '';
+        if (refCode.isNotEmpty) {
+          try {
+            await dio.post(ApiEndpoints.referralApply, data: {'code': refCode});
+          } catch (_) {}
+        }
         if (user != null) {
           final mergedJson = <String, dynamic>{
             ...user.toJson(),

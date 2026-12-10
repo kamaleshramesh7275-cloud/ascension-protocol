@@ -69,6 +69,7 @@ import subscriptionRouter from "./routes/subscription";
 import roadmapRouter from "./routes/roadmaps";
 import endgameModesRouter from "./routes/endgame-modes";
 import { createReferralRouter } from "./routes/referrals";
+import { verifyPendingReferralOnFirstActivity } from "./services/referral-rewards";
 import citadelRouter from "./routes/citadel";
 import { registerLocalAuthRoutes } from "./routes/local-auth";
 import pushRouter from "./routes/push";
@@ -436,6 +437,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/shop", shopRouter);
   app.use("/api/roadmap", roadmapRouter);
   app.use("/api/referrals", createReferralRouter(storage));
+
+  // Public Web Invite Landing Page (ascensions.in/join/:code) with Direct APK Download
+  app.get("/join/:code", async (req, res) => {
+    const rawCode = (req.params.code || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const apkUrl = "https://github.com/kamaleshramesh7275-cloud/ascension-protocol/releases/download/latest/AscensionProtocol-Flutter.apk";
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ascension Protocol — Raid Invite (${rawCode})</title>
+  <meta property="og:title" content="You've Been Invited to a Solo Leveling Raid Squad" />
+  <meta property="og:description" content="Join Ascension Protocol with code ${rawCode} to unlock +2 Mana Shields & +100 Bonus XP." />
+  <style>
+    body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#050B14; color:#F8FAFC; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+    .card { max-width:420px; width:100%; background:#0B1422; border:1px solid #38BDF8; border-radius:16px; padding:28px; box-shadow:0 0 32px rgba(56,189,248,0.18); text-align:center; }
+    .tag { color:#7DD3FC; font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; }
+    h1 { font-size:24px; margin:12px 0 8px; }
+    p { color:#94A3B8; font-size:14px; line-height:1.5; margin:0 0 18px; }
+    .code-box { background:#050B14; border:1px dashed #38BDF8; border-radius:12px; padding:12px; font-size:20px; font-weight:800; letter-spacing:2px; color:#7DD3FC; margin-bottom:18px; }
+    .btn { display:block; width:100%; padding:15px 18px; border-radius:999px; border:none; background:#FFFFFF; color:#050B14; font-size:16px; font-weight:800; text-decoration:none; cursor:pointer; box-sizing:border-box; }
+    .sub { font-size:12px; color:#4ADE80; margin-top:12px; min-height:18px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="tag">(!) SYSTEM RAID INVITATION</div>
+    <h1 id="inviterTitle">A Hunter Invited You</h1>
+    <p id="inviterSub">Accept the invitation to unlock <b>+2 Mana Shields</b> &amp; <b>+100 Bonus XP</b> after your first workout or quest.</p>
+    <div class="code-box" id="refCode">${rawCode || "ASCEND"}</div>
+    <a class="btn" id="dlBtn" href="${apkUrl}" onclick="copyAndDownload()">Accept Invite &amp; Download App</a>
+    <div class="sub" id="statusMsg"></div>
+  </div>
+  <script>
+    const code = "${rawCode}";
+    fetch("/api/referrals/preview/" + encodeURIComponent(code))
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data && data.inviter) {
+          document.getElementById("inviterTitle").textContent = data.inviter.name + " (Lv." + data.inviter.level + " • Rank " + data.inviter.tier + ") Invited You";
+        }
+      }).catch(() => {});
+    function copyAndDownload() {
+      if (navigator.clipboard && code) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+      document.getElementById("statusMsg").textContent = "Code " + code + " copied! Paste during onboarding after Google Sign-In.";
+    }
+  </script>
+</body>
+</html>`);
+  });
   app.use("/api/citadel", citadelRouter);
   app.use("/api/gangs", gangsRouter);
   app.use("/api/covenants", covenantsRouter);
@@ -2798,6 +2852,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         completed: true,
         completedAt: new Date(),
       });
+
+      // Verify any pending referral on user's first completed quest
+      void verifyPendingReferralOnFirstActivity(storage, user.id);
 
       // Calculate Streak Multiplier (System R1b)
       // Days 1-6: 1.0x, Days 7-13: 1.25x, Days 14-29: 1.5x, Days 30-89: 2.0x, Days 90+: 3.0x

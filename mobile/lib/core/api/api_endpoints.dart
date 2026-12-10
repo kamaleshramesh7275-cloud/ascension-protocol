@@ -140,4 +140,10 @@ class ApiEndpoints {
   static const String timeEconomyConfig = '/api/time-economy/config';
   static const String timeEconomyRecord = '/api/time-economy/record';
   static const String timeEconomyLeisureSpend = '/api/time-economy/leisure/spend';
+
+  // Referrals & Viral Story Sharing
+  static const String referralStats = '/api/referrals/user/stats';
+  static const String referralApply = '/api/referrals/apply';
+  static const String referralTrackShare = '/api/referrals/track-share';
+  static const String referralStoryClaim = '/api/referrals/story-claim';
 }

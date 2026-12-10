@@ -2670,6 +2670,12 @@ export class MemStorage implements IStorage {
       userId: profile.userId,
       referredById: profile.referredById || null,
       totalReferrals: 0,
+      totalShares: 0,
+      storyShares: 0,
+      whatsappShares: 0,
+      cardDownloads: 0,
+      inviteLinkOpens: 0,
+      claimedMilestones: [],
       createdAt: new Date(),
     };
     this.referralProfiles.set(id, newProfile);
@@ -5867,7 +5873,7 @@ export class DatabaseStorage implements IStorage {
 
   // Decoupled Referral Profile operations
   async createReferralProfile(profile: InsertReferralProfile): Promise<ReferralProfile> {
-    const [newProfile] = await db!.insert(referralProfiles).values(profile).returning();
+    const [newProfile] = await db!.insert(referralProfiles).values(profile as any).returning();
     return newProfile;
   }
 

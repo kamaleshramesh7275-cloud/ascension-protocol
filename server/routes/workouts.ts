@@ -7,6 +7,7 @@ import { advanceGateEvent, evaluateNewlyUnlockedShadows, computeBioFatigue } fro
 import { recordDivisionXp } from "../services/divisions";
 import { incrementRoadmapProgress, completeLinkedRoadmapTask } from "./roadmaps";
 import { z } from "zod";
+import { verifyPendingReferralOnFirstActivity } from "../services/referral-rewards";
 
 const router = Router();
 
@@ -264,6 +265,8 @@ router.put("/workouts/sessions/:id/finish", requireAuth, async (req, res) => {
         });
       }
     }
+
+    void verifyPendingReferralOnFirstActivity(storage, user.id);
 
     const newLevel = finalUser ? Math.floor((finalUser.xp || 0) / 100) + 1 : oldLevel;
 

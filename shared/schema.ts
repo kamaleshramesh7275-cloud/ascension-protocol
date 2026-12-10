@@ -271,6 +271,12 @@ export const referralProfiles = pgTable("referral_profiles", {
   referralCode: text("referral_code").notNull().unique(),
   referredById: varchar("referred_by_id"), // Optional: ID of the user who referred this user
   totalReferrals: integer("total_referrals").default(0).notNull(),
+  totalShares: integer("total_shares").default(0).notNull(),
+  storyShares: integer("story_shares").default(0).notNull(),
+  whatsappShares: integer("whatsapp_shares").default(0).notNull(),
+  cardDownloads: integer("card_downloads").default(0).notNull(),
+  inviteLinkOpens: integer("invite_link_opens").default(0).notNull(),
+  claimedMilestones: jsonb("claimed_milestones").$type<number[]>().default([]).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -572,12 +578,28 @@ export const referrals = pgTable("referrals", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   referrerId: varchar("referrer_id").notNull().references(() => users.id),
   referredUserId: varchar("referred_user_id").notNull().references(() => users.id),
-  status: text("status").default("completed").notNull(), // pending, completed
+  status: text("status").default("pending").notNull(), // pending, completed
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => {
   return {
     referrerIdIdx: index("referrals_referrer_id_idx").on(table.referrerId),
     referredUserIdIdx: index("referrals_referred_user_id_idx").on(table.referredUserId),
+  };
+});
+
+export const storyClaims = pgTable("story_claims", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  instagramHandle: text("instagram_handle"),
+  cardType: text("card_type").default("workout").notNull(), // workout, rank_up, boss_clear
+  status: text("status").default("pending").notNull(), // pending, approved, rejected
+  submittedAt: timestamp("submitted_at").defaultNow().notNull(),
+  verifyAfter: timestamp("verify_after").notNull(),
+  verifiedAt: timestamp("verified_at"),
+  rewardGranted: boolean("reward_granted").default(false).notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("story_claims_user_id_idx").on(table.userId),
   };
 });
 

@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { getStorage } from "../storage";
 import { randomUUID } from "crypto";
 import { z } from "zod";
+import { ensureReferralProfile, applyReferralCode } from "../services/referral-rewards";
 import { verifyFirebaseToken } from "../firebase-admin";
 import { enrichUserWithLevelData, signLocalSessionToken, verifyLocalSessionToken } from "../middleware/auth";
 import type { User } from "@shared/schema";
@@ -754,6 +755,7 @@ export function registerLocalAuthRoutes(app: Express) {
             }
 
             const updatedUser = await storage.updateUser(user.id, updates);
+            await ensureReferralProfile(updatedUser.id, updatedUser.name);
             const enrichedUser = enrichUserWithLevelData(updatedUser);
 
             return res.json({
@@ -827,6 +829,7 @@ export function registerLocalAuthRoutes(app: Express) {
                 healthNotes: z.string().optional(),
                 smartReminders: z.boolean().default(true),
                 preferredPeakHour: z.number().int().min(0).max(23).default(18),
+                referralCode: z.string().optional(),
                 focusMinutesTarget: z.number().int().min(15).max(360).default(45),
                 bmi: z.number().optional(),
                 calorieGoal: z.number().int().optional(),
@@ -905,6 +908,14 @@ export function registerLocalAuthRoutes(app: Express) {
             }
 
             const updatedUser = await storage.updateUser(user.id, updates);
+            await ensureReferralProfile(updatedUser.id, updatedUser.name);
+            if (data.referralCode && data.referralCode.trim().length > 0) {
+                await applyReferralCode({
+                    referredUserId: updatedUser.id,
+                    referredUserName: updatedUser.name,
+                    code: data.referralCode.trim(),
+                }).catch(() => {});
+            }
             const enrichedUser = enrichUserWithLevelData(updatedUser);
 
             return res.json({

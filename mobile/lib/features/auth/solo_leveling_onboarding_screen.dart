@@ -30,6 +30,7 @@ class _SoloLevelingOnboardingScreenState
   final _identityFormKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
+  late final TextEditingController _referralController;
 
   // Calibration answers
   String _gender = 'male';
@@ -57,6 +58,18 @@ class _SoloLevelingOnboardingScreenState
     super.initState();
     _nameController = TextEditingController(text: widget.user.name);
     _phoneController = TextEditingController(text: widget.user.phone ?? '');
+    _referralController = TextEditingController();
+    _prefillReferralFromClipboard();
+  }
+
+  Future<void> _prefillReferralFromClipboard() async {
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = (data?.text ?? '').trim().toUpperCase();
+      if (RegExp(r'^[A-Z0-9]{2,10}_[A-Z0-9]{3,6}$').hasMatch(text) && mounted) {
+        setState(() => _referralController.text = text);
+      }
+    } catch (_) {}
   }
 
   @override
@@ -64,6 +77,7 @@ class _SoloLevelingOnboardingScreenState
     _pageController.dispose();
     _nameController.dispose();
     _phoneController.dispose();
+    _referralController.dispose();
     super.dispose();
   }
 
@@ -135,6 +149,8 @@ class _SoloLevelingOnboardingScreenState
       'workoutDays': _workoutDays.toList(),
       'smartReminders': _smartReminders,
       'preferredPeakHour': _preferredPeakHour,
+      if (_referralController.text.trim().isNotEmpty)
+        'referralCode': _referralController.text.trim().toUpperCase(),
       'focusMinutesTarget': _focusMinutesTarget,
       'bmi': nutrition.bmi,
       'calorieGoal': nutrition.calorieGoal,
@@ -346,6 +362,13 @@ class _SoloLevelingOnboardingScreenState
                 }
                 return null;
               },
+            ),
+            const SizedBox(height: 16),
+            _buildInputField(
+              controller: _referralController,
+              label: 'Squad / Referral Code (Optional)',
+              hint: 'e.g. KAMAL_4F82 (+2 Mana Shields)',
+              icon: Icons.group_add_outlined,
             ),
           ],
         ),
