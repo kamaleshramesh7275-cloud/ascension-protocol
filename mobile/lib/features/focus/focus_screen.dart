@@ -298,7 +298,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
       }
     } catch (_) {}
 
-    _resetTimer(_selectedMinutes);
+    if (mounted) {
+      _resetTimer(_selectedMinutes);
+    }
   }
 
   void _showSessionComplete() {

@@ -107,13 +107,23 @@ router.get("/workouts/targets", requireAuth, async (req, res) => {
   }
 });
 
+let cachedAllExercises: { data: any[]; expiresAt: number } | null = null;
+
 // GET /api/workouts/exercises
 // Search for exercises (optional ?q= query param)
 router.get("/workouts/exercises", async (req, res) => {
   try {
+    const query = (req.query.q as string) || "";
+    if (!query && cachedAllExercises && Date.now() < cachedAllExercises.expiresAt) {
+      res.setHeader("Cache-Control", "public, max-age=300");
+      return res.json(cachedAllExercises.data);
+    }
     const storage = getStorage();
-    const query = req.query.q as string;
-    const exercises = await storage.getExercises(query);
+    const exercises = await storage.getExercises(query || undefined);
+    if (!query) {
+      cachedAllExercises = { data: exercises, expiresAt: Date.now() + 5 * 60 * 1000 };
+      res.setHeader("Cache-Control", "public, max-age=300");
+    }
     res.json(exercises);
   } catch (error: any) {
     res.status(500).json({ message: error.message });

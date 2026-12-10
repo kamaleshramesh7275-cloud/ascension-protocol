@@ -316,8 +316,8 @@ class AppSessionTracker with WidgetsBindingObserver {
         '/api/telemetry/session-flush',
         data: payload,
         options: Options(
-          sendTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 5),
+          sendTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
         ),
       );
 

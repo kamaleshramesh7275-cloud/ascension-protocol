@@ -126,9 +126,10 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   }
 
   Future<void> _loadCoachTargets() async {
-    if (_blocks.isEmpty) return;
+    if (_blocks.isEmpty || !mounted) return;
     final ids = _blocks.map((b) => b.exercise.id).toList();
     final resp = await ref.read(workoutProvider.notifier).fetchProgressiveTargets(ids);
+    if (!mounted) return;
     final rawTargets = resp['targets'];
     if (rawTargets is Map && mounted) {
       setState(() {
@@ -181,7 +182,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   }
 
   double _computeBaseline1RM(String exerciseId, List<WorkoutSetModel> lastSets) {
-    final pr = ref.read(workoutProvider).best1RMForExercise(exerciseId);
+    final pr = mounted ? ref.read(workoutProvider).best1RMForExercise(exerciseId) : 0.0;
     double lastBest = 0.0;
     for (final s in lastSets) {
       if (s.estimated1RM > lastBest) lastBest = s.estimated1RM;

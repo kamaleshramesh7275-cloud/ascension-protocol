@@ -158,7 +158,11 @@ class SystemMechanicsActions {
   static Future<Map<String, dynamic>> injectBottleneckFix(WidgetRef ref) async {
     final dio = await ApiClient.getInstance();
     final res = await dio.post(ApiEndpoints.bottleneckInject);
-    ref.invalidate(bottleneckProvider);
+    try {
+      ref.invalidate(bottleneckProvider);
+    } catch (_) {
+      // Caller widget may have disposed while request was in flight
+    }
     return Map<String, dynamic>.from(res.data as Map);
   }
 }
