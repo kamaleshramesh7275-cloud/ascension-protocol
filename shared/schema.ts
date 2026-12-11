@@ -2504,6 +2504,22 @@ export const dailyTimeInvoices = pgTable("daily_time_invoices", {
 export type DailyTimeInvoice = typeof dailyTimeInvoices.$inferSelect;
 export type InsertDailyTimeInvoice = typeof dailyTimeInvoices.$inferInsert;
 
+export const templateOrders = pgTable("template_orders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  buyerEmail: text("buyer_email").notNull(),
+  productId: text("product_id").notNull(), // sl_system_os | sl_neet_os | sl_jee_os
+  amountPaise: integer("amount_paise").default(10000).notNull(),
+  razorpayOrderId: text("razorpay_order_id").notNull().unique(),
+  razorpayPaymentId: text("razorpay_payment_id"),
+  status: text("status").default("created").notNull(), // created | paid
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  emailIdx: index("template_orders_email_idx").on(table.buyerEmail),
+}));
+
+export type TemplateOrder = typeof templateOrders.$inferSelect;
+export type InsertTemplateOrder = typeof templateOrders.$inferInsert;
+
 
 
 

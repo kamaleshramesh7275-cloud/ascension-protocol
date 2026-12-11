@@ -490,6 +490,147 @@ export async function registerRoutes(app: Express): Promise<Server> {
 </body>
 </html>`);
   });
+
+  // Public Solo Leveling Notion OS Storefront (ascensions.in/templates)
+  app.get("/templates", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solo Leveling Notion OS Templates — Ascension Protocol</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#050B14; color:#F8FAFC; padding:28px 16px 60px; }
+    .wrap { max-width:980px; margin:0 auto; }
+    .hero { text-align:center; margin-bottom:28px; }
+    .tag { color:#7DD3FC; font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; }
+    h1 { font-size:32px; margin:10px 0 8px; }
+    .sub { color:#94A3B8; font-size:15px; max-width:600px; margin:0 auto 20px; line-height:1.5; }
+    .email-bar { max-width:440px; margin:0 auto 28px; }
+    input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #182942; background:#0B1422; color:#fff; font-size:15px; outline:none; }
+    input[type=email]:focus { border-color:#38BDF8; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; }
+    .card { background:#0B1422; border:1px solid #182942; border-radius:16px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; }
+    .card:hover { border-color:#38BDF8; }
+    .badge { display:inline-block; background:rgba(56,189,248,0.14); color:#7DD3FC; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; margin-bottom:10px; }
+    h2 { font-size:20px; margin:0 0 4px; }
+    .desc { color:#94A3B8; font-size:13px; margin:0 0 14px; }
+    ul { padding-left:18px; margin:0 0 18px; color:#CBD5E1; font-size:13.5px; line-height:1.65; }
+    .price-row { display:flex; align-items:baseline; gap:10px; margin-bottom:14px; }
+    .old { color:#64748B; text-decoration:line-through; font-size:16px; font-weight:700; }
+    .new { color:#4ADE80; font-size:28px; font-weight:900; }
+    .btn { width:100%; padding:14px; border-radius:999px; border:none; background:#FFFFFF; color:#050B14; font-size:15px; font-weight:800; cursor:pointer; }
+    .btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .unlock-box { display:none; max-width:560px; margin:24px auto 0; background:#08101C; border:1.5px solid #4ADE80; border-radius:16px; padding:24px; text-align:center; }
+    .unlock-btn { display:inline-block; margin-top:14px; padding:14px 28px; border-radius:999px; background:#38BDF8; color:#050B14; font-weight:900; text-decoration:none; }
+    .err { color:#EF4444; text-align:center; font-size:13px; min-height:20px; margin-bottom:12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="tag">(!) SYSTEM ARCHITECT // INSTANT NOTION OS</div>
+      <h1>Solo Leveling Notion OS Templates</h1>
+      <p class="sub">Worth ₹1,000+ each. Get instant lifetime Notion access for <b>₹100 only</b> via UPI / Card — zero waiting.</p>
+    </div>
+
+    <div class="email-bar">
+      <input id="buyerEmail" type="email" placeholder="Enter your email for instant Notion delivery" />
+    </div>
+    <div class="err" id="errBox"></div>
+
+    <div class="unlock-box" id="unlockBox">
+      <div class="tag" style="color:#4ADE80;">PAYMENT VERIFIED // TEMPLATE UNLOCKED</div>
+      <h2 id="unlockTitle" style="margin-top:8px;">Your Notion OS is Ready</h2>
+      <p class="sub" style="margin-bottom:8px;">Click below to open and duplicate it directly into your Notion workspace.</p>
+      <a class="unlock-btn" id="unlockLink" href="#" target="_blank" rel="noopener">Open &amp; Duplicate to Notion</a>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <script>
+    const grid = document.getElementById("grid");
+    const errBox = document.getElementById("errBox");
+
+    fetch("/api/templates/catalog")
+      .then(r => r.json())
+      .then(data => {
+        (data.templates || []).forEach(t => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML =
+            '<div>' +
+              '<span class="badge">WORTH ₹' + t.anchorPriceInr + ' -> 90% OFF</span>' +
+              '<h2>' + t.name + '</h2>' +
+              '<p class="desc">' + t.subtitle + '</p>' +
+              '<ul>' + t.highlights.map(h => '<li>' + h + '</li>').join('') + '</ul>' +
+            '</div>' +
+            '<div>' +
+              '<div class="price-row"><span class="old">₹' + t.anchorPriceInr + '</span><span class="new">₹' + t.priceInr + '</span></div>' +
+              '<button class="btn" onclick="buyTemplate(\\'' + t.id + '\\')">Unlock for ₹' + t.priceInr + '</button>' +
+            '</div>';
+          grid.appendChild(card);
+        });
+      });
+
+    async function buyTemplate(productId) {
+      errBox.textContent = "";
+      const email = document.getElementById("buyerEmail").value.trim();
+      if (!email || !email.includes("@")) {
+        errBox.textContent = "Please enter your email address above first.";
+        document.getElementById("buyerEmail").focus();
+        return;
+      }
+      try {
+        const res = await fetch("/api/templates/create-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId, buyerEmail: email })
+        });
+        const order = await res.json();
+        if (!res.ok) {
+          errBox.textContent = order.error || "Could not start payment.";
+          return;
+        }
+        const rzp = new Razorpay({
+          key: order.keyId,
+          amount: order.amount,
+          currency: order.currency,
+          name: "Ascension Protocol",
+          description: order.product.name,
+          order_id: order.orderId,
+          prefill: { email },
+          theme: { color: "#38BDF8" },
+          handler: async function (resp) {
+            const vRes = await fetch("/api/templates/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...resp, productId })
+            });
+            const vData = await vRes.json();
+            if (vData.success) {
+              document.getElementById("unlockTitle").textContent = vData.productName + " Unlocked!";
+              document.getElementById("unlockLink").href = vData.notionUrl;
+              document.getElementById("unlockBox").style.display = "block";
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            } else {
+              errBox.textContent = vData.error || "Verification failed.";
+            }
+          }
+        });
+        rzp.open();
+      } catch (e) {
+        errBox.textContent = "Network error starting checkout.";
+      }
+    }
+  </script>
+</body>
+</html>`);
+  });
   app.use("/api/citadel", citadelRouter);
   app.use("/api/gangs", gangsRouter);
   app.use("/api/covenants", covenantsRouter);

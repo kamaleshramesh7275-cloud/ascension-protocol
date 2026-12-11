@@ -1,0 +1,4 @@
+Subject,Topic,Error Category,Key Concept / Trick,Needs Drill
+Mathematics,Definite Integration,Missed Property,King's Property: int_a^b f(x)dx = int_a^b f(a+b-x)dx before expanding,true
+Physics,Rotational Dynamics,Axis Error,Parallel Axis Theorem I = I_cm + Md^2 (must use I_cm not arbitrary axis),true
+Chemistry,GOC,Stability Order,Check resonance + hyperconjugation + steric inhibition before inductive effect,false

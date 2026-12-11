@@ -5,6 +5,9 @@ import path from "path";
 import Razorpay from "razorpay";
 import { requireAuth } from "../middleware/auth";
 import { getStorage } from "../storage";
+import { db } from "../db";
+import { templateOrders } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 // Ensure local .env values are available in dev if not pre-loaded by CLI
 function ensureEnvLoaded() {
@@ -304,6 +307,208 @@ paymentsRouter.post("/api/razorpay/webhook", async (req, res) => {
   } catch (error: any) {
     console.error("[Payments] webhook error:", error);
     return res.status(500).json({ error: "Webhook processing failed" });
+  }
+});
+
+// ============================================================================
+// Public Zero-Login Razorpay Checkout for Solo Leveling Notion OS Templates
+// ============================================================================
+
+export const NOTION_TEMPLATE_CATALOG: Record<
+  string,
+  {
+    id: string;
+    name: string;
+    subtitle: string;
+    anchorPriceInr: number;
+    priceInr: number;
+    amountPaise: number;
+    envUrlKey: string;
+    fallbackUrl: string;
+    highlights: string[];
+  }
+> = {
+  sl_system_os: {
+    id: "sl_system_os",
+    name: "Solo Leveling System OS",
+    subtitle: "Life, Fitness, Workout & Monarch Habits",
+    anchorPriceInr: 1000,
+    priceInr: 100,
+    amountPaise: 10000,
+    envUrlKey: "NOTION_SYSTEM_OS_URL",
+    fallbackUrl: "https://github.com/kamaleshramesh7275-cloud/ascension-protocol/tree/main/notion-templates/01_Solo_Leveling_System_OS",
+    highlights: [
+      "Daily Quest Ultimatum + Streak Shield Tracker",
+      "Workout & Progressive Overload PR Log",
+      "Dynamic Calorie/Macro & Rank E->SSS Formulas",
+      "Sovereign Time-Capital Ledger",
+    ],
+  },
+  sl_neet_os: {
+    id: "sl_neet_os",
+    name: "Solo Leveling NEET Rank-S OS",
+    subtitle: "Medical Entrance 720-Mark Command",
+    anchorPriceInr: 1000,
+    priceInr: 100,
+    amountPaise: 10000,
+    envUrlKey: "NOTION_NEET_OS_URL",
+    fallbackUrl: "https://github.com/kamaleshramesh7275-cloud/ascension-protocol/tree/main/notion-templates/02_Solo_Leveling_NEET_OS",
+    highlights: [
+      "NCERT Chapter Bosses (Physics, Chem, Botany, Zoology)",
+      "3-Stage Revision + PYQ Mastery Progress Bar",
+      "720-Mark Mock Test & Negative-Mark Analyzer",
+      "Formula & Mistake Vault",
+    ],
+  },
+  sl_jee_os: {
+    id: "sl_jee_os",
+    name: "Solo Leveling JEE Rank-S OS",
+    subtitle: "JEE Main & Advanced Command Center",
+    anchorPriceInr: 1000,
+    priceInr: 100,
+    amountPaise: 10000,
+    envUrlKey: "NOTION_JEE_OS_URL",
+    fallbackUrl: "https://github.com/kamaleshramesh7275-cloud/ascension-protocol/tree/main/notion-templates/03_Solo_Leveling_JEE_OS",
+    highlights: [
+      "JEE Main & Advanced Chapter Bosses (PCM)",
+      "Concept + Mains PYQ + Adv PYQ + Revision Tracker",
+      "300-Mark Mock Test & Percentile Analyzer",
+      "Error Log & Formula Vault",
+    ],
+  },
+};
+
+paymentsRouter.get("/api/templates/catalog", (_req, res) => {
+  ensureEnvLoaded();
+  const items = Object.values(NOTION_TEMPLATE_CATALOG).map((t) => ({
+    id: t.id,
+    name: t.name,
+    subtitle: t.subtitle,
+    anchorPriceInr: t.anchorPriceInr,
+    priceInr: t.priceInr,
+    amountPaise: t.amountPaise,
+    highlights: t.highlights,
+  }));
+  res.json({
+    keyId: process.env.RAZORPAY_KEY_ID || "",
+    templates: items,
+  });
+});
+
+paymentsRouter.post("/api/templates/create-order", async (req, res) => {
+  try {
+    ensureEnvLoaded();
+    const keyId = process.env.RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!keyId || !keySecret) {
+      return res.status(500).json({ error: "Razorpay keys not configured" });
+    }
+
+    const productId = typeof req.body?.productId === "string" ? req.body.productId.trim() : "";
+    const buyerEmail = typeof req.body?.buyerEmail === "string" ? req.body.buyerEmail.trim().toLowerCase() : "";
+    const product = NOTION_TEMPLATE_CATALOG[productId];
+    if (!product) {
+      return res.status(400).json({ error: "Invalid template productId" });
+    }
+    if (!buyerEmail || !buyerEmail.includes("@")) {
+      return res.status(400).json({ error: "Valid email is required for delivery" });
+    }
+
+    const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
+    const receipt = `tpl_${productId}_${Date.now()}`.slice(0, 40);
+    const order = await razorpay.orders.create({
+      amount: product.amountPaise,
+      currency: "INR",
+      receipt,
+      notes: { productId, buyerEmail },
+    });
+
+    if (db) {
+      await db.insert(templateOrders).values({
+        buyerEmail,
+        productId,
+        amountPaise: product.amountPaise,
+        razorpayOrderId: order.id,
+        status: "created",
+      });
+    }
+
+    return res.json({
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      keyId,
+      product: {
+        id: product.id,
+        name: product.name,
+        priceInr: product.priceInr,
+      },
+    });
+  } catch (error: any) {
+    console.error("[Templates] create-order failed:", error);
+    return res.status(500).json({ error: error?.message || "Failed to create template order" });
+  }
+});
+
+paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
+  try {
+    ensureEnvLoaded();
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!keySecret) {
+      return res.status(500).json({ error: "Razorpay secret not configured" });
+    }
+
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, productId } = req.body || {};
+    if (
+      typeof razorpay_order_id !== "string" ||
+      typeof razorpay_payment_id !== "string" ||
+      typeof razorpay_signature !== "string"
+    ) {
+      return res.status(400).json({ error: "Missing Razorpay payment fields" });
+    }
+
+    const expected = crypto
+      .createHmac("sha256", keySecret)
+      .update(`${razorpay_order_id.trim()}|${razorpay_payment_id.trim()}`)
+      .digest("hex");
+
+    const isValid =
+      expected.length === razorpay_signature.trim().length &&
+      crypto.timingSafeEqual(Buffer.from(expected, "utf8"), Buffer.from(razorpay_signature.trim(), "utf8"));
+
+    if (!isValid) {
+      return res.status(400).json({ error: "Invalid payment signature" });
+    }
+
+    let resolvedProductId = typeof productId === "string" ? productId.trim() : "";
+    if (db) {
+      const [updated] = await db
+        .update(templateOrders)
+        .set({
+          razorpayPaymentId: razorpay_payment_id.trim(),
+          status: "paid",
+        })
+        .where(eq(templateOrders.razorpayOrderId, razorpay_order_id.trim()))
+        .returning();
+      if (updated?.productId) {
+        resolvedProductId = updated.productId;
+      }
+    }
+
+    const product = NOTION_TEMPLATE_CATALOG[resolvedProductId] || NOTION_TEMPLATE_CATALOG.sl_system_os;
+    const notionUrl = (process.env[product.envUrlKey] || "").trim() || product.fallbackUrl;
+
+    return res.json({
+      success: true,
+      productId: product.id,
+      productName: product.name,
+      notionUrl,
+      orderId: razorpay_order_id.trim(),
+      paymentId: razorpay_payment_id.trim(),
+    });
+  } catch (error: any) {
+    console.error("[Templates] verify-payment failed:", error);
+    return res.status(500).json({ error: "Failed to verify template payment" });
   }
 });
 

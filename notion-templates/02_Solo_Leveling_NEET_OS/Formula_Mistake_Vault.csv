@@ -1,0 +1,4 @@
+Subject,Topic,Mistake Type,Key Formula / NCERT Line,Needs Revision
+Physics,Current Electricity,Formula Slip,P = V^2 / R = I^2 * R (check internal resistance r),true
+Chemistry,Electrochemistry,Sign Error,Delta G = -n * F * E_cell (standard vs non-standard Nernst),true
+Biology,Genetics,NCERT Exception,Incomplete dominance in Snapdragon (Antirrhinum) 1:2:1 ratio,false
