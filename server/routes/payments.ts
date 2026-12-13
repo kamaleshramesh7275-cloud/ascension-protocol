@@ -31,6 +31,79 @@ async function ensureTemplateOrdersTable() {
   }
 }
 
+let templateAnalyticsReady = false;
+async function ensureTemplateAnalyticsTable() {
+  if (templateAnalyticsReady || !db) return;
+  try {
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS template_analytics (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        event VARCHAR NOT NULL,
+        product_id VARCHAR,
+        country VARCHAR NOT NULL DEFAULT 'Unknown',
+        country_code VARCHAR NOT NULL DEFAULT 'XX',
+        referrer VARCHAR,
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    templateAnalyticsReady = true;
+  } catch (err) {
+    console.warn("[Templates] ensureTemplateAnalyticsTable warning:", err);
+  }
+}
+
+const geoCache = new Map<string, { country: string; countryCode: string }>();
+
+async function resolveCountry(req: any): Promise<{ country: string; countryCode: string }> {
+  const cfCode = typeof req.headers?.["cf-ipcountry"] === "string" ? req.headers["cf-ipcountry"].trim().toUpperCase() : "";
+  const vercelCountry = typeof req.headers?.["x-vercel-ip-country"] === "string" ? req.headers["x-vercel-ip-country"].trim().toUpperCase() : "";
+  const headerCode = cfCode || vercelCountry;
+  if (headerCode && headerCode !== "XX") {
+    return { country: headerCode, countryCode: headerCode };
+  }
+
+  const fwd = typeof req.headers?.["x-forwarded-for"] === "string" ? req.headers["x-forwarded-for"] : "";
+  const rawIp = (fwd.split(",")[0] || req.socket?.remoteAddress || "").trim().replace(/^::ffff:/, "");
+  if (!rawIp || rawIp === "127.0.0.1" || rawIp === "::1") {
+    return { country: "Local", countryCode: "LO" };
+  }
+  const cached = geoCache.get(rawIp);
+  if (cached) return cached;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    const resp = await fetch(`https://ipwho.is/${encodeURIComponent(rawIp)}?fields=success,country,country_code`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    const data: any = await resp.json();
+    if (data?.success && data?.country) {
+      const resolved = { country: String(data.country), countryCode: String(data.country_code || "XX") };
+      if (geoCache.size > 5000) geoCache.clear();
+      geoCache.set(rawIp, resolved);
+      return resolved;
+    }
+  } catch {
+    // Ignore geo timeout
+  }
+  return { country: "Unknown", countryCode: "XX" };
+}
+
+async function logTemplateEvent(req: any, event: string, productId: string | null = null, referrer: string | null = null) {
+  if (!db) return;
+  try {
+    await ensureTemplateAnalyticsTable();
+    const { country, countryCode } = await resolveCountry(req);
+    await db.execute(sql`
+      INSERT INTO template_analytics (event, product_id, country, country_code, referrer)
+      VALUES (${event}, ${productId}, ${country}, ${countryCode}, ${referrer})
+    `);
+  } catch (err) {
+    console.warn("[Templates] logTemplateEvent warning:", err);
+  }
+}
+
 // Ensure local .env values are available in dev if not pre-loaded by CLI
 function ensureEnvLoaded() {
   if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) return;
@@ -551,6 +624,7 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
         console.warn("[Templates] non-blocking insert warning:", dbErr);
       }
     }
+    void logTemplateEvent(req, "checkout_started", productId);
 
     return res.json({
       orderId: order.id,
@@ -618,6 +692,7 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
         console.warn("[Templates] non-blocking update warning:", dbErr);
       }
     }
+    void logTemplateEvent(req, "paid", resolvedProductId || productId || null);
 
     const product = NOTION_TEMPLATE_CATALOG[resolvedProductId] || NOTION_TEMPLATE_CATALOG.sl_system_os;
     const notionUrl = (process.env[product.envUrlKey] || "").trim() || product.fallbackUrl;
@@ -633,6 +708,72 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
   } catch (error: any) {
     console.error("[Templates] verify-payment failed:", error);
     return res.status(500).json({ error: "Failed to verify template payment" });
+  }
+});
+
+const ALLOWED_TRACK_EVENTS = new Set(["page_view", "see_inside", "email_entered"]);
+
+paymentsRouter.post("/api/templates/track", (req, res) => {
+  const event = typeof req.body?.event === "string" ? req.body.event.trim() : "";
+  if (!ALLOWED_TRACK_EVENTS.has(event)) {
+    return res.status(400).json({ error: "Invalid event" });
+  }
+  const productId = typeof req.body?.productId === "string" ? req.body.productId.trim() : null;
+  const referrer = typeof req.body?.referrer === "string" ? req.body.referrer.slice(0, 200) : null;
+  void logTemplateEvent(req, event, productId, referrer);
+  return res.json({ ok: true });
+});
+
+paymentsRouter.get("/api/templates/stats", async (req, res) => {
+  const expectedKey = process.env.STATS_KEY || process.env.ADMIN_API_KEY || "ascension_stats_2026";
+  if (req.query?.key !== expectedKey) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  if (!db) {
+    return res.status(500).json({ error: "Database not configured" });
+  }
+  try {
+    await ensureTemplateAnalyticsTable();
+    const funnelRows = await db.execute(sql`
+      SELECT event, COUNT(*)::int AS count
+      FROM template_analytics
+      GROUP BY event
+    `);
+    const countryRows = await db.execute(sql`
+      SELECT
+        country,
+        country_code,
+        COUNT(*) FILTER (WHERE event = 'page_view')::int AS views,
+        COUNT(*) FILTER (WHERE event = 'see_inside')::int AS see_inside,
+        COUNT(*) FILTER (WHERE event = 'email_entered')::int AS emails,
+        COUNT(*) FILTER (WHERE event = 'checkout_started')::int AS checkouts,
+        COUNT(*) FILTER (WHERE event = 'paid')::int AS paid
+      FROM template_analytics
+      GROUP BY country, country_code
+      ORDER BY views DESC, emails DESC
+      LIMIT 50
+    `);
+    const productRows = await db.execute(sql`
+      SELECT
+        COALESCE(product_id, 'landing') AS product_id,
+        COUNT(*) FILTER (WHERE event = 'see_inside')::int AS see_inside,
+        COUNT(*) FILTER (WHERE event = 'email_entered')::int AS emails,
+        COUNT(*) FILTER (WHERE event = 'checkout_started')::int AS checkouts,
+        COUNT(*) FILTER (WHERE event = 'paid')::int AS paid
+      FROM template_analytics
+      WHERE product_id IS NOT NULL
+      GROUP BY product_id
+      ORDER BY see_inside DESC
+    `);
+    const toRows = (r: any) => (Array.isArray(r) ? r : r?.rows || []);
+    return res.json({
+      funnel: toRows(funnelRows),
+      byCountry: toRows(countryRows),
+      byProduct: toRows(productRows),
+    });
+  } catch (error: any) {
+    console.error("[Templates] stats failed:", error);
+    return res.status(500).json({ error: "Failed to load template stats" });
   }
 });
 

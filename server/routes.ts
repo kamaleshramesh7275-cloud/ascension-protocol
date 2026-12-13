@@ -491,6 +491,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
 </html>`);
   });
 
+  // Private Country & Funnel Analytics Dashboard (ascensions.in/templates/stats?key=...)
+  app.get("/templates/stats", (req, res) => {
+    const key = typeof req.query?.key === "string" ? req.query.key : "";
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template Country & Funnel Analytics — Ascension Protocol</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#050811; color:#F8FAFC; padding:32px 20px; }
+    .wrap { max-width:980px; margin:0 auto; }
+    h1 { margin:0 0 6px; font-size:26px; }
+    .sub { color:#94A3B8; font-size:14px; margin:0 0 24px; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:14px; margin-bottom:28px; }
+    .kpi { background:#0B1220; border:1px solid #1E293B; border-radius:14px; padding:16px; }
+    .kpi span { display:block; font-size:12px; color:#94A3B8; margin-bottom:6px; text-transform:uppercase; font-weight:700; }
+    .kpi b { font-size:28px; color:#38BDF8; }
+    table { width:100%; border-collapse:collapse; background:#0B1220; border:1px solid #1E293B; border-radius:14px; overflow:hidden; margin-bottom:28px; }
+    th, td { text-align:left; padding:12px 16px; border-bottom:1px solid #1E293B; font-size:13.5px; }
+    th { background:#0F172A; color:#94A3B8; font-size:12px; text-transform:uppercase; }
+    h2 { font-size:18px; margin:0 0 12px; }
+    .err { color:#FCA5A5; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); padding:14px; border-radius:12px; display:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Ascension Templates · Country &amp; Funnel Analytics</h1>
+    <p class="sub">Live visitor countries, See Inside clicks, email captures, and Razorpay checkouts.</p>
+    <div class="err" id="err"></div>
+    <div class="kpi-grid" id="kpis"></div>
+    <h2>Traffic by Country</h2>
+    <table><thead><tr><th>Country</th><th>Code</th><th>Views</th><th>See Inside</th><th>Emails</th><th>Checkouts</th><th>Paid</th></tr></thead><tbody id="countryBody"></tbody></table>
+    <h2>Performance by Template</h2>
+    <table><thead><tr><th>Template</th><th>See Inside</th><th>Emails</th><th>Checkouts</th><th>Paid</th></tr></thead><tbody id="prodBody"></tbody></table>
+  </div>
+  <script>
+    fetch("/api/templates/stats?key=" + encodeURIComponent(${JSON.stringify(key)}))
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
+      .then(function(res) {
+        if (!res.ok) {
+          var e = document.getElementById("err");
+          e.style.display = "block";
+          e.textContent = (res.d && res.d.error) || "Unauthorized — pass ?key=ascension_stats_2026 in the URL.";
+          return;
+        }
+        var map = {};
+        (res.d.funnel || []).forEach(function(row) { map[row.event] = row.count; });
+        var items = [
+          ["Page Views", map.page_view || 0],
+          ["See Inside", map.see_inside || 0],
+          ["Emails Captured", map.email_entered || 0],
+          ["Checkouts", map.checkout_started || 0],
+          ["Paid Orders", map.paid || 0]
+        ];
+        document.getElementById("kpis").innerHTML = items.map(function(i) {
+          return '<div class="kpi"><span>' + i[0] + '</span><b>' + i[1] + '</b></div>';
+        }).join("");
+        document.getElementById("countryBody").innerHTML = (res.d.byCountry || []).map(function(c) {
+          return '<tr><td>' + c.country + '</td><td>' + c.country_code + '</td><td>' + c.views + '</td><td>' + c.see_inside + '</td><td>' + c.emails + '</td><td>' + c.checkouts + '</td><td><b>' + c.paid + '</b></td></tr>';
+        }).join("") || '<tr><td colspan="7">No traffic logged yet.</td></tr>';
+        document.getElementById("prodBody").innerHTML = (res.d.byProduct || []).map(function(p) {
+          return '<tr><td>' + p.product_id + '</td><td>' + p.see_inside + '</td><td>' + p.emails + '</td><td>' + p.checkouts + '</td><td><b>' + p.paid + '</b></td></tr>';
+        }).join("") || '<tr><td colspan="5">No template events yet.</td></tr>';
+      });
+  </script>
+</body>
+</html>`);
+  });
+
   // Public Solo Leveling Notion OS Storefront (ascensions.in/templates)
   app.get("/templates", (_req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -864,6 +936,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function trackTemplate(event, productId) {
+      try {
+        fetch("/api/templates/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event: event, productId: productId || null, referrer: document.referrer || "" })
+        });
+      } catch (e) {}
+    }
+    trackTemplate("page_view");
     function switchPreview(el, src) {
       document.getElementById("dPreviewMain").src = src;
       document.querySelectorAll("#dPreviewThumbs .preview-thumb").forEach(function(img) { img.classList.remove("active"); });
@@ -876,6 +958,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     function openDetail(productId) {
       var t = CATALOG[productId];
       if (!t) return;
+      trackTemplate("see_inside", productId);
       document.getElementById("dTag").textContent = t.tag || "NOTION OS";
       document.getElementById("dTitle").textContent = t.name;
       document.getElementById("dSub").textContent = t.subtitle;
@@ -936,6 +1019,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       document.getElementById("cStepTag").textContent = "STEP 2 OF 2 · CROSS THE BRIDGE";
       document.getElementById("cStep1").style.display = "none";
       document.getElementById("cStep2").style.display = "block";
+      trackTemplate("email_entered", activeCheckoutId);
     });
 
     document.getElementById("cBackBtn").addEventListener("click", function() {
@@ -1033,6 +1117,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
             '</div>';
           grid.appendChild(card);
         });
+      });
+  </script>
+</body>
+</html>`);
+  });
+
+  // Private Country & Funnel Analytics Dashboard (ascensions.in/templates/stats?key=...)
+  app.get("/templates/stats", (req, res) => {
+    const key = typeof req.query?.key === "string" ? req.query.key : "";
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template Country & Funnel Analytics — Ascension Protocol</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#050811; color:#F8FAFC; padding:32px 20px; }
+    .wrap { max-width:980px; margin:0 auto; }
+    h1 { margin:0 0 6px; font-size:26px; }
+    .sub { color:#94A3B8; font-size:14px; margin:0 0 24px; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:14px; margin-bottom:28px; }
+    .kpi { background:#0B1220; border:1px solid #1E293B; border-radius:14px; padding:16px; }
+    .kpi span { display:block; font-size:12px; color:#94A3B8; margin-bottom:6px; text-transform:uppercase; font-weight:700; }
+    .kpi b { font-size:28px; color:#38BDF8; }
+    table { width:100%; border-collapse:collapse; background:#0B1220; border:1px solid #1E293B; border-radius:14px; overflow:hidden; margin-bottom:28px; }
+    th, td { text-align:left; padding:12px 16px; border-bottom:1px solid #1E293B; font-size:13.5px; }
+    th { background:#0F172A; color:#94A3B8; font-size:12px; text-transform:uppercase; }
+    h2 { font-size:18px; margin:0 0 12px; }
+    .err { color:#FCA5A5; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); padding:14px; border-radius:12px; display:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Ascension Templates · Country &amp; Funnel Analytics</h1>
+    <p class="sub">Live visitor countries, See Inside clicks, email captures, and Razorpay checkouts.</p>
+    <div class="err" id="err"></div>
+    <div class="kpi-grid" id="kpis"></div>
+    <h2>Traffic by Country</h2>
+    <table><thead><tr><th>Country</th><th>Code</th><th>Views</th><th>See Inside</th><th>Emails</th><th>Checkouts</th><th>Paid</th></tr></thead><tbody id="countryBody"></tbody></table>
+    <h2>Performance by Template</h2>
+    <table><thead><tr><th>Template</th><th>See Inside</th><th>Emails</th><th>Checkouts</th><th>Paid</th></tr></thead><tbody id="prodBody"></tbody></table>
+  </div>
+  <script>
+    fetch("/api/templates/stats?key=" + encodeURIComponent(${JSON.stringify(key)}))
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
+      .then(function(res) {
+        if (!res.ok) {
+          var e = document.getElementById("err");
+          e.style.display = "block";
+          e.textContent = (res.d && res.d.error) || "Unauthorized — pass ?key=ascension_stats_2026 in the URL.";
+          return;
+        }
+        var map = {};
+        (res.d.funnel || []).forEach(function(row) { map[row.event] = row.count; });
+        var items = [
+          ["Page Views", map.page_view || 0],
+          ["See Inside", map.see_inside || 0],
+          ["Emails Captured", map.email_entered || 0],
+          ["Checkouts", map.checkout_started || 0],
+          ["Paid Orders", map.paid || 0]
+        ];
+        document.getElementById("kpis").innerHTML = items.map(function(i) {
+          return '<div class="kpi"><span>' + i[0] + '</span><b>' + i[1] + '</b></div>';
+        }).join("");
+        document.getElementById("countryBody").innerHTML = (res.d.byCountry || []).map(function(c) {
+          return '<tr><td>' + c.country + '</td><td>' + c.country_code + '</td><td>' + c.views + '</td><td>' + c.see_inside + '</td><td>' + c.emails + '</td><td>' + c.checkouts + '</td><td><b>' + c.paid + '</b></td></tr>';
+        }).join("") || '<tr><td colspan="7">No traffic logged yet.</td></tr>';
+        document.getElementById("prodBody").innerHTML = (res.d.byProduct || []).map(function(p) {
+          return '<tr><td>' + p.product_id + '</td><td>' + p.see_inside + '</td><td>' + p.emails + '</td><td>' + p.checkouts + '</td><td><b>' + p.paid + '</b></td></tr>';
+        }).join("") || '<tr><td colspan="5">No template events yet.</td></tr>';
       });
   </script>
 </body>
