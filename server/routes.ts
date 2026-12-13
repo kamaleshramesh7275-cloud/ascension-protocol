@@ -644,46 +644,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <a class="unlock-btn" id="unlockLink" href="#" target="_blank" rel="noopener">Open &amp; Duplicate to Notion</a>
     </div>
 
+    <div class="section-head" id="problem">
+      <div class="tag" style="margin-bottom:10px;background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);color:#FCA5A5;">THE HIDDEN PROBLEM</div>
+      <h2>Why Most Hunters &amp; Aspirants Stay Stuck</h2>
+      <p>It isn't a lack of motivation—it's trying to run a high-performance life or exam prep across broken notes, 5 separate apps, and zero feedback.</p>
+    </div>
+    <div class="cmp-grid">
+      <div class="cmp-box cmp-bad">
+        <h3 style="color:#FCA5A5;">Life Without This System</h3>
+        <ul>
+          <li><b>Zero clarity each morning:</b> Tasks buried in WhatsApp chats, sticky notes &amp; mental clutter</li>
+          <li><b>Silent time &amp; money leaks:</b> Hours lost to scrolling and money spent without tracking</li>
+          <li><b>Forgotten habits &amp; revisions:</b> No idea which chapters, workouts, or habits you actually hit</li>
+          <li><b>Repeated negative marks:</b> Making the exact same exam mistakes every Sunday mock</li>
+        </ul>
+      </div>
+      <div class="cmp-box cmp-good">
+        <h3 style="color:#7DD3FC;">Why Ascension Notion OS Works</h3>
+        <ul>
+          <li><b>Instant daily execution:</b> Open one dark screen and see today's exact priorities, habits &amp; schedule</li>
+          <li><b>Automatic live math:</b> Rollups compute <b>Net Balance, Macros, Mastery % &amp; Accuracy %</b> for you</li>
+          <li><b>31-Day Habit XP &amp; Streaks:</b> Visual momentum makes skipping a day feel impossible</li>
+          <li><b>Error &amp; Leak Eliminator:</b> Traps wasted hours and unfixed exam mistakes before they cost you</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-head" id="how">
+      <h2>How It Changes Your Day in 30 Seconds</h2>
+      <p>Zero technical setup. Zero monthly subscriptions. Works on your free Notion account forever.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card"><div class="step-num">STEP 01 // PICK</div><h3>Choose Your OS</h3><p>Select System OS (Life &amp; Fitness), NEET Rank-S OS (720), or JEE Rank-S OS (300) below and inspect every module.</p></div>
+      <div class="step-card"><div class="step-num">STEP 02 // UNLOCK</div><h3>Instant Access</h3><p>Enter your email for backup delivery and complete 1-tap UPI/Card checkout in seconds.</p></div>
+      <div class="step-card"><div class="step-num">STEP 03 // DUPLICATE</div><h3>1-Click Into Notion</h3><p>Click "Duplicate" in Notion and your entire command center runs live across phone &amp; laptop.</p></div>
+    </div>
+
     <div class="section-head" id="systems">
+      <div class="tag" style="margin-bottom:10px;">THE SOLUTION // CHOOSE YOUR SYSTEM</div>
       <h2>Choose Your Rank-S Operating System</h2>
       <p>Click <b>See Inside</b> on any card to inspect real screenshots and every database module before unlocking.</p>
     </div>
     <div class="grid" id="grid"></div>
-
-    <div class="section-head" id="how">
-      <h2>Up and Running in 30 Seconds</h2>
-      <p>Zero technical setup. Zero monthly subscriptions. Works on your free Notion account forever.</p>
-    </div>
-    <div class="steps-grid">
-      <div class="step-card"><div class="step-num">STEP 01 // PICK</div><h3>Choose Your OS</h3><p>Select System OS (Life &amp; Fitness), NEET Rank-S OS (720), or JEE Rank-S OS (300) and inspect every module.</p></div>
-      <div class="step-card"><div class="step-num">STEP 02 // UNLOCK</div><h3>Instant Access</h3><p>Enter your email for backup delivery and complete 1-tap UPI/Card checkout in seconds.</p></div>
-      <div class="step-card"><div class="step-num">STEP 03 // DUPLICATE</div><h3>1-Click Into Notion</h3><p>Click "Duplicate" in the top-right corner of Notion and your entire command center is live on phone &amp; laptop.</p></div>
-    </div>
-
-    <div class="section-head">
-      <h2>Why Hunters Switch From 5 Apps to One System</h2>
-      <p>Replace scattered notebooks, habit apps, calorie counters, and spreadsheets with one unified workspace.</p>
-    </div>
-    <div class="cmp-grid">
-      <div class="cmp-box cmp-bad">
-        <h3 style="color:#FCA5A5;">Without Ascension Notion OS</h3>
-        <ul>
-          <li>Tasks scattered across WhatsApp chats, sticky notes &amp; reminders</li>
-          <li>Forgetting which chapters or habits you actually completed this week</li>
-          <li>Zero visibility on wasted focus hours, negative marks, or monthly spending</li>
-          <li>Paying multiple monthly subscriptions for separate trackers</li>
-        </ul>
-      </div>
-      <div class="cmp-box cmp-good">
-        <h3 style="color:#7DD3FC;">With Ascension Notion OS</h3>
-        <ul>
-          <li>Everything synced on <b>one dark executive page</b> across phone &amp; laptop</li>
-          <li>Automated rollups compute <b>Net Balance, Macros, Mastery % &amp; Accuracy %</b></li>
-          <li>31-Day Habit Matrix with live Streaks &amp; XP keeps you consistent daily</li>
-          <li>100% yours forever—no monthly subscription, ever</li>
-        </ul>
-      </div>
-    </div>
 
     <div class="section-head">
       <h2>Built Like a Flagship Productivity System</h2>
