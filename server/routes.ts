@@ -573,7 +573,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         <span class="pill">Works on 100% Free Notion</span>
         <span class="pill">Instant 1-Click Duplicate</span>
         <span class="pill">Mobile, Tablet &amp; Laptop</span>
-        <span class="pill">One-Time Rs. 100 (Worth Rs. 1,000+)</span>
+        <span class="pill">One-Time Lifetime Unlock</span>
       </div>
     </div>
   </div>
@@ -588,18 +588,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     <div class="grid" id="grid"></div>
 
-    <h2 class="section-title">Why These Feel Like a Rs. 1,000+ Command System</h2>
+    <h2 class="section-title">Why Hunters Upgrade to This Command System</h2>
     <div class="value-grid">
       <div class="val-card"><h3>Zero Hardcoded Clutter</h3><p>Finance Net Balance, Daily Macro Totals, Syllabus Mastery %, and Mock Accuracy % calculate automatically via Notion rollups &amp; formulas.</p></div>
       <div class="val-card"><h3>1-Page Executive Flow</h3><p>No maze of 20 empty pages. Your tasks, calendar, 31-day habits, meals, and finances live on one organized screen.</p></div>
-      <div class="val-card"><h3>No Monthly Subscriptions</h3><p>Pay Rs. 100 once via UPI or Card, duplicate into your own free Notion account, and customize forever.</p></div>
-      <div class="val-card"><h3>Instant Delivery</h3><p>No waiting for manual DMs. Your 1-click Notion duplicate link unlocks on screen the second payment completes.</p></div>
+      <div class="val-card"><h3>No Monthly Subscriptions</h3><p>One-time unlock, duplicate into your own free Notion account, and customize forever with zero recurring fees.</p></div>
+      <div class="val-card"><h3>Instant Delivery</h3><p>No waiting for manual DMs. Your 1-click Notion duplicate link unlocks on screen the second you complete checkout.</p></div>
     </div>
 
     <h2 class="section-title">Frequently Asked Questions</h2>
     <div class="faq">
       <details><summary>Do I need a paid Notion plan?</summary><p>No. All 3 templates run 100% on Notion's free personal plan across Android, iOS, Windows, and Mac.</p></details>
-      <details><summary>How do I get the template after paying Rs. 100?</summary><p>Immediately after UPI/Card verification, your 1-click "Open &amp; Duplicate to Notion" button appears right on this page (and is saved against your email).</p></details>
+      <details><summary>How do I get the template after unlocking?</summary><p>Immediately after checkout, your 1-click "Open &amp; Duplicate to Notion" button appears right on this page (and is saved against your email).</p></details>
       <details><summary>Can I edit every database, habit, and goal?</summary><p>Yes. Once duplicated into your workspace, you own it 100% and can rename habits, adjust macro/exam targets, or add rows anytime.</p></details>
     </div>
   </div>
@@ -626,24 +626,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         </div>
       </div>
       <div class="modal-footer">
-        <div class="price-row" style="margin:0;"><span class="old">&#8377;1000</span><span class="new">&#8377;100</span><span class="save-tag">SAVE 90%</span></div>
-        <button class="btn" id="dBuyBtn" style="padding:13px 28px;">Unlock Full OS for &#8377;100 &rarr;</button>
+        <span style="font-size:13.5px;color:#CBD5E1;font-weight:700;">Works on Free Notion &middot; Instant 1-Click Duplicate</span>
+        <button class="btn" id="dBuyBtn" style="padding:13px 28px;">Get Instant Access &rarr;</button>
       </div>
     </div>
   </div>
 
-  <!-- 1-Step Email-in-Checkout Modal -->
+  <!-- 2-Step Checkout Modal (Step 1: Email -> Step 2: Emotional Bridge & Price Reveal) -->
   <div class="modal-backdrop" id="checkoutModal">
     <div class="modal modal-sm">
       <button class="close-x" onclick="closeModal('checkoutModal')">&times;</button>
-      <div class="tag" style="margin-bottom:10px;">INSTANT CHECKOUT</div>
+      <div class="tag" id="cStepTag" style="margin-bottom:10px;">STEP 1 OF 2 // ACCESS</div>
       <h2 id="cTitle" style="margin:0 0 4px;font-size:20px;"></h2>
       <p style="margin:0 0 12px;color:#94A3B8;font-size:13px;">Works on Free Notion &middot; Instant 1-Click Duplicate Link</p>
-      <div class="price-row" style="margin-bottom:8px;"><span class="old">&#8377;1000</span><span class="new">&#8377;100</span><span class="save-tag">90% OFF</span></div>
-      <label style="font-size:12.5px;color:#CBD5E1;font-weight:700;">Where should we send your backup link?</label>
-      <input id="checkoutEmail" type="email" placeholder="you@gmail.com" />
-      <div class="err" id="cErr"></div>
-      <button class="btn" id="cPayBtn" style="width:100%;padding:14px;">Pay &#8377;100 via UPI / Card &rarr;</button>
+
+      <div id="cStep1">
+        <label style="font-size:12.5px;color:#CBD5E1;font-weight:700;">Enter your email to generate your private Notion link:</label>
+        <input id="checkoutEmail" type="email" placeholder="you@gmail.com" />
+        <div class="err" id="cErr"></div>
+        <button class="btn" id="cNextBtn" style="width:100%;padding:14px;">Continue to Unlock &rarr;</button>
+      </div>
+
+      <div id="cStep2" style="display:none;">
+        <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.3);border-radius:14px;padding:14px;margin-bottom:14px;">
+          <div style="font-size:15px;font-weight:800;color:#7DD3FC;margin-bottom:6px;" id="cEmoHead"></div>
+          <div style="font-size:13px;color:#E2E8F0;line-height:1.55;" id="cEmoBody"></div>
+        </div>
+        <div class="price-row" style="margin-bottom:10px;">
+          <span class="old">&#8377;1000</span>
+          <span class="new">&#8377;100</span>
+          <span class="save-tag">LESS THAN A MOVIE</span>
+        </div>
+        <div style="font-size:12px;color:#94A3B8;margin-bottom:12px;line-height:1.5;">
+          &#10003; Lifetime ownership in Free Notion &nbsp;&middot;&nbsp; &#10003; Instant UPI / Card unlock
+        </div>
+        <div class="err" id="cErr2"></div>
+        <button class="btn" id="cPayBtn" style="width:100%;padding:14px;background:#4ADE80;color:#050B14;">Cross the Bridge — Unlock for &#8377;100 &rarr;</button>
+        <button class="btn-outline" id="cBackBtn" style="width:100%;margin-top:8px;padding:9px;font-size:12px;">Change email</button>
+      </div>
     </div>
   </div>
 
@@ -684,11 +704,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       activeCheckoutId = productId;
       document.getElementById("cTitle").textContent = t.name;
       document.getElementById("cErr").textContent = "";
+      document.getElementById("cErr2").textContent = "";
+      document.getElementById("cStepTag").textContent = "STEP 1 OF 2 // YOUR ACCESS";
+      document.getElementById("cStep1").style.display = "block";
+      document.getElementById("cStep2").style.display = "none";
+      if (t.emotionalPitch) {
+        document.getElementById("cEmoHead").textContent = t.emotionalPitch.headline;
+        document.getElementById("cEmoBody").textContent = t.emotionalPitch.body;
+        document.getElementById("cPayBtn").textContent = t.emotionalPitch.cta;
+      }
       openModal("checkoutModal");
       setTimeout(function() { document.getElementById("checkoutEmail").focus(); }, 60);
     }
 
-    document.getElementById("cPayBtn").addEventListener("click", async function() {
+    document.getElementById("cNextBtn").addEventListener("click", function() {
       var errEl = document.getElementById("cErr");
       errEl.textContent = "";
       var email = document.getElementById("checkoutEmail").value.trim();
@@ -697,7 +726,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         document.getElementById("checkoutEmail").focus();
         return;
       }
+      document.getElementById("cStepTag").textContent = "STEP 2 OF 2 // CROSS THE BRIDGE";
+      document.getElementById("cStep1").style.display = "none";
+      document.getElementById("cStep2").style.display = "block";
+    });
+
+    document.getElementById("cBackBtn").addEventListener("click", function() {
+      document.getElementById("cStepTag").textContent = "STEP 1 OF 2 // YOUR ACCESS";
+      document.getElementById("cStep2").style.display = "none";
+      document.getElementById("cStep1").style.display = "block";
+    });
+
+    document.getElementById("cPayBtn").addEventListener("click", async function() {
+      var errEl = document.getElementById("cErr2");
+      errEl.textContent = "";
+      var email = document.getElementById("checkoutEmail").value.trim();
       var btn = this;
+      var origText = btn.textContent;
       btn.disabled = true;
       btn.textContent = "Opening Razorpay...";
       try {
@@ -710,7 +755,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!res.ok) {
           errEl.textContent = order.error || "Could not start payment.";
           btn.disabled = false;
-          btn.textContent = "Pay Rs. 100 via UPI / Card";
+          btn.textContent = origText;
           return;
         }
         var rzp = new Razorpay({
@@ -745,7 +790,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         errEl.textContent = "Network error starting checkout.";
       } finally {
         btn.disabled = false;
-        btn.innerHTML = "Pay &#8377;100 via UPI / Card &rarr;";
+        btn.textContent = origText;
       }
     });
 
@@ -772,10 +817,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 '<ul>' + t.highlights.map(function(h) { return '<li>' + h + '</li>'; }).join('') + '</ul>' +
               '</div>' +
               '<div>' +
-                '<div class="price-row"><span class="old">&#8377;' + t.anchorPriceInr + '</span><span class="new">&#8377;' + t.priceInr + '</span><span class="save-tag">90% OFF</span></div>' +
                 '<div class="btn-row">' +
                   '<button class="btn-outline" onclick="openDetail(\\'' + t.id + '\\')">See Inside</button>' +
-                  '<button class="btn" onclick="openCheckout(\\'' + t.id + '\\')">Unlock &#8377;' + t.priceInr + '</button>' +
+                  '<button class="btn" onclick="openCheckout(\\'' + t.id + '\\')">Get Instant Access</button>' +
                 '</div>' +
               '</div>' +
             '</div>';

@@ -332,6 +332,7 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     highlights: string[];
     modules: { title: string; desc: string }[];
     beforeAfter: { before: string; after: string };
+    emotionalPitch: { headline: string; body: string; cta: string };
   }
 > = {
   sl_system_os: {
@@ -365,6 +366,11 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       before: "Scattered notes, 5 disconnected apps, forgotten habits, and zero visibility on wasted hours or money.",
       after: "One clean Dark Executive Notion page where every checked task, meal, workout, and rupee updates automatically.",
     },
+    emotionalPitch: {
+      headline: "Your dream life is at a ₹100 bridge — less than a movie ticket.",
+      body: "People spend ₹300 on a movie or ₹250 on fast food without thinking twice—then hesitate when it comes to their own physique, focus, and daily discipline. Are you really going to give up on becoming your strongest self for less than a movie? Cross the bridge today.",
+      cta: "Cross the Bridge — Unlock for ₹100 →",
+    },
   },
   sl_neet_os: {
     id: "sl_neet_os",
@@ -396,6 +402,11 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     beforeAfter: {
       before: "Losing track of NCERT revisions, repeating silly negative marks in mocks, and messy mistake notebooks.",
       after: "Every chapter's Mastery %, mock accuracy, and unfixed mistakes tracked live in one Rank-S dashboard.",
+    },
+    emotionalPitch: {
+      headline: "Your white coat & 650+ score are at a ₹100 bridge — less than a movie.",
+      body: "One single MCQ saved from your Error Vault can decide your medical college seat. You wouldn't blink spending ₹200 on a movie or snacks—so don't hold back on your MBBS dream for ₹100. Organize your 98 NCERT chapters today.",
+      cta: "Claim My NEET OS for ₹100 →",
     },
   },
   sl_jee_os: {
@@ -429,6 +440,11 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       before: "Solving random problems with zero revision tracking and losing marks to repeated calculation/approach errors.",
       after: "Structured PCM mastery %, automated mock accuracy diagnostics, and a daily Rank-S study routine.",
     },
+    emotionalPitch: {
+      headline: "Your IIT / NIT rank is at a ₹100 bridge — less than a movie ticket.",
+      body: "One clean PCM revision cycle and mock accuracy fix can shift your JEE percentile by thousands. People waste ₹300 on a weekend movie and forget it in two hours—invest ₹100 once into the system that keeps you sharp until exam day.",
+      cta: "Claim My JEE OS for ₹100 →",
+    },
   },
 };
 
@@ -448,6 +464,7 @@ paymentsRouter.get("/api/templates/catalog", (_req, res) => {
     highlights: t.highlights,
     modules: t.modules,
     beforeAfter: t.beforeAfter,
+    emotionalPitch: t.emotionalPitch,
   }));
   res.json({
     keyId: process.env.RAZORPAY_KEY_ID || "",
