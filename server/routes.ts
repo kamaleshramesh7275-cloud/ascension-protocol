@@ -575,6 +575,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     .stat-box { background:rgba(5,8,17,0.65); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:10px 12px; }
     .stat-box b { display:block; font-size:14px; margin-bottom:2px; }
     .stat-box span { font-size:11.5px; color:#94A3B8; }
+    .hl-red { background:rgba(239,68,68,0.18); color:#FECACA; padding:1px 6px; border-radius:5px; font-weight:600; font-style:normal; }
+    .hl-blue { background:rgba(56,189,248,0.16); color:#BAE6FD; padding:1px 6px; border-radius:5px; font-weight:600; }
+    .hl-green { background:rgba(74,222,128,0.16); color:#BBF7D0; padding:1px 6px; border-radius:5px; font-weight:600; }
+    .mid-cta { text-align:center; margin:0 0 56px; }
+    .mid-cta a { display:inline-block; padding:14px 30px; border-radius:999px; background:#38BDF8; color:#050811; font-weight:800; font-size:14.5px; text-decoration:none; box-shadow:0 10px 30px rgba(56,189,248,0.22); }
+    .guarantee-box { max-width:780px; margin:40px auto 0; background:linear-gradient(90deg, rgba(74,222,128,0.08), rgba(56,189,248,0.08)); border:1px solid rgba(74,222,128,0.28); border-radius:16px; padding:18px 22px; text-align:center; }
+    .guarantee-box b { color:#4ADE80; font-size:14px; display:block; margin-bottom:4px; }
+    .guarantee-box p { margin:0; font-size:13.5px; color:#CBD5E1; line-height:1.5; }
     .value-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:16px; margin-bottom:56px; }
     .val-card { background:#0B1220; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:20px; }
     .val-card h3 { margin:0 0 6px; font-size:15.5px; color:#7DD3FC; }
@@ -634,7 +642,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   <div class="hero">
     <div class="wrap">
-      <div class="tag">(!) SYSTEM ARCHITECT // RANK-S NOTION SYSTEMS</div>
+      <div class="tag">SYSTEM ARCHITECT · RANK-S NOTION SYSTEMS</div>
       <h1>Stop Keeping Your Whole Life in Your Head.</h1>
       <p class="sub">Dark executive Notion operating systems for <b>Life &amp; Fitness</b>, <b>NEET (720)</b>, and <b>JEE (300)</b>. Automated rollups, 31-day habit XP, mock accuracy analyzers &amp; live charts—ready in 10 seconds.</p>
       <div class="social-proof">
@@ -655,7 +663,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   <div class="wrap">
     <div class="unlock-box" id="unlockBox">
-      <div class="tag" style="color:#4ADE80;border-color:rgba(74,222,128,0.4);">PAYMENT VERIFIED // TEMPLATE UNLOCKED</div>
+      <div class="tag" style="color:#4ADE80;border-color:rgba(74,222,128,0.4);">PAYMENT VERIFIED · TEMPLATE UNLOCKED</div>
       <h2 id="unlockTitle" style="margin:10px 0 6px;">Your Notion OS is Ready</h2>
       <p class="sub" style="margin-bottom:8px;">Click below to open and duplicate it directly into your Notion workspace.</p>
       <a class="unlock-btn" id="unlockLink" href="#" target="_blank" rel="noopener">Open &amp; Duplicate to Notion</a>
@@ -669,24 +677,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     <div class="pain-timeline">
       <div class="pain-card">
-        <div class="pain-time">07:30 AM // THE FOG</div>
+        <div class="pain-time">07:30 AM · THE FOG</div>
         <h3>Waking Up With No Clear Mission</h3>
-        <p>"I woke up motivated... then lost 40 minutes scrolling because my tasks were buried in random notes and chats."</p>
+        <p>"I woke up motivated... then <span class="hl-red">lost 40 minutes scrolling</span> because my tasks were buried in random notes and chats."</p>
       </div>
       <div class="pain-card">
-        <div class="pain-time">02:15 PM // SCATTERED BRAIN</div>
+        <div class="pain-time">02:15 PM · SCATTERED BRAIN</div>
         <h3>Busy All Day, Zero Real Progress</h3>
-        <p>"3 sticky notes, 2 WhatsApp messages to myself, and a half-filled notebook. I worked hard—yet nothing important moved."</p>
+        <p>"3 sticky notes, 2 WhatsApp messages to myself, and a half-filled notebook. I worked hard—yet <span class="hl-red">nothing important moved</span>."</p>
       </div>
       <div class="pain-card">
-        <div class="pain-time">06:40 PM // SILENT LEAKS</div>
+        <div class="pain-time">06:40 PM · SILENT LEAKS</div>
         <h3>Where Did My Time &amp; Money Go?</h3>
-        <p>"Another workout skipped. Another chapter unrevised. Another evening gone—with no idea what I actually achieved this week."</p>
+        <p>"Another workout skipped. Another chapter unrevised. Another evening gone—with <span class="hl-red">no idea what I achieved</span> this week."</p>
       </div>
       <div class="pain-card">
-        <div class="pain-time">11:47 PM // THE REGRET</div>
+        <div class="pain-time">11:47 PM · THE REGRET</div>
         <h3>Staring at the Ceiling Knowing You Can Do More</h3>
-        <p>"I know I have Rank-S potential inside me. What hurts isn't failing—it's watching another day pass without a system."</p>
+        <p>"I know I have Rank-S potential inside me. What hurts isn't failing—it's <span class="hl-red">watching another day pass</span> without a system."</p>
       </div>
     </div>
 
@@ -697,9 +705,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           <span class="mode-pill red"><span class="dot-pulse dot-red"></span> DRIFTING</span>
         </div>
         <ul>
-          <li>Goals stay vague wishes instead of tracked daily numbers</li>
-          <li>Same exam &amp; training mistakes repeated every single week</li>
-          <li>Habits die on Day 4 because there is no visible streak or XP</li>
+          <li>Goals stay <span class="hl-red">vague wishes</span> instead of tracked daily numbers</li>
+          <li>Same exam &amp; training <span class="hl-red">mistakes repeated</span> every single week</li>
+          <li>Habits die on Day 4 because there is <span class="hl-red">no visible streak or XP</span></li>
         </ul>
         <div class="stat-mini">
           <div class="stat-box"><b style="color:#FCA5A5;">2+ hrs / day</b><span>Lost to friction &amp; drift</span></div>
@@ -712,9 +720,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           <span class="mode-pill blue"><span class="dot-pulse dot-blue"></span> IN CONTROL</span>
         </div>
         <ul>
-          <li>Open one dark screen and execute today's exact priorities</li>
-          <li>Live rollups compute <b>Net Balance, Macros, Mastery % &amp; Accuracy %</b></li>
-          <li>31-Day Habit XP &amp; Error Vault lock in daily consistency</li>
+          <li><span class="hl-blue">Open one dark screen</span> and execute today's exact priorities</li>
+          <li>Live rollups compute <span class="hl-green">Net Balance, Macros, Mastery % &amp; Accuracy %</span></li>
+          <li><span class="hl-blue">31-Day Habit XP &amp; Error Vault</span> lock in daily consistency</li>
         </ul>
         <div class="stat-mini">
           <div class="stat-box"><b style="color:#4ADE80;">10 Seconds</b><span>To know your exact mission</span></div>
@@ -723,18 +731,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       </div>
     </div>
 
+    <div class="mid-cta">
+      <a href="#systems">Switch to Rank-S Mode — Choose Your System &darr;</a>
+    </div>
+
     <div class="section-head" id="how">
       <h2>How It Changes Your Day in 30 Seconds</h2>
       <p>Zero technical setup. Zero monthly subscriptions. Works on your free Notion account forever.</p>
     </div>
     <div class="steps-grid">
-      <div class="step-card"><div class="step-num">STEP 01 // PICK</div><h3>Choose Your OS</h3><p>Select System OS (Life &amp; Fitness), NEET Rank-S OS (720), or JEE Rank-S OS (300) below and inspect every module.</p></div>
-      <div class="step-card"><div class="step-num">STEP 02 // UNLOCK</div><h3>Instant Access</h3><p>Enter your email for backup delivery and complete 1-tap UPI/Card checkout in seconds.</p></div>
-      <div class="step-card"><div class="step-num">STEP 03 // DUPLICATE</div><h3>1-Click Into Notion</h3><p>Click "Duplicate" in Notion and your entire command center runs live across phone &amp; laptop.</p></div>
+      <div class="step-card"><div class="step-num">STEP 01 · PICK</div><h3>Choose Your OS</h3><p>Select System OS (Life &amp; Fitness), NEET Rank-S OS (720), or JEE Rank-S OS (300) below and inspect every module.</p></div>
+      <div class="step-card"><div class="step-num">STEP 02 · UNLOCK</div><h3>Instant Access</h3><p>Enter your email for backup delivery and complete 1-tap UPI/Card checkout in seconds.</p></div>
+      <div class="step-card"><div class="step-num">STEP 03 · DUPLICATE</div><h3>1-Click Into Notion</h3><p>Click "Duplicate" in Notion and your entire command center runs live across phone &amp; laptop.</p></div>
     </div>
 
     <div class="section-head" id="systems">
-      <div class="tag" style="margin-bottom:10px;">THE SOLUTION // CHOOSE YOUR SYSTEM</div>
+      <div class="tag" style="margin-bottom:10px;">THE SOLUTION · CHOOSE YOUR SYSTEM</div>
       <h2>Choose Your Rank-S Operating System</h2>
       <p>Click <b>See Inside</b> on any card to inspect real screenshots and every database module before unlocking.</p>
     </div>
@@ -762,6 +774,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <details><summary>Can I use it on my phone and laptop together?</summary><p>Yes. Because it runs natively in Notion's cloud, every checkbox you tick on your phone syncs live to your laptop.</p></details>
       <details><summary>Can I edit every database, habit, and goal?</summary><p>Yes. Once you click Duplicate, it lives in your private Notion workspace and you own 100% of it forever.</p></details>
       <details><summary>What if I'm a complete beginner to Notion?</summary><p>You don't need to build anything—every database, filter, formula, and quick-action button is already set up for you.</p></details>
+    </div>
+
+    <div class="guarantee-box">
+      <b>100% Instant Ownership · Zero Recurring Fees</b>
+      <p>Works on Free Notion forever across mobile and laptop. Duplicate in 1 click, customize everything, and start executing today.</p>
     </div>
   </div>
 
@@ -805,7 +822,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   <div class="modal-backdrop" id="checkoutModal">
     <div class="modal modal-sm">
       <button class="close-x" onclick="closeModal('checkoutModal')">&times;</button>
-      <div class="tag" id="cStepTag" style="margin-bottom:10px;">STEP 1 OF 2 // ACCESS</div>
+      <div class="tag" id="cStepTag" style="margin-bottom:10px;">STEP 1 OF 2 · ACCESS</div>
       <h2 id="cTitle" style="margin:0 0 4px;font-size:20px;"></h2>
       <p style="margin:0 0 12px;color:#94A3B8;font-size:13px;">Works on Free Notion &middot; Instant 1-Click Duplicate Link</p>
 
@@ -895,7 +912,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       document.getElementById("cTitle").textContent = t.name;
       document.getElementById("cErr").textContent = "";
       document.getElementById("cErr2").textContent = "";
-      document.getElementById("cStepTag").textContent = "STEP 1 OF 2 // YOUR ACCESS";
+      document.getElementById("cStepTag").textContent = "STEP 1 OF 2 · YOUR ACCESS";
       document.getElementById("cStep1").style.display = "block";
       document.getElementById("cStep2").style.display = "none";
       if (t.emotionalPitch) {
@@ -916,13 +933,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         document.getElementById("checkoutEmail").focus();
         return;
       }
-      document.getElementById("cStepTag").textContent = "STEP 2 OF 2 // CROSS THE BRIDGE";
+      document.getElementById("cStepTag").textContent = "STEP 2 OF 2 · CROSS THE BRIDGE";
       document.getElementById("cStep1").style.display = "none";
       document.getElementById("cStep2").style.display = "block";
     });
 
     document.getElementById("cBackBtn").addEventListener("click", function() {
-      document.getElementById("cStepTag").textContent = "STEP 1 OF 2 // YOUR ACCESS";
+      document.getElementById("cStepTag").textContent = "STEP 1 OF 2 · YOUR ACCESS";
       document.getElementById("cStep2").style.display = "none";
       document.getElementById("cStep1").style.display = "block";
     });
