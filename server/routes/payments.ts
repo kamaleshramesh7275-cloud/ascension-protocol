@@ -331,17 +331,17 @@ export const NOTION_TEMPLATE_CATALOG: Record<
   sl_system_os: {
     id: "sl_system_os",
     name: "Solo Leveling System OS",
-    subtitle: "Life, Fitness, Workout & Monarch Habits",
+    subtitle: "All-in-One Life, Fitness, Habits & Finance OS",
     anchorPriceInr: 1000,
     priceInr: 100,
     amountPaise: 10000,
     envUrlKey: "NOTION_SYSTEM_OS_URL",
-    fallbackUrl: "https://github.com/kamaleshramesh7275-cloud/ascension-protocol/tree/main/notion-templates/01_Solo_Leveling_System_OS",
+    fallbackUrl: "https://fuschia-molybdenum-314.notion.site/4336d8036bd880778ee4d5ccdea95d78?source=copy_link",
     highlights: [
-      "Daily Quest Ultimatum + Streak Shield Tracker",
-      "Workout & Progressive Overload PR Log",
-      "Dynamic Calorie/Macro & Rank E->SSS Formulas",
-      "Sovereign Time-Capital Ledger",
+      "Overview, Calendar, Upcoming & Eisenhower Task Engine",
+      "31-Day Habit Matrix (XP + Streaks) & Mindset Tracker",
+      "Finance Summary & Daily Macro Rollups + Shopping List",
+      "Workout Overload Log + Live Precise Goals Bar Chart",
     ],
   },
   sl_neet_os: {
