@@ -503,130 +503,285 @@ export async function registerRoutes(app: Express): Promise<Server> {
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#050B14; color:#F8FAFC; padding:28px 16px 60px; }
-    .wrap { max-width:980px; margin:0 auto; }
-    .hero { text-align:center; margin-bottom:28px; }
-    .tag { color:#7DD3FC; font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; }
-    h1 { font-size:32px; margin:10px 0 8px; }
-    .sub { color:#94A3B8; font-size:15px; max-width:600px; margin:0 auto 20px; line-height:1.5; }
-    .email-bar { max-width:440px; margin:0 auto 28px; }
-    input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #182942; background:#0B1422; color:#fff; font-size:15px; outline:none; }
-    input[type=email]:focus { border-color:#38BDF8; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; }
-    .card { background:#0B1422; border:1px solid #182942; border-radius:16px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; }
-    .card:hover { border-color:#38BDF8; }
-    .badge { display:inline-block; background:rgba(56,189,248,0.14); color:#7DD3FC; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; margin-bottom:10px; }
-    h2 { font-size:20px; margin:0 0 4px; }
-    .desc { color:#94A3B8; font-size:13px; margin:0 0 14px; }
+    body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#050B14; color:#F8FAFC; padding:0 16px 72px; }
+    .wrap { max-width:1060px; margin:0 auto; }
+    .hero { position:relative; text-align:center; padding:42px 20px 32px; border-radius:0 0 24px 24px; background:linear-gradient(180deg, rgba(11,20,34,0.72) 0%, #050B14 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; border-bottom:1px solid #182942; margin-bottom:28px; }
+    .tag { display:inline-block; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#7DD3FC; font-size:11px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; padding:5px 12px; border-radius:999px; }
+    h1 { font-size:clamp(26px, 4vw, 38px); margin:14px 0 10px; letter-spacing:-0.02em; }
+    .sub { color:#CBD5E1; font-size:15.5px; max-width:650px; margin:0 auto 20px; line-height:1.55; }
+    .trust-row { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+    .pill { background:rgba(15,23,42,0.85); border:1px solid #1E293B; color:#E2E8F0; font-size:12.5px; font-weight:600; padding:6px 13px; border-radius:999px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; margin-bottom:40px; }
+    .card { background:#0B1422; border:1px solid #182942; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.18s ease, border-color 0.18s ease; }
+    .card:hover { transform:translateY(-3px); border-color:#38BDF8; }
+    .card-cover { position:relative; height:145px; background:linear-gradient(180deg, rgba(5,11,20,0.2) 0%, #0B1422 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; padding:14px 16px; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; }
+    .card-top-badges { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .badge { display:inline-block; background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.35); color:#7DD3FC; font-size:10.5px; font-weight:800; padding:4px 10px; border-radius:999px; }
+    .db-chip { background:rgba(15,23,42,0.85); color:#94A3B8; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; border:1px solid #1E293B; }
+    .card-body { padding:18px 20px 20px; display:flex; flex-direction:column; flex:1; justify-content:space-between; }
+    .card-title { font-size:21px; margin:0 0 4px; cursor:pointer; }
+    .desc { color:#94A3B8; font-size:13.5px; margin:0 0 14px; }
     ul { padding-left:18px; margin:0 0 18px; color:#CBD5E1; font-size:13.5px; line-height:1.65; }
-    .price-row { display:flex; align-items:baseline; gap:10px; margin-bottom:14px; }
+    .price-row { display:flex; align-items:baseline; gap:10px; margin-bottom:12px; }
     .old { color:#64748B; text-decoration:line-through; font-size:16px; font-weight:700; }
     .new { color:#4ADE80; font-size:28px; font-weight:900; }
-    .btn { width:100%; padding:14px; border-radius:999px; border:none; background:#FFFFFF; color:#050B14; font-size:15px; font-weight:800; cursor:pointer; }
-    .btn:disabled { opacity:0.5; cursor:not-allowed; }
-    .unlock-box { display:none; max-width:560px; margin:24px auto 0; background:#08101C; border:1.5px solid #4ADE80; border-radius:16px; padding:24px; text-align:center; }
-    .unlock-btn { display:inline-block; margin-top:14px; padding:14px 28px; border-radius:999px; background:#38BDF8; color:#050B14; font-weight:900; text-decoration:none; }
-    .err { color:#EF4444; text-align:center; font-size:13px; min-height:20px; margin-bottom:12px; }
+    .save-tag { font-size:11px; font-weight:800; color:#4ADE80; background:rgba(74,222,128,0.12); padding:3px 8px; border-radius:6px; }
+    .btn-row { display:grid; grid-template-columns:1fr 1.35fr; gap:10px; }
+    .btn-outline { padding:12px 10px; border-radius:999px; border:1px solid #334155; background:transparent; color:#E2E8F0; font-size:13.5px; font-weight:700; cursor:pointer; }
+    .btn-outline:hover { border-color:#38BDF8; color:#fff; }
+    .btn { padding:12px 14px; border-radius:999px; border:none; background:#FFFFFF; color:#050B14; font-size:14px; font-weight:800; cursor:pointer; }
+    .btn:hover { background:#E0F2FE; }
+    .section-title { font-size:22px; margin:0 0 14px; text-align:center; }
+    .value-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:38px; }
+    .val-card { background:#0B1422; border:1px solid #182942; border-radius:14px; padding:18px; }
+    .val-card h3 { margin:0 0 6px; font-size:15px; color:#7DD3FC; }
+    .val-card p { margin:0; font-size:13px; color:#94A3B8; line-height:1.5; }
+    .faq { max-width:740px; margin:0 auto; display:grid; gap:10px; }
+    details { background:#0B1422; border:1px solid #182942; border-radius:12px; padding:14px 18px; }
+    summary { font-weight:700; font-size:14.5px; cursor:pointer; color:#F8FAFC; }
+    details p { margin:10px 0 0; font-size:13.5px; color:#94A3B8; line-height:1.55; }
+    .unlock-box { display:none; max-width:580px; margin:0 auto 28px; background:#08101C; border:1.5px solid #4ADE80; border-radius:18px; padding:26px; text-align:center; }
+    .unlock-btn { display:inline-block; margin-top:14px; padding:14px 30px; border-radius:999px; background:#38BDF8; color:#050B14; font-weight:900; text-decoration:none; }
+    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(2,6,14,0.82); backdrop-filter:blur(6px); z-index:999; align-items:center; justify-content:center; padding:16px; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:100%; max-width:760px; max-height:90vh; overflow-y:auto; background:#0B1422; border:1px solid #263B5E; border-radius:20px; box-shadow:0 24px 60px rgba(0,0,0,0.65); position:relative; }
+    .modal-sm { max-width:440px; padding:24px; }
+    .modal-hero { position:relative; height:170px; background:linear-gradient(180deg, rgba(5,11,20,0.25) 0%, #0B1422 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; padding:20px 24px; display:flex; flex-direction:column; justify-content:flex-end; }
+    .close-x { position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:999px; border:1px solid #334155; background:rgba(5,11,20,0.85); color:#fff; font-size:18px; cursor:pointer; }
+    .modal-body { padding:20px 24px 24px; }
+    .mod-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin:16px 0 20px; }
+    .mod-item { background:#060D18; border:1px solid #182942; border-radius:12px; padding:13px; }
+    .mod-item b { display:block; font-size:13.5px; color:#7DD3FC; margin-bottom:4px; }
+    .mod-item span { font-size:12.5px; color:#94A3B8; line-height:1.45; }
+    .ba-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; }
+    .ba-box { padding:14px; border-radius:12px; font-size:13px; line-height:1.5; }
+    .ba-before { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); color:#FCA5A5; }
+    .ba-after { background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.28); color:#BBF7D0; }
+    .modal-footer { position:sticky; bottom:0; background:#0B1422; border-top:1px solid #182942; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #263B5E; background:#050B14; color:#fff; font-size:15px; outline:none; margin:12px 0 8px; }
+    input[type=email]:focus { border-color:#38BDF8; }
+    .err { color:#EF4444; font-size:13px; min-height:18px; margin-bottom:10px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="hero">
+  <div class="hero">
+    <div class="wrap">
       <div class="tag">(!) SYSTEM ARCHITECT // INSTANT NOTION OS</div>
-      <h1>Solo Leveling Notion OS Templates</h1>
-      <p class="sub">Worth ₹1,000+ each. Get instant lifetime Notion access for <b>₹100 only</b> via UPI / Card — zero waiting.</p>
+      <h1>Stop Keeping Your Whole Life in Your Head.</h1>
+      <p class="sub">Dark executive Notion operating systems for <b>Life &amp; Fitness</b>, <b>NEET (720)</b>, and <b>JEE (300)</b>. Automated formulas, rollups, 31-day habit XP &amp; live charts—built to use every single day.</p>
+      <div class="trust-row">
+        <span class="pill">Works on 100% Free Notion</span>
+        <span class="pill">Instant 1-Click Duplicate</span>
+        <span class="pill">Mobile, Tablet &amp; Laptop</span>
+        <span class="pill">One-Time Rs. 100 (Worth Rs. 1,000+)</span>
+      </div>
     </div>
+  </div>
 
-    <div class="email-bar">
-      <input id="buyerEmail" type="email" placeholder="Enter your email for instant Notion delivery" />
-    </div>
-    <div class="err" id="errBox"></div>
-
+  <div class="wrap">
     <div class="unlock-box" id="unlockBox">
-      <div class="tag" style="color:#4ADE80;">PAYMENT VERIFIED // TEMPLATE UNLOCKED</div>
-      <h2 id="unlockTitle" style="margin-top:8px;">Your Notion OS is Ready</h2>
+      <div class="tag" style="color:#4ADE80;border-color:rgba(74,222,128,0.4);">PAYMENT VERIFIED // TEMPLATE UNLOCKED</div>
+      <h2 id="unlockTitle" style="margin:10px 0 6px;">Your Notion OS is Ready</h2>
       <p class="sub" style="margin-bottom:8px;">Click below to open and duplicate it directly into your Notion workspace.</p>
       <a class="unlock-btn" id="unlockLink" href="#" target="_blank" rel="noopener">Open &amp; Duplicate to Notion</a>
     </div>
 
     <div class="grid" id="grid"></div>
+
+    <h2 class="section-title">Why These Feel Like a Rs. 1,000+ Command System</h2>
+    <div class="value-grid">
+      <div class="val-card"><h3>Zero Hardcoded Clutter</h3><p>Finance Net Balance, Daily Macro Totals, Syllabus Mastery %, and Mock Accuracy % calculate automatically via Notion rollups &amp; formulas.</p></div>
+      <div class="val-card"><h3>1-Page Executive Flow</h3><p>No maze of 20 empty pages. Your tasks, calendar, 31-day habits, meals, and finances live on one organized screen.</p></div>
+      <div class="val-card"><h3>No Monthly Subscriptions</h3><p>Pay Rs. 100 once via UPI or Card, duplicate into your own free Notion account, and customize forever.</p></div>
+      <div class="val-card"><h3>Instant Delivery</h3><p>No waiting for manual DMs. Your 1-click Notion duplicate link unlocks on screen the second payment completes.</p></div>
+    </div>
+
+    <h2 class="section-title">Frequently Asked Questions</h2>
+    <div class="faq">
+      <details><summary>Do I need a paid Notion plan?</summary><p>No. All 3 templates run 100% on Notion's free personal plan across Android, iOS, Windows, and Mac.</p></details>
+      <details><summary>How do I get the template after paying Rs. 100?</summary><p>Immediately after UPI/Card verification, your 1-click "Open &amp; Duplicate to Notion" button appears right on this page (and is saved against your email).</p></details>
+      <details><summary>Can I edit every database, habit, and goal?</summary><p>Yes. Once duplicated into your workspace, you own it 100% and can rename habits, adjust macro/exam targets, or add rows anytime.</p></details>
+    </div>
+  </div>
+
+  <!-- Full Product Detail Modal -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <button class="close-x" onclick="closeModal('detailModal')">&times;</button>
+      <div class="modal-hero">
+        <span class="badge" id="dTag" style="width:fit-content;margin-bottom:8px;"></span>
+        <h2 id="dTitle" style="margin:0;font-size:24px;"></h2>
+        <p id="dSub" style="margin:4px 0 0;color:#CBD5E1;font-size:13.5px;"></p>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <span class="db-chip" id="dDbCount"></span>
+          <span class="db-chip" id="dAudience"></span>
+        </div>
+        <h3 style="margin:12px 0 6px;font-size:15px;color:#E2E8F0;">Everything Included Inside</h3>
+        <div class="mod-grid" id="dModules"></div>
+        <div class="ba-grid">
+          <div class="ba-box ba-before"><b>Without This OS</b><br/><span id="dBefore"></span></div>
+          <div class="ba-box ba-after"><b>With This OS</b><br/><span id="dAfter"></span></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="price-row" style="margin:0;"><span class="old">&#8377;1000</span><span class="new">&#8377;100</span><span class="save-tag">SAVE 90%</span></div>
+        <button class="btn" id="dBuyBtn" style="padding:13px 28px;">Unlock Full OS for &#8377;100 &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1-Step Email-in-Checkout Modal -->
+  <div class="modal-backdrop" id="checkoutModal">
+    <div class="modal modal-sm">
+      <button class="close-x" onclick="closeModal('checkoutModal')">&times;</button>
+      <div class="tag" style="margin-bottom:10px;">INSTANT CHECKOUT</div>
+      <h2 id="cTitle" style="margin:0 0 4px;font-size:20px;"></h2>
+      <p style="margin:0 0 12px;color:#94A3B8;font-size:13px;">Works on Free Notion &middot; Instant 1-Click Duplicate Link</p>
+      <div class="price-row" style="margin-bottom:8px;"><span class="old">&#8377;1000</span><span class="new">&#8377;100</span><span class="save-tag">90% OFF</span></div>
+      <label style="font-size:12.5px;color:#CBD5E1;font-weight:700;">Where should we send your backup link?</label>
+      <input id="checkoutEmail" type="email" placeholder="you@gmail.com" />
+      <div class="err" id="cErr"></div>
+      <button class="btn" id="cPayBtn" style="width:100%;padding:14px;">Pay &#8377;100 via UPI / Card &rarr;</button>
+    </div>
   </div>
 
   <script>
-    const grid = document.getElementById("grid");
-    const errBox = document.getElementById("errBox");
+    var CATALOG = {};
+    var activeCheckoutId = null;
 
-    fetch("/api/templates/catalog")
-      .then(r => r.json())
-      .then(data => {
-        (data.templates || []).forEach(t => {
-          const card = document.createElement("div");
-          card.className = "card";
-          card.innerHTML =
-            '<div>' +
-              '<span class="badge">WORTH ₹' + t.anchorPriceInr + ' -> 90% OFF</span>' +
-              '<h2>' + t.name + '</h2>' +
-              '<p class="desc">' + t.subtitle + '</p>' +
-              '<ul>' + t.highlights.map(h => '<li>' + h + '</li>').join('') + '</ul>' +
-            '</div>' +
-            '<div>' +
-              '<div class="price-row"><span class="old">₹' + t.anchorPriceInr + '</span><span class="new">₹' + t.priceInr + '</span></div>' +
-              '<button class="btn" onclick="buyTemplate(\\'' + t.id + '\\')">Unlock for ₹' + t.priceInr + '</button>' +
-            '</div>';
-          grid.appendChild(card);
-        });
-      });
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
-    async function buyTemplate(productId) {
-      errBox.textContent = "";
-      const email = document.getElementById("buyerEmail").value.trim();
+    document.getElementById("detailModal").addEventListener("click", function(e) { if (e.target === this) closeModal("detailModal"); });
+    document.getElementById("checkoutModal").addEventListener("click", function(e) { if (e.target === this) closeModal("checkoutModal"); });
+
+    function openDetail(productId) {
+      var t = CATALOG[productId];
+      if (!t) return;
+      document.getElementById("dTag").textContent = t.tag || "NOTION OS";
+      document.getElementById("dTitle").textContent = t.name;
+      document.getElementById("dSub").textContent = t.subtitle;
+      document.getElementById("dDbCount").textContent = t.dbCount || "Connected Databases";
+      document.getElementById("dAudience").textContent = t.audience || "";
+      document.getElementById("dBefore").textContent = (t.beforeAfter && t.beforeAfter.before) || "";
+      document.getElementById("dAfter").textContent = (t.beforeAfter && t.beforeAfter.after) || "";
+      var modHtml = (t.modules || []).map(function(m) {
+        return '<div class="mod-item"><b>' + m.title + '</b><span>' + m.desc + '</span></div>';
+      }).join("");
+      document.getElementById("dModules").innerHTML = modHtml;
+      document.getElementById("dBuyBtn").onclick = function() {
+        closeModal("detailModal");
+        openCheckout(productId);
+      };
+      openModal("detailModal");
+    }
+
+    function openCheckout(productId) {
+      var t = CATALOG[productId];
+      if (!t) return;
+      activeCheckoutId = productId;
+      document.getElementById("cTitle").textContent = t.name;
+      document.getElementById("cErr").textContent = "";
+      openModal("checkoutModal");
+      setTimeout(function() { document.getElementById("checkoutEmail").focus(); }, 60);
+    }
+
+    document.getElementById("cPayBtn").addEventListener("click", async function() {
+      var errEl = document.getElementById("cErr");
+      errEl.textContent = "";
+      var email = document.getElementById("checkoutEmail").value.trim();
       if (!email || !email.includes("@")) {
-        errBox.textContent = "Please enter your email address above first.";
-        document.getElementById("buyerEmail").focus();
+        errEl.textContent = "Please enter a valid email address.";
+        document.getElementById("checkoutEmail").focus();
         return;
       }
+      var btn = this;
+      btn.disabled = true;
+      btn.textContent = "Opening Razorpay...";
       try {
-        const res = await fetch("/api/templates/create-order", {
+        var res = await fetch("/api/templates/create-order", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ productId, buyerEmail: email })
+          body: JSON.stringify({ productId: activeCheckoutId, buyerEmail: email })
         });
-        const order = await res.json();
+        var order = await res.json();
         if (!res.ok) {
-          errBox.textContent = order.error || "Could not start payment.";
+          errEl.textContent = order.error || "Could not start payment.";
+          btn.disabled = false;
+          btn.textContent = "Pay Rs. 100 via UPI / Card";
           return;
         }
-        const rzp = new Razorpay({
+        var rzp = new Razorpay({
           key: order.keyId,
           amount: order.amount,
           currency: order.currency,
           name: "Ascension Protocol",
           description: order.product.name,
           order_id: order.orderId,
-          prefill: { email },
+          prefill: { email: email },
           theme: { color: "#38BDF8" },
-          handler: async function (resp) {
-            const vRes = await fetch("/api/templates/verify-payment", {
+          handler: async function(resp) {
+            var vRes = await fetch("/api/templates/verify-payment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...resp, productId })
+              body: JSON.stringify(Object.assign({}, resp, { productId: activeCheckoutId }))
             });
-            const vData = await vRes.json();
+            var vData = await vRes.json();
+            closeModal("checkoutModal");
             if (vData.success) {
               document.getElementById("unlockTitle").textContent = vData.productName + " Unlocked!";
               document.getElementById("unlockLink").href = vData.notionUrl;
               document.getElementById("unlockBox").style.display = "block";
               window.scrollTo({ top: 0, behavior: "smooth" });
             } else {
-              errBox.textContent = vData.error || "Verification failed.";
+              alert(vData.error || "Verification failed.");
             }
           }
         });
         rzp.open();
       } catch (e) {
-        errBox.textContent = "Network error starting checkout.";
+        errEl.textContent = "Network error starting checkout.";
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "Pay &#8377;100 via UPI / Card &rarr;";
       }
-    }
+    });
+
+    fetch("/api/templates/catalog")
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var grid = document.getElementById("grid");
+        (data.templates || []).forEach(function(t) {
+          CATALOG[t.id] = t;
+          var card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML =
+            '<div class="card-cover" onclick="openDetail(\\'' + t.id + '\\')">' +
+              '<div class="card-top-badges">' +
+                '<span class="badge">' + (t.tag || 'NOTION OS') + '</span>' +
+                '<span class="db-chip">' + (t.dbCount || '') + '</span>' +
+              '</div>' +
+              '<span style="font-size:11.5px;color:#CBD5E1;font-weight:700;">Click to inspect full system &rarr;</span>' +
+            '</div>' +
+            '<div class="card-body">' +
+              '<div>' +
+                '<h2 class="card-title" onclick="openDetail(\\'' + t.id + '\\')">' + t.name + '</h2>' +
+                '<p class="desc">' + t.subtitle + '</p>' +
+                '<ul>' + t.highlights.map(function(h) { return '<li>' + h + '</li>'; }).join('') + '</ul>' +
+              '</div>' +
+              '<div>' +
+                '<div class="price-row"><span class="old">&#8377;' + t.anchorPriceInr + '</span><span class="new">&#8377;' + t.priceInr + '</span><span class="save-tag">90% OFF</span></div>' +
+                '<div class="btn-row">' +
+                  '<button class="btn-outline" onclick="openDetail(\\'' + t.id + '\\')">See Inside</button>' +
+                  '<button class="btn" onclick="openCheckout(\\'' + t.id + '\\')">Unlock &#8377;' + t.priceInr + '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          grid.appendChild(card);
+        });
+      });
   </script>
 </body>
 </html>`);

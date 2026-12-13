@@ -320,18 +320,28 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     id: string;
     name: string;
     subtitle: string;
+    tag: string;
+    dbCount: string;
+    audience: string;
+    coverUrl: string;
     anchorPriceInr: number;
     priceInr: number;
     amountPaise: number;
     envUrlKey: string;
     fallbackUrl: string;
     highlights: string[];
+    modules: { title: string; desc: string }[];
+    beforeAfter: { before: string; after: string };
   }
 > = {
   sl_system_os: {
     id: "sl_system_os",
     name: "Solo Leveling System OS",
     subtitle: "All-in-One Life, Fitness, Habits & Finance OS",
+    tag: "BESTSELLER // LIFE & FITNESS",
+    dbCount: "13 Connected Databases",
+    audience: "Built for builders, gym-goers, students & self-improvement hunters",
+    coverUrl: "/solo-leveling-cover.jpg",
     anchorPriceInr: 1000,
     priceInr: 100,
     amountPaise: 10000,
@@ -343,11 +353,27 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       "Finance Summary & Daily Macro Rollups + Shopping List",
       "Workout Overload Log + Live Precise Goals Bar Chart",
     ],
+    modules: [
+      { title: "Overview & Eisenhower Engine", desc: "Active Daily Quests Table + Calendar + Sun–Sat Upcoming List + 1-tap + New Task & + Log Expense buttons." },
+      { title: "31-Day Habit Matrix & XP", desc: "9 core habits with live Progress %, Streak counter, XP formula (Completed Days x 10), and 31-day visual bar." },
+      { title: "Mindset & Time-Capital ROI", desc: "Daily Energy/Focus/Motivation (1–5) tracker + Focus vs. Distraction INR ROI ledger." },
+      { title: "Finance Summary Rollups", desc: "Automatic Total Income, Total Expenses, and Net Balance (INR) calculated live from Finance Tracker." },
+      { title: "Meal Planner, Macros & Shopping", desc: "Breakfast/Lunch/Dinner/Snack Board + Daily Macro Totals (Calories & Protein) + auto-clearing Shopping List." },
+      { title: "Workout Overload & Goals Chart", desc: "Est 1RM & Total Volume formulas + Precise Goals Gallery + Native Interactive Notion Bar Chart." },
+    ],
+    beforeAfter: {
+      before: "Scattered notes, 5 disconnected apps, forgotten habits, and zero visibility on wasted hours or money.",
+      after: "One clean Dark Executive Notion page where every checked task, meal, workout, and rupee updates automatically.",
+    },
   },
   sl_neet_os: {
     id: "sl_neet_os",
     name: "Solo Leveling NEET Rank-S OS",
     subtitle: "Medical Entrance 720-Mark Command",
+    tag: "MEDICAL // 720-MARK SYSTEM",
+    dbCount: "7 Exam Databases",
+    audience: "Built for NEET 2026/2027 aspirants, droppers & Class 11–12 PCB students",
+    coverUrl: "/solo-leveling-cover.jpg",
     anchorPriceInr: 1000,
     priceInr: 100,
     amountPaise: 10000,
@@ -359,11 +385,27 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       "31-Day Habit Matrix (XP + Streaks) & Mindset Tracker",
       "Error & Formula Vault + Precise Exam Goals",
     ],
+    modules: [
+      { title: "4 Subject Pillars (PCB)", desc: "Biology (360), Chemistry (180), Physics (180), and 720-Mark Mocks organized on one single command page." },
+      { title: "NCERT Syllabus Boss Tracker", desc: "Track every chapter across Concept Done, PYQs Done, Rev 1, and Rev 2 with automatic Mastery % formula." },
+      { title: "720-Mark Mock Test Analyzer", desc: "Log Correct, Wrong & Unattempted—instantly computes Net Score (4C - W), Negative Marks Lost, and Accuracy %." },
+      { title: "Error & Formula Vault", desc: "Log NCERT Fact, Calculation, Formula & Concept Gap mistakes with a Fixed checkbox so you never repeat errors." },
+      { title: "Daily Study Quests & Calendar", desc: "Active study tasks, Calendar view, Sun–Sat Weekday planner, and + New Study Task quick button." },
+      { title: "31-Day Habits, Mindset & Exam Strategy", desc: "Track sleep, 50m study raids, Energy/Focus/Motivation, and 660+/720 Precise Exam Goals." },
+    ],
+    beforeAfter: {
+      before: "Losing track of NCERT revisions, repeating silly negative marks in mocks, and messy mistake notebooks.",
+      after: "Every chapter's Mastery %, mock accuracy, and unfixed mistakes tracked live in one Rank-S dashboard.",
+    },
   },
   sl_jee_os: {
     id: "sl_jee_os",
     name: "Solo Leveling JEE Rank-S OS",
     subtitle: "JEE Main & Advanced Command Center",
+    tag: "ENGINEERING // MAIN & ADV",
+    dbCount: "7 Exam Databases",
+    audience: "Built for JEE Main & Advanced aspirants, droppers & Class 11–12 PCM students",
+    coverUrl: "/solo-leveling-cover.jpg",
     anchorPriceInr: 1000,
     priceInr: 100,
     amountPaise: 10000,
@@ -375,6 +417,18 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       "31-Day Habit Matrix (XP + Streaks) & Mindset Tracker",
       "Error & Formula Vault + Precise Exam Goals",
     ],
+    modules: [
+      { title: "4 Subject Pillars (PCM)", desc: "Physics (100), Chemistry (100), Mathematics (100), and 300-Mark Mocks unified on one clean page." },
+      { title: "PCM Syllabus Boss Tracker", desc: "Track Concept, Main + Adv PYQs, Rev 1, and Rev 2 with live Mastery % per chapter." },
+      { title: "300-Mark Mock Test Analyzer", desc: "Enter Correct, Wrong & Unattempted—auto-calculates Net Score, Negative Marks Lost, and Accuracy %." },
+      { title: "Error & Formula Vault", desc: "Categorize Approach, Concept Gap, Formula & Calculation mistakes with a Fixed checkbox." },
+      { title: "Daily Study Quests & Calendar", desc: "Eisenhower-prioritized problem drills, Calendar view, and Sun–Sat weekly study board." },
+      { title: "31-Day Habits, Mindset & 3-Round Strategy", desc: "Track deep problem-solving raids, Energy/Focus/Motivation, and 3-round paper execution rules." },
+    ],
+    beforeAfter: {
+      before: "Solving random problems with zero revision tracking and losing marks to repeated calculation/approach errors.",
+      after: "Structured PCM mastery %, automated mock accuracy diagnostics, and a daily Rank-S study routine.",
+    },
   },
 };
 
@@ -384,10 +438,16 @@ paymentsRouter.get("/api/templates/catalog", (_req, res) => {
     id: t.id,
     name: t.name,
     subtitle: t.subtitle,
+    tag: t.tag,
+    dbCount: t.dbCount,
+    audience: t.audience,
+    coverUrl: t.coverUrl,
     anchorPriceInr: t.anchorPriceInr,
     priceInr: t.priceInr,
     amountPaise: t.amountPaise,
     highlights: t.highlights,
+    modules: t.modules,
+    beforeAfter: t.beforeAfter,
   }));
   res.json({
     keyId: process.env.RAZORPAY_KEY_ID || "",
