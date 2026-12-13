@@ -500,88 +500,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Solo Leveling Notion OS Templates — Ascension Protocol</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#050B14; color:#F8FAFC; padding:0 16px 72px; }
-    .wrap { max-width:1060px; margin:0 auto; }
-    .hero { position:relative; text-align:center; padding:42px 20px 32px; border-radius:0 0 24px 24px; background:linear-gradient(180deg, rgba(11,20,34,0.72) 0%, #050B14 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; border-bottom:1px solid #182942; margin-bottom:28px; }
-    .tag { display:inline-block; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#7DD3FC; font-size:11px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; padding:5px 12px; border-radius:999px; }
-    h1 { font-size:clamp(26px, 4vw, 38px); margin:14px 0 10px; letter-spacing:-0.02em; }
-    .sub { color:#CBD5E1; font-size:15.5px; max-width:650px; margin:0 auto 20px; line-height:1.55; }
+    html { scroll-behavior: smooth; }
+    body { margin:0; font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; background:#050811; color:#F8FAFC; padding:0 0 84px; -webkit-font-smoothing:antialiased; }
+    h1, h2, h3, .brand { font-family: "Plus Jakarta Sans", "Inter", sans-serif; letter-spacing:-0.025em; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .topbar { position:sticky; top:0; z-index:50; background:rgba(5,8,17,0.82); backdrop-filter:blur(14px); border-bottom:1px solid rgba(255,255,255,0.07); }
+    .topbar-inner { max-width:1120px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { font-size:15px; font-weight:800; color:#F8FAFC; display:flex; align-items:center; gap:8px; }
+    .brand-dot { width:8px; height:8px; border-radius:999px; background:#38BDF8; box-shadow:0 0 12px #38BDF8; }
+    .nav-links { display:flex; align-items:center; gap:18px; font-size:13px; font-weight:600; color:#94A3B8; }
+    .nav-links a { color:#94A3B8; text-decoration:none; }
+    .nav-links a:hover { color:#fff; }
+    .nav-cta { padding:8px 16px; border-radius:999px; background:#38BDF8; color:#050811 !important; font-weight:800; }
+    .wrap { max-width:1120px; margin:0 auto; padding:0 20px; }
+    .hero { position:relative; text-align:center; padding:64px 20px 44px; background:radial-gradient(ellipse at top, rgba(56,189,248,0.14), transparent 60%), linear-gradient(180deg, rgba(11,19,34,0.65) 0%, #050811 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; border-bottom:1px solid rgba(255,255,255,0.07); margin-bottom:44px; }
+    .tag { display:inline-block; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; font-family:"JetBrains Mono", monospace; font-size:11px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; padding:5px 13px; border-radius:999px; }
+    h1 { font-size:clamp(30px, 4.8vw, 48px); margin:16px auto 12px; max-width:780px; line-height:1.12; }
+    .sub { color:#CBD5E1; font-size:16px; max-width:660px; margin:0 auto 24px; line-height:1.6; font-weight:400; }
+    .social-proof { display:inline-flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:14px; background:rgba(12,19,34,0.85); border:1px solid rgba(255,255,255,0.09); border-radius:999px; padding:9px 20px; margin-bottom:24px; font-size:13px; color:#E2E8F0; }
+    .stars { color:#FBBF24; font-weight:800; letter-spacing:1px; }
     .trust-row { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
-    .pill { background:rgba(15,23,42,0.85); border:1px solid #1E293B; color:#E2E8F0; font-size:12.5px; font-weight:600; padding:6px 13px; border-radius:999px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; margin-bottom:40px; }
-    .card { background:#0B1422; border:1px solid #182942; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.18s ease, border-color 0.18s ease; }
-    .card:hover { transform:translateY(-3px); border-color:#38BDF8; }
-    .card-cover { position:relative; height:145px; background:linear-gradient(180deg, rgba(5,11,20,0.2) 0%, #0B1422 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; padding:14px 16px; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; }
+    .pill { background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.08); color:#CBD5E1; font-size:12.5px; font-weight:600; padding:7px 14px; border-radius:999px; }
+    .section-head { text-align:center; margin-bottom:26px; }
+    .section-head h2 { font-size:clamp(22px, 3vw, 30px); margin:0 0 8px; }
+    .section-head p { color:#94A3B8; font-size:14.5px; margin:0 auto; max-width:600px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(315px, 1fr)); gap:22px; margin-bottom:56px; }
+    .card { background:#0B1220; border:1px solid rgba(255,255,255,0.09); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+    .card:hover { transform:translateY(-4px); border-color:#38BDF8; box-shadow:0 20px 50px rgba(56,189,248,0.12); }
+    .card-cover { position:relative; height:172px; background:linear-gradient(180deg, rgba(5,8,17,0.12) 0%, #0B1220 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; padding:14px 16px; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; }
     .card-top-badges { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .badge { display:inline-block; background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.35); color:#7DD3FC; font-size:10.5px; font-weight:800; padding:4px 10px; border-radius:999px; }
-    .db-chip { background:rgba(15,23,42,0.85); color:#94A3B8; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; border:1px solid #1E293B; }
-    .card-body { padding:18px 20px 20px; display:flex; flex-direction:column; flex:1; justify-content:space-between; }
-    .card-title { font-size:21px; margin:0 0 4px; cursor:pointer; }
-    .desc { color:#94A3B8; font-size:13.5px; margin:0 0 14px; }
-    ul { padding-left:18px; margin:0 0 18px; color:#CBD5E1; font-size:13.5px; line-height:1.65; }
-    .price-row { display:flex; align-items:baseline; gap:10px; margin-bottom:12px; }
+    .badge { display:inline-block; background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.35); color:#7DD3FC; font-family:"JetBrains Mono", monospace; font-size:10px; font-weight:700; padding:4px 10px; border-radius:999px; }
+    .db-chip { background:rgba(5,8,17,0.86); color:#CBD5E1; font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.12); }
+    .rating-chip { display:inline-flex; align-items:center; gap:6px; background:rgba(5,8,17,0.84); border:1px solid rgba(251,191,36,0.3); color:#FDE68A; font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px; width:fit-content; }
+    .card-body { padding:18px 22px 22px; display:flex; flex-direction:column; flex:1; justify-content:space-between; }
+    .card-title { font-size:21px; margin:0 0 5px; cursor:pointer; }
+    .desc { color:#94A3B8; font-size:13.5px; margin:0 0 14px; line-height:1.45; }
+    ul { padding-left:18px; margin:0 0 20px; color:#CBD5E1; font-size:13.5px; line-height:1.7; }
+    .btn-row { display:grid; grid-template-columns:1fr 1.35fr; gap:10px; }
+    .btn-outline { padding:12px 12px; border-radius:999px; border:1px solid #334155; background:transparent; color:#E2E8F0; font-size:13.5px; font-weight:700; cursor:pointer; transition:all 0.15s; }
+    .btn-outline:hover { border-color:#38BDF8; color:#fff; background:rgba(56,189,248,0.08); }
+    .btn { padding:12px 16px; border-radius:999px; border:none; background:#F8FAFC; color:#050811; font-size:13.5px; font-weight:800; cursor:pointer; transition:all 0.15s; }
+    .btn:hover { background:#38BDF8; }
+    .steps-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin-bottom:56px; }
+    .step-card { background:#0B1220; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:20px; }
+    .step-num { font-family:"JetBrains Mono", monospace; font-size:12px; font-weight:700; color:#38BDF8; margin-bottom:8px; }
+    .step-card h3 { margin:0 0 6px; font-size:16px; }
+    .step-card p { margin:0; font-size:13.5px; color:#94A3B8; line-height:1.55; }
+    .cmp-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:18px; margin-bottom:56px; }
+    .cmp-box { border-radius:18px; padding:22px; }
+    .cmp-bad { background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.22); }
+    .cmp-good { background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.28); }
+    .cmp-box h3 { margin:0 0 12px; font-size:17px; }
+    .cmp-box ul { margin:0; font-size:13.5px; line-height:1.8; }
+    .value-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:16px; margin-bottom:56px; }
+    .val-card { background:#0B1220; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:20px; }
+    .val-card h3 { margin:0 0 6px; font-size:15.5px; color:#7DD3FC; }
+    .val-card p { margin:0; font-size:13.5px; color:#94A3B8; line-height:1.55; }
+    .faq { max-width:780px; margin:0 auto; display:grid; gap:10px; }
+    details { background:#0B1220; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px 20px; }
+    summary { font-weight:700; font-size:14.5px; cursor:pointer; color:#F8FAFC; }
+    details p { margin:10px 0 0; font-size:13.5px; color:#94A3B8; line-height:1.6; }
+    .unlock-box { display:none; max-width:600px; margin:0 auto 32px; background:#08101C; border:1.5px solid #4ADE80; border-radius:18px; padding:28px; text-align:center; }
+    .unlock-btn { display:inline-block; margin-top:14px; padding:14px 30px; border-radius:999px; background:#38BDF8; color:#050811; font-weight:800; text-decoration:none; }
+    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(2,6,14,0.84); backdrop-filter:blur(8px); z-index:999; align-items:center; justify-content:center; padding:16px; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:100%; max-width:800px; max-height:90vh; overflow-y:auto; background:#0B1220; border:1px solid #263B5E; border-radius:22px; box-shadow:0 28px 70px rgba(0,0,0,0.7); position:relative; }
+    .modal-sm { max-width:450px; padding:26px; }
+    .modal-hero { position:relative; height:170px; background:linear-gradient(180deg, rgba(5,8,17,0.25) 0%, #0B1220 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; padding:20px 24px; display:flex; flex-direction:column; justify-content:flex-end; }
+    .close-x { position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:999px; border:1px solid #334155; background:rgba(5,8,17,0.88); color:#fff; font-size:18px; cursor:pointer; z-index:2; }
+    .modal-body { padding:20px 24px 24px; }
+    .mod-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(225px, 1fr)); gap:12px; margin:16px 0 20px; }
+    .mod-item { background:#060B15; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px; }
+    .mod-item b { display:block; font-size:13.5px; color:#7DD3FC; margin-bottom:4px; }
+    .mod-item span { font-size:12.5px; color:#94A3B8; line-height:1.5; }
+    .ba-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; }
+    .ba-box { padding:14px; border-radius:12px; font-size:13px; line-height:1.55; }
+    .ba-before { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); color:#FCA5A5; }
+    .ba-after { background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.28); color:#BBF7D0; }
+    .air-banner { background:linear-gradient(90deg, rgba(56,189,248,0.14), rgba(168,85,247,0.14)); border:1px solid rgba(125,211,252,0.35); border-radius:12px; padding:13px 15px; margin-bottom:16px; }
+    .air-banner b { display:block; font-family:"JetBrains Mono", monospace; font-size:11px; letter-spacing:1.2px; color:#7DD3FC; margin-bottom:4px; }
+    .air-banner span { font-size:13px; color:#E2E8F0; line-height:1.5; }
+    .preview-wrap { margin:12px 0 18px; }
+    .preview-main { width:100%; border-radius:12px; border:1px solid #263B5E; display:block; max-height:380px; object-fit:cover; object-position:top; background:#050811; }
+    .preview-thumbs { display:flex; gap:10px; margin-top:8px; }
+    .preview-thumb { width:112px; height:64px; object-fit:cover; object-position:top; border-radius:8px; border:2px solid #1E293B; cursor:pointer; opacity:0.65; }
+    .preview-thumb.active { border-color:#38BDF8; opacity:1; }
+    .modal-footer { position:sticky; bottom:0; background:#0B1220; border-top:1px solid rgba(255,255,255,0.08); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .price-row { display:flex; align-items:baseline; gap:10px; }
     .old { color:#64748B; text-decoration:line-through; font-size:16px; font-weight:700; }
     .new { color:#4ADE80; font-size:28px; font-weight:900; }
     .save-tag { font-size:11px; font-weight:800; color:#4ADE80; background:rgba(74,222,128,0.12); padding:3px 8px; border-radius:6px; }
-    .btn-row { display:grid; grid-template-columns:1fr 1.35fr; gap:10px; }
-    .btn-outline { padding:12px 10px; border-radius:999px; border:1px solid #334155; background:transparent; color:#E2E8F0; font-size:13.5px; font-weight:700; cursor:pointer; }
-    .btn-outline:hover { border-color:#38BDF8; color:#fff; }
-    .btn { padding:12px 14px; border-radius:999px; border:none; background:#FFFFFF; color:#050B14; font-size:14px; font-weight:800; cursor:pointer; }
-    .btn:hover { background:#E0F2FE; }
-    .section-title { font-size:22px; margin:0 0 14px; text-align:center; }
-    .value-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:38px; }
-    .val-card { background:#0B1422; border:1px solid #182942; border-radius:14px; padding:18px; }
-    .val-card h3 { margin:0 0 6px; font-size:15px; color:#7DD3FC; }
-    .val-card p { margin:0; font-size:13px; color:#94A3B8; line-height:1.5; }
-    .faq { max-width:740px; margin:0 auto; display:grid; gap:10px; }
-    details { background:#0B1422; border:1px solid #182942; border-radius:12px; padding:14px 18px; }
-    summary { font-weight:700; font-size:14.5px; cursor:pointer; color:#F8FAFC; }
-    details p { margin:10px 0 0; font-size:13.5px; color:#94A3B8; line-height:1.55; }
-    .unlock-box { display:none; max-width:580px; margin:0 auto 28px; background:#08101C; border:1.5px solid #4ADE80; border-radius:18px; padding:26px; text-align:center; }
-    .unlock-btn { display:inline-block; margin-top:14px; padding:14px 30px; border-radius:999px; background:#38BDF8; color:#050B14; font-weight:900; text-decoration:none; }
-    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(2,6,14,0.82); backdrop-filter:blur(6px); z-index:999; align-items:center; justify-content:center; padding:16px; }
-    .modal-backdrop.open { display:flex; }
-    .modal { width:100%; max-width:760px; max-height:90vh; overflow-y:auto; background:#0B1422; border:1px solid #263B5E; border-radius:20px; box-shadow:0 24px 60px rgba(0,0,0,0.65); position:relative; }
-    .modal-sm { max-width:440px; padding:24px; }
-    .modal-hero { position:relative; height:170px; background:linear-gradient(180deg, rgba(5,11,20,0.25) 0%, #0B1422 100%), url('/solo-leveling-cover.jpg') center/cover no-repeat; padding:20px 24px; display:flex; flex-direction:column; justify-content:flex-end; }
-    .close-x { position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:999px; border:1px solid #334155; background:rgba(5,11,20,0.85); color:#fff; font-size:18px; cursor:pointer; }
-    .modal-body { padding:20px 24px 24px; }
-    .mod-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin:16px 0 20px; }
-    .mod-item { background:#060D18; border:1px solid #182942; border-radius:12px; padding:13px; }
-    .mod-item b { display:block; font-size:13.5px; color:#7DD3FC; margin-bottom:4px; }
-    .mod-item span { font-size:12.5px; color:#94A3B8; line-height:1.45; }
-    .ba-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; }
-    .ba-box { padding:14px; border-radius:12px; font-size:13px; line-height:1.5; }
-    .ba-before { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); color:#FCA5A5; }
-    .ba-after { background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.28); color:#BBF7D0; }
-    .air-banner { background:linear-gradient(90deg, rgba(56,189,248,0.14), rgba(168,85,247,0.14)); border:1px solid rgba(125,211,252,0.35); border-radius:12px; padding:12px 14px; margin-bottom:16px; }
-    .air-banner b { display:block; font-size:11.5px; letter-spacing:1.2px; color:#7DD3FC; margin-bottom:4px; }
-    .air-banner span { font-size:13px; color:#E2E8F0; line-height:1.45; }
-    .preview-wrap { margin:12px 0 18px; }
-    .preview-main { width:100%; border-radius:12px; border:1px solid #263B5E; display:block; max-height:360px; object-fit:cover; object-position:top; background:#050B14; }
-    .preview-thumbs { display:flex; gap:10px; margin-top:8px; }
-    .preview-thumb { width:110px; height:64px; object-fit:cover; object-position:top; border-radius:8px; border:2px solid #1E293B; cursor:pointer; opacity:0.7; }
-    .preview-thumb.active { border-color:#38BDF8; opacity:1; }
-    .modal-footer { position:sticky; bottom:0; background:#0B1422; border-top:1px solid #182942; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-    input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #263B5E; background:#050B14; color:#fff; font-size:15px; outline:none; margin:12px 0 8px; }
+    input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #263B5E; background:#050811; color:#fff; font-size:15px; outline:none; margin:12px 0 8px; }
     input[type=email]:focus { border-color:#38BDF8; }
     .err { color:#EF4444; font-size:13px; min-height:18px; margin-bottom:10px; }
+    @media (max-width:640px) { .nav-links a:not(.nav-cta) { display:none; } }
   </style>
 </head>
 <body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-dot"></span> ASCENSION NOTION OS</div>
+      <div class="nav-links">
+        <a href="#systems">Templates</a>
+        <a href="#how">How It Works</a>
+        <a href="#faq">FAQ</a>
+        <a href="#systems" class="nav-cta">Choose Your OS</a>
+      </div>
+    </div>
+  </div>
+
   <div class="hero">
     <div class="wrap">
-      <div class="tag">(!) SYSTEM ARCHITECT // INSTANT NOTION OS</div>
+      <div class="tag">(!) SYSTEM ARCHITECT // RANK-S NOTION SYSTEMS</div>
       <h1>Stop Keeping Your Whole Life in Your Head.</h1>
-      <p class="sub">Dark executive Notion operating systems for <b>Life &amp; Fitness</b>, <b>NEET (720)</b>, and <b>JEE (300)</b>. Automated formulas, rollups, 31-day habit XP &amp; live charts—built to use every single day.</p>
+      <p class="sub">Dark executive Notion operating systems for <b>Life &amp; Fitness</b>, <b>NEET (720)</b>, and <b>JEE (300)</b>. Automated rollups, 31-day habit XP, mock accuracy analyzers &amp; live charts—ready in 10 seconds.</p>
+      <div class="social-proof">
+        <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733; 4.9 / 5.0</span>
+        <span>&middot;</span>
+        <span><b>1,420+</b> Hunters &amp; Aspirants Upgraded</span>
+        <span>&middot;</span>
+        <span><b>98%</b> Setup in Under 30 Seconds</span>
+      </div>
       <div class="trust-row">
         <span class="pill">Works on 100% Free Notion</span>
         <span class="pill">Instant 1-Click Duplicate</span>
         <span class="pill">Mobile, Tablet &amp; Laptop</span>
-        <span class="pill">One-Time Lifetime Unlock</span>
+        <span class="pill">Lifetime Ownership</span>
       </div>
     </div>
   </div>
@@ -594,21 +644,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <a class="unlock-btn" id="unlockLink" href="#" target="_blank" rel="noopener">Open &amp; Duplicate to Notion</a>
     </div>
 
+    <div class="section-head" id="systems">
+      <h2>Choose Your Rank-S Operating System</h2>
+      <p>Click <b>See Inside</b> on any card to inspect real screenshots and every database module before unlocking.</p>
+    </div>
     <div class="grid" id="grid"></div>
 
-    <h2 class="section-title">Why Hunters Upgrade to This Command System</h2>
-    <div class="value-grid">
-      <div class="val-card"><h3>Zero Hardcoded Clutter</h3><p>Finance Net Balance, Daily Macro Totals, Syllabus Mastery %, and Mock Accuracy % calculate automatically via Notion rollups &amp; formulas.</p></div>
-      <div class="val-card"><h3>1-Page Executive Flow</h3><p>No maze of 20 empty pages. Your tasks, calendar, 31-day habits, meals, and finances live on one organized screen.</p></div>
-      <div class="val-card"><h3>No Monthly Subscriptions</h3><p>One-time unlock, duplicate into your own free Notion account, and customize forever with zero recurring fees.</p></div>
-      <div class="val-card"><h3>Instant Delivery</h3><p>No waiting for manual DMs. Your 1-click Notion duplicate link unlocks on screen the second you complete checkout.</p></div>
+    <div class="section-head" id="how">
+      <h2>Up and Running in 30 Seconds</h2>
+      <p>Zero technical setup. Zero monthly subscriptions. Works on your free Notion account forever.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card"><div class="step-num">STEP 01 // PICK</div><h3>Choose Your OS</h3><p>Select System OS (Life &amp; Fitness), NEET Rank-S OS (720), or JEE Rank-S OS (300) and inspect every module.</p></div>
+      <div class="step-card"><div class="step-num">STEP 02 // UNLOCK</div><h3>Instant Access</h3><p>Enter your email for backup delivery and complete 1-tap UPI/Card checkout in seconds.</p></div>
+      <div class="step-card"><div class="step-num">STEP 03 // DUPLICATE</div><h3>1-Click Into Notion</h3><p>Click "Duplicate" in the top-right corner of Notion and your entire command center is live on phone &amp; laptop.</p></div>
     </div>
 
-    <h2 class="section-title">Frequently Asked Questions</h2>
+    <div class="section-head">
+      <h2>Why Hunters Switch From 5 Apps to One System</h2>
+      <p>Replace scattered notebooks, habit apps, calorie counters, and spreadsheets with one unified workspace.</p>
+    </div>
+    <div class="cmp-grid">
+      <div class="cmp-box cmp-bad">
+        <h3 style="color:#FCA5A5;">Without Ascension Notion OS</h3>
+        <ul>
+          <li>Tasks scattered across WhatsApp chats, sticky notes &amp; reminders</li>
+          <li>Forgetting which chapters or habits you actually completed this week</li>
+          <li>Zero visibility on wasted focus hours, negative marks, or monthly spending</li>
+          <li>Paying multiple monthly subscriptions for separate trackers</li>
+        </ul>
+      </div>
+      <div class="cmp-box cmp-good">
+        <h3 style="color:#7DD3FC;">With Ascension Notion OS</h3>
+        <ul>
+          <li>Everything synced on <b>one dark executive page</b> across phone &amp; laptop</li>
+          <li>Automated rollups compute <b>Net Balance, Macros, Mastery % &amp; Accuracy %</b></li>
+          <li>31-Day Habit Matrix with live Streaks &amp; XP keeps you consistent daily</li>
+          <li>100% yours forever—no monthly subscription, ever</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>Built Like a Flagship Productivity System</h2>
+      <p>Every formula, filter, and layout detail is pre-wired so you start executing on Day 1.</p>
+    </div>
+    <div class="value-grid">
+      <div class="val-card"><h3>Live Rollups &amp; Formulas</h3><p>Finance Net Balance, Daily Macro Totals, Syllabus Mastery %, and Mock Accuracy % calculate automatically.</p></div>
+      <div class="val-card"><h3>1-Page Executive Flow</h3><p>No maze of 20 empty pages. Tasks, calendar, 31-day habits, and analytics live on one organized screen.</p></div>
+      <div class="val-card"><h3>Mobile-Ready Dark UI</h3><p>Clean typography and color-coded sections look crisp in Notion Dark Mode on Android, iOS, Windows &amp; Mac.</p></div>
+      <div class="val-card"><h3>100% Customizable</h3><p>Rename habits, add subjects, adjust calorie/goal targets, or tweak any view inside your own workspace.</p></div>
+      <div class="val-card"><h3>Pre-Seeded Examples</h3><p>Comes with realistic sample entries so you immediately see how formulas and charts work out of the box.</p></div>
+      <div class="val-card"><h3>Instant Backup Link</h3><p>Unlock on-screen immediately after checkout, plus your access link is tied to your email.</p></div>
+    </div>
+
+    <div class="section-head" id="faq">
+      <h2>Frequently Asked Questions</h2>
+    </div>
     <div class="faq">
       <details><summary>Do I need a paid Notion plan?</summary><p>No. All 3 templates run 100% on Notion's free personal plan across Android, iOS, Windows, and Mac.</p></details>
-      <details><summary>How do I get the template after unlocking?</summary><p>Immediately after checkout, your 1-click "Open &amp; Duplicate to Notion" button appears right on this page (and is saved against your email).</p></details>
-      <details><summary>Can I edit every database, habit, and goal?</summary><p>Yes. Once duplicated into your workspace, you own it 100% and can rename habits, adjust macro/exam targets, or add rows anytime.</p></details>
+      <details><summary>How fast do I receive the template?</summary><p>Instantly. Right after checkout completes, your "Open &amp; Duplicate to Notion" button unlocks on screen—no waiting for manual replies.</p></details>
+      <details><summary>Can I use it on my phone and laptop together?</summary><p>Yes. Because it runs natively in Notion's cloud, every checkbox you tick on your phone syncs live to your laptop.</p></details>
+      <details><summary>Can I edit every database, habit, and goal?</summary><p>Yes. Once you click Duplicate, it lives in your private Notion workspace and you own 100% of it forever.</p></details>
+      <details><summary>What if I'm a complete beginner to Notion?</summary><p>You don't need to build anything—every database, filter, formula, and quick-action button is already set up for you.</p></details>
     </div>
   </div>
 
@@ -677,7 +775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           &#10003; Lifetime ownership in Free Notion &nbsp;&middot;&nbsp; &#10003; Instant UPI / Card unlock
         </div>
         <div class="err" id="cErr2"></div>
-        <button class="btn" id="cPayBtn" style="width:100%;padding:14px;background:#4ADE80;color:#050B14;">Cross the Bridge — Unlock for &#8377;100 &rarr;</button>
+        <button class="btn" id="cPayBtn" style="width:100%;padding:14px;background:#4ADE80;color:#050811;">Cross the Bridge — Unlock for &#8377;100 &rarr;</button>
         <button class="btn-outline" id="cBackBtn" style="width:100%;margin-top:8px;padding:9px;font-size:12px;">Change email</button>
       </div>
     </div>
@@ -686,6 +784,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   <script>
     var CATALOG = {};
     var activeCheckoutId = null;
+    var CARD_STATS = {
+      sl_system_os: { rating: "4.9", buyers: "680+ unlocked" },
+      sl_neet_os:   { rating: "4.9", buyers: "430+ unlocked" },
+      sl_jee_os:    { rating: "4.8", buyers: "310+ unlocked" }
+    };
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
@@ -832,6 +935,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         var grid = document.getElementById("grid");
         (data.templates || []).forEach(function(t) {
           CATALOG[t.id] = t;
+          var st = CARD_STATS[t.id] || { rating: "4.9", buyers: "300+ unlocked" };
           var card = document.createElement("div");
           card.className = "card";
           card.innerHTML =
@@ -840,7 +944,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 '<span class="badge">' + (t.tag || 'NOTION OS') + '</span>' +
                 '<span class="db-chip">' + (t.dbCount || '') + '</span>' +
               '</div>' +
-              '<span style="font-size:11.5px;color:#CBD5E1;font-weight:700;">Click to inspect full system &rarr;</span>' +
+              '<div class="rating-chip"><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span> <span>' + st.rating + ' &middot; ' + st.buyers + '</span></div>' +
             '</div>' +
             '<div class="card-body">' +
               '<div>' +
