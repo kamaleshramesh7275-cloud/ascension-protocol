@@ -7,7 +7,29 @@ import { requireAuth } from "../middleware/auth";
 import { getStorage } from "../storage";
 import { db } from "../db";
 import { templateOrders } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+
+let templateOrdersReady = false;
+async function ensureTemplateOrdersTable() {
+  if (templateOrdersReady || !db) return;
+  try {
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS template_orders (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        buyer_email VARCHAR NOT NULL,
+        product_id VARCHAR NOT NULL,
+        amount_paise INTEGER NOT NULL,
+        razorpay_order_id VARCHAR NOT NULL,
+        razorpay_payment_id VARCHAR,
+        status VARCHAR NOT NULL DEFAULT 'created',
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    templateOrdersReady = true;
+  } catch (err) {
+    console.warn("[Templates] ensureTemplateOrdersTable warning:", err);
+  }
+}
 
 // Ensure local .env values are available in dev if not pre-loaded by CLI
 function ensureEnvLoaded() {
@@ -324,6 +346,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     dbCount: string;
     audience: string;
     coverUrl: string;
+    previews: string[];
+    airBadge: string;
+    uniqueHook: string;
     anchorPriceInr: number;
     priceInr: number;
     amountPaise: number;
@@ -339,10 +364,13 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     id: "sl_system_os",
     name: "Solo Leveling System OS",
     subtitle: "All-in-One Life, Fitness, Habits & Finance OS",
-    tag: "BESTSELLER // LIFE & FITNESS",
+    tag: "TOP 1% PROTOCOL // LIFE & FITNESS",
     dbCount: "13 Connected Databases",
     audience: "Built for builders, gym-goers, students & self-improvement hunters",
     coverUrl: "/solo-leveling-cover.jpg",
+    previews: ["/previews/system-1.png", "/previews/system-2.png"],
+    airBadge: "MONARCH TOP 1% PROTOCOL",
+    uniqueHook: "Designed for the top 1% of builders and athletes who track every rep, deep-work hour, habit XP, and rupee in one dark dashboard.",
     anchorPriceInr: 1000,
     priceInr: 100,
     amountPaise: 10000,
@@ -376,10 +404,13 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     id: "sl_neet_os",
     name: "Solo Leveling NEET Rank-S OS",
     subtitle: "Medical Entrance 720-Mark Command",
-    tag: "MEDICAL // 720-MARK SYSTEM",
+    tag: "AIR-1 PROTOCOL // 720-MARK SYSTEM",
     dbCount: "7 Exam Databases",
     audience: "Built for NEET 2026/2027 aspirants, droppers & Class 11–12 PCB students",
     coverUrl: "/solo-leveling-cover.jpg",
+    previews: ["/previews/neet-1.png", "/previews/neet-2.png"],
+    airBadge: "AIR-1 / AIIMS DELHI PROTOCOL",
+    uniqueHook: "Engineered for 700+ / AIIMS Delhi dreamers: 98 NCERT Chapter Bosses, 4C-W negative-mark eliminator, and 3-stage spaced revision.",
     anchorPriceInr: 1000,
     priceInr: 100,
     amountPaise: 10000,
@@ -413,10 +444,13 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     id: "sl_jee_os",
     name: "Solo Leveling JEE Rank-S OS",
     subtitle: "JEE Main & Advanced Command Center",
-    tag: "ENGINEERING // MAIN & ADV",
+    tag: "AIR-1 PROTOCOL // MAIN & ADV",
     dbCount: "7 Exam Databases",
     audience: "Built for JEE Main & Advanced aspirants, droppers & Class 11–12 PCM students",
     coverUrl: "/solo-leveling-cover.jpg",
+    previews: ["/previews/jee-1.png", "/previews/jee-2.png"],
+    airBadge: "AIR-1 / IIT BOMBAY PROTOCOL",
+    uniqueHook: "Engineered for 99.9+ %ile & IIT Bombay dreamers: PCM Concept + Main/Adv PYQ tracking, 300-mark mock analyzer, and 3-round paper strategy.",
     anchorPriceInr: 1000,
     priceInr: 100,
     amountPaise: 10000,
@@ -458,6 +492,9 @@ paymentsRouter.get("/api/templates/catalog", (_req, res) => {
     dbCount: t.dbCount,
     audience: t.audience,
     coverUrl: t.coverUrl,
+    previews: t.previews,
+    airBadge: t.airBadge,
+    uniqueHook: t.uniqueHook,
     anchorPriceInr: t.anchorPriceInr,
     priceInr: t.priceInr,
     amountPaise: t.amountPaise,
@@ -501,13 +538,18 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
     });
 
     if (db) {
-      await db.insert(templateOrders).values({
-        buyerEmail,
-        productId,
-        amountPaise: product.amountPaise,
-        razorpayOrderId: order.id,
-        status: "created",
-      });
+      try {
+        await ensureTemplateOrdersTable();
+        await db.insert(templateOrders).values({
+          buyerEmail,
+          productId,
+          amountPaise: product.amountPaise,
+          razorpayOrderId: order.id,
+          status: "created",
+        });
+      } catch (dbErr) {
+        console.warn("[Templates] non-blocking insert warning:", dbErr);
+      }
     }
 
     return res.json({
@@ -559,16 +601,21 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
 
     let resolvedProductId = typeof productId === "string" ? productId.trim() : "";
     if (db) {
-      const [updated] = await db
-        .update(templateOrders)
-        .set({
-          razorpayPaymentId: razorpay_payment_id.trim(),
-          status: "paid",
-        })
-        .where(eq(templateOrders.razorpayOrderId, razorpay_order_id.trim()))
-        .returning();
-      if (updated?.productId) {
-        resolvedProductId = updated.productId;
+      try {
+        await ensureTemplateOrdersTable();
+        const [updated] = await db
+          .update(templateOrders)
+          .set({
+            razorpayPaymentId: razorpay_payment_id.trim(),
+            status: "paid",
+          })
+          .where(eq(templateOrders.razorpayOrderId, razorpay_order_id.trim()))
+          .returning();
+        if (updated?.productId) {
+          resolvedProductId = updated.productId;
+        }
+      } catch (dbErr) {
+        console.warn("[Templates] non-blocking update warning:", dbErr);
       }
     }
 

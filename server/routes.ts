@@ -557,6 +557,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     .ba-box { padding:14px; border-radius:12px; font-size:13px; line-height:1.5; }
     .ba-before { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); color:#FCA5A5; }
     .ba-after { background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.28); color:#BBF7D0; }
+    .air-banner { background:linear-gradient(90deg, rgba(56,189,248,0.14), rgba(168,85,247,0.14)); border:1px solid rgba(125,211,252,0.35); border-radius:12px; padding:12px 14px; margin-bottom:16px; }
+    .air-banner b { display:block; font-size:11.5px; letter-spacing:1.2px; color:#7DD3FC; margin-bottom:4px; }
+    .air-banner span { font-size:13px; color:#E2E8F0; line-height:1.45; }
+    .preview-wrap { margin:12px 0 18px; }
+    .preview-main { width:100%; border-radius:12px; border:1px solid #263B5E; display:block; max-height:360px; object-fit:cover; object-position:top; background:#050B14; }
+    .preview-thumbs { display:flex; gap:10px; margin-top:8px; }
+    .preview-thumb { width:110px; height:64px; object-fit:cover; object-position:top; border-radius:8px; border:2px solid #1E293B; cursor:pointer; opacity:0.7; }
+    .preview-thumb.active { border-color:#38BDF8; opacity:1; }
     .modal-footer { position:sticky; bottom:0; background:#0B1422; border-top:1px solid #182942; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #263B5E; background:#050B14; color:#fff; font-size:15px; outline:none; margin:12px 0 8px; }
     input[type=email]:focus { border-color:#38BDF8; }
@@ -618,6 +626,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           <span class="db-chip" id="dDbCount"></span>
           <span class="db-chip" id="dAudience"></span>
         </div>
+        <div class="air-banner">
+          <b id="dAirBadge"></b>
+          <span id="dUniqueHook"></span>
+        </div>
+        <div class="preview-wrap" id="dPreviewWrap">
+          <img class="preview-main" id="dPreviewMain" src="" alt="Live Notion Template Preview" />
+          <div class="preview-thumbs" id="dPreviewThumbs"></div>
+        </div>
         <h3 style="margin:12px 0 6px;font-size:15px;color:#E2E8F0;">Everything Included Inside</h3>
         <div class="mod-grid" id="dModules"></div>
         <div class="ba-grid">
@@ -673,6 +689,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function switchPreview(el, src) {
+      document.getElementById("dPreviewMain").src = src;
+      document.querySelectorAll("#dPreviewThumbs .preview-thumb").forEach(function(img) { img.classList.remove("active"); });
+      el.classList.add("active");
+    }
 
     document.getElementById("detailModal").addEventListener("click", function(e) { if (e.target === this) closeModal("detailModal"); });
     document.getElementById("checkoutModal").addEventListener("click", function(e) { if (e.target === this) closeModal("checkoutModal"); });
@@ -685,6 +706,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       document.getElementById("dSub").textContent = t.subtitle;
       document.getElementById("dDbCount").textContent = t.dbCount || "Connected Databases";
       document.getElementById("dAudience").textContent = t.audience || "";
+      document.getElementById("dAirBadge").textContent = t.airBadge || "RANK-S PROTOCOL";
+      document.getElementById("dUniqueHook").textContent = t.uniqueHook || "";
+      var prevWrap = document.getElementById("dPreviewWrap");
+      var prevMain = document.getElementById("dPreviewMain");
+      var prevThumbs = document.getElementById("dPreviewThumbs");
+      var imgs = (t.previews && t.previews.length) ? t.previews : [t.coverUrl];
+      prevMain.src = imgs[0];
+      prevThumbs.innerHTML = imgs.map(function(src, idx) {
+        return '<img class="preview-thumb' + (idx === 0 ? ' active' : '') + '" src="' + src + '" onclick="switchPreview(this, \\'' + src + '\\')" alt="Preview ' + (idx + 1) + '" />';
+      }).join("");
+      prevWrap.style.display = imgs.length ? "block" : "none";
       document.getElementById("dBefore").textContent = (t.beforeAfter && t.beforeAfter.before) || "";
       document.getElementById("dAfter").textContent = (t.beforeAfter && t.beforeAfter.after) || "";
       var modHtml = (t.modules || []).map(function(m) {
