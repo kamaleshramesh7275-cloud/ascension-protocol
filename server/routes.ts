@@ -558,6 +558,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     .cmp-good { background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.28); }
     .cmp-box h3 { margin:0 0 12px; font-size:17px; }
     .cmp-box ul { margin:0; font-size:13.5px; line-height:1.8; }
+    .pain-timeline { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; margin-bottom:22px; }
+    .pain-card { background:linear-gradient(180deg, rgba(239,68,68,0.09) 0%, rgba(11,18,32,0.95) 100%); border:1px solid rgba(239,68,68,0.24); border-radius:16px; padding:18px; position:relative; transition:transform 0.18s, border-color 0.18s; }
+    .pain-card:hover { transform:translateY(-2px); border-color:rgba(248,113,113,0.55); }
+    .pain-time { font-family:"JetBrains Mono", monospace; font-size:11px; font-weight:700; color:#F87171; letter-spacing:1px; margin-bottom:6px; }
+    .pain-card h3 { margin:0 0 6px; font-size:15.5px; color:#FEE2E2; }
+    .pain-card p { margin:0; font-size:13px; color:#CBD5E1; line-height:1.55; font-style:italic; }
+    .mode-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .mode-pill { font-family:"JetBrains Mono", monospace; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:999px; display:inline-flex; align-items:center; gap:6px; }
+    .mode-pill.red { background:rgba(239,68,68,0.16); color:#FCA5A5; border:1px solid rgba(239,68,68,0.35); }
+    .mode-pill.blue { background:rgba(56,189,248,0.16); color:#7DD3FC; border:1px solid rgba(56,189,248,0.35); }
+    .dot-pulse { width:7px; height:7px; border-radius:999px; display:inline-block; }
+    .dot-red { background:#EF4444; box-shadow:0 0 10px #EF4444; }
+    .dot-blue { background:#38BDF8; box-shadow:0 0 10px #38BDF8; }
+    .stat-mini { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+    .stat-box { background:rgba(5,8,17,0.65); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:10px 12px; }
+    .stat-box b { display:block; font-size:14px; margin-bottom:2px; }
+    .stat-box span { font-size:11.5px; color:#94A3B8; }
     .value-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:16px; margin-bottom:56px; }
     .val-card { background:#0B1220; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:20px; }
     .val-card h3 { margin:0 0 6px; font-size:15.5px; color:#7DD3FC; }
@@ -645,28 +662,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     </div>
 
     <div class="section-head" id="problem">
-      <div class="tag" style="margin-bottom:10px;background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);color:#FCA5A5;">THE HIDDEN PROBLEM</div>
-      <h2>Why Most Hunters &amp; Aspirants Stay Stuck</h2>
-      <p>It isn't a lack of motivation—it's trying to run a high-performance life or exam prep across broken notes, 5 separate apps, and zero feedback.</p>
+      <div class="tag" style="margin-bottom:10px;background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);color:#FCA5A5;">THE 11:47 PM REALITY CHECK</div>
+      <h2>Sound Familiar? This Is Why Good Days Still Slip Away.</h2>
+      <p>You don't lack ambition. You're fighting a modern war for your attention using messy notes, scattered apps, and zero daily feedback.</p>
     </div>
+
+    <div class="pain-timeline">
+      <div class="pain-card">
+        <div class="pain-time">07:30 AM // THE FOG</div>
+        <h3>Waking Up With No Clear Mission</h3>
+        <p>"I woke up motivated... then lost 40 minutes scrolling because my tasks were buried in random notes and chats."</p>
+      </div>
+      <div class="pain-card">
+        <div class="pain-time">02:15 PM // SCATTERED BRAIN</div>
+        <h3>Busy All Day, Zero Real Progress</h3>
+        <p>"3 sticky notes, 2 WhatsApp messages to myself, and a half-filled notebook. I worked hard—yet nothing important moved."</p>
+      </div>
+      <div class="pain-card">
+        <div class="pain-time">06:40 PM // SILENT LEAKS</div>
+        <h3>Where Did My Time &amp; Money Go?</h3>
+        <p>"Another workout skipped. Another chapter unrevised. Another evening gone—with no idea what I actually achieved this week."</p>
+      </div>
+      <div class="pain-card">
+        <div class="pain-time">11:47 PM // THE REGRET</div>
+        <h3>Staring at the Ceiling Knowing You Can Do More</h3>
+        <p>"I know I have Rank-S potential inside me. What hurts isn't failing—it's watching another day pass without a system."</p>
+      </div>
+    </div>
+
     <div class="cmp-grid">
       <div class="cmp-box cmp-bad">
-        <h3 style="color:#FCA5A5;">Life Without This System</h3>
+        <div class="mode-head">
+          <h3 style="color:#FCA5A5;margin:0;">Chaos Mode (Without Us)</h3>
+          <span class="mode-pill red"><span class="dot-pulse dot-red"></span> DRIFTING</span>
+        </div>
         <ul>
-          <li><b>Zero clarity each morning:</b> Tasks buried in WhatsApp chats, sticky notes &amp; mental clutter</li>
-          <li><b>Silent time &amp; money leaks:</b> Hours lost to scrolling and money spent without tracking</li>
-          <li><b>Forgotten habits &amp; revisions:</b> No idea which chapters, workouts, or habits you actually hit</li>
-          <li><b>Repeated negative marks:</b> Making the exact same exam mistakes every Sunday mock</li>
+          <li>Goals stay vague wishes instead of tracked daily numbers</li>
+          <li>Same exam &amp; training mistakes repeated every single week</li>
+          <li>Habits die on Day 4 because there is no visible streak or XP</li>
         </ul>
+        <div class="stat-mini">
+          <div class="stat-box"><b style="color:#FCA5A5;">2+ hrs / day</b><span>Lost to friction &amp; drift</span></div>
+          <div class="stat-box"><b style="color:#FCA5A5;">0% Visibility</b><span>On goals, cash &amp; leaks</span></div>
+        </div>
       </div>
       <div class="cmp-box cmp-good">
-        <h3 style="color:#7DD3FC;">Why Ascension Notion OS Works</h3>
+        <div class="mode-head">
+          <h3 style="color:#7DD3FC;margin:0;">Rank-S Mode (Ascension OS)</h3>
+          <span class="mode-pill blue"><span class="dot-pulse dot-blue"></span> IN CONTROL</span>
+        </div>
         <ul>
-          <li><b>Instant daily execution:</b> Open one dark screen and see today's exact priorities, habits &amp; schedule</li>
-          <li><b>Automatic live math:</b> Rollups compute <b>Net Balance, Macros, Mastery % &amp; Accuracy %</b> for you</li>
-          <li><b>31-Day Habit XP &amp; Streaks:</b> Visual momentum makes skipping a day feel impossible</li>
-          <li><b>Error &amp; Leak Eliminator:</b> Traps wasted hours and unfixed exam mistakes before they cost you</li>
+          <li>Open one dark screen and execute today's exact priorities</li>
+          <li>Live rollups compute <b>Net Balance, Macros, Mastery % &amp; Accuracy %</b></li>
+          <li>31-Day Habit XP &amp; Error Vault lock in daily consistency</li>
         </ul>
+        <div class="stat-mini">
+          <div class="stat-box"><b style="color:#4ADE80;">10 Seconds</b><span>To know your exact mission</span></div>
+          <div class="stat-box"><b style="color:#7DD3FC;">100% Tracked</b><span>Habits, goals, study &amp; cash</span></div>
+        </div>
       </div>
     </div>
 
