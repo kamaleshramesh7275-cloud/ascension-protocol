@@ -13,7 +13,7 @@ import {
     Trash2, Users, TrendingUp, Award, RefreshCw, Shield, ShoppingBag,
     Plus, Search, LogOut, LayoutDashboard, Settings, Activity, MessageSquare, Edit, Bell, Clock, Database, Download, Loader2, Map, Ban,
     ChevronUp, ChevronDown, Check, GitBranch, ChevronLeft, ChevronRight, Calendar, AlertTriangle,
-    Cpu, Target, Flame, UserX, BarChart3, Coins, Swords, Zap
+    Cpu, Target, Flame, UserX, BarChart3, Coins, Swords, Zap, Globe
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation } from "wouter";
@@ -273,6 +273,19 @@ export default function AdminDashboard() {
         queryFn: async () => {
             const dateStr = telemetryDate.toISOString();
             const res = await apiRequest("GET", `/api/admin/telemetry-stats?date=${encodeURIComponent(dateStr)}`, undefined, getAdminHeaders());
+            return res.json();
+        },
+    });
+
+    const { data: templateStats, isLoading: templateStatsLoading } = useQuery<{
+        funnel: { event: string; count: number }[];
+        byCountry: { country: string; country_code: string; views: number; see_inside: number; emails: number; checkouts: number; paid: number }[];
+        byProduct: { product_id: string; see_inside: number; emails: number; checkouts: number; paid: number }[];
+    }>({
+        queryKey: ["/api/templates/stats"],
+        enabled: isAuthenticated && activeTab === "template-analytics",
+        queryFn: async () => {
+            const res = await apiRequest("GET", "/api/templates/stats?key=ascension_stats_2026", undefined, getAdminHeaders());
             return res.json();
         },
     });
@@ -610,6 +623,7 @@ export default function AdminDashboard() {
                         { id: "app-health", icon: AlertTriangle, label: "App Health & Issues" },
                         { id: "app-retention", icon: Target, label: "Retention & Funnels" },
                         { id: "app-monetization", icon: Coins, label: "AI & Monetization" },
+                        { id: "template-analytics", icon: Globe, label: "Template Analytics" },
                         { id: "app-controls", icon: Shield, label: "App Controls & OTA" },
                         { id: "users", icon: Users, label: "Raw User CRUD" },
                     ].map((item) => (
@@ -687,6 +701,130 @@ export default function AdminDashboard() {
                             </Button>
                         </div>
                     </header>
+
+                    {activeTab === "template-analytics" && (
+                        <div className="space-y-6">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <p className="text-sm text-zinc-400">
+                                    Live visitor countries, See Inside clicks, email captures, and Razorpay checkouts from <span className="text-sky-400 font-mono">/templates</span>.
+                                </p>
+                                <Button
+                                    variant="outline"
+                                    className="border-sky-700/50 text-sky-400 hover:bg-sky-900/20"
+                                    onClick={() => window.open("/templates", "_blank")}
+                                >
+                                    Open Storefront (/templates)
+                                </Button>
+                            </div>
+
+                            {templateStatsLoading ? (
+                                <div className="flex items-center gap-2 text-zinc-400 py-10">
+                                    <Loader2 className="w-5 h-5 animate-spin" /> Loading template analytics...
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                                        {(() => {
+                                            const map: Record<string, number> = {};
+                                            (templateStats?.funnel || []).forEach((r) => { map[r.event] = Number(r.count || 0); });
+                                            return [
+                                                { label: "Page Views", val: map.page_view || 0, color: "text-sky-400" },
+                                                { label: "See Inside", val: map.see_inside || 0, color: "text-purple-400" },
+                                                { label: "Emails Captured", val: map.email_entered || 0, color: "text-amber-400" },
+                                                { label: "Checkouts", val: map.checkout_started || 0, color: "text-blue-400" },
+                                                { label: "Paid Orders", val: map.paid || 0, color: "text-emerald-400" },
+                                            ].map((k) => (
+                                                <Card key={k.label} className="bg-zinc-900/60 border-zinc-800">
+                                                    <CardHeader className="pb-2">
+                                                        <CardDescription className="text-xs uppercase">{k.label}</CardDescription>
+                                                        <CardTitle className={`text-3xl font-bold ${k.color}`}>{k.val}</CardTitle>
+                                                    </CardHeader>
+                                                </Card>
+                                            ));
+                                        })()}
+                                    </div>
+
+                                    <Card className="bg-zinc-900/60 border-zinc-800">
+                                        <CardHeader>
+                                            <CardTitle className="text-lg">Traffic by Country</CardTitle>
+                                            <CardDescription>Visitor breakdown across countries and funnel steps</CardDescription>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow className="border-zinc-800">
+                                                        <TableHead>Country</TableHead>
+                                                        <TableHead>Code</TableHead>
+                                                        <TableHead>Views</TableHead>
+                                                        <TableHead>See Inside</TableHead>
+                                                        <TableHead>Emails</TableHead>
+                                                        <TableHead>Checkouts</TableHead>
+                                                        <TableHead>Paid</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {(templateStats?.byCountry || []).length === 0 ? (
+                                                        <TableRow className="border-zinc-800">
+                                                            <TableCell colSpan={7} className="text-center text-zinc-500 py-6">No country traffic logged yet.</TableCell>
+                                                        </TableRow>
+                                                    ) : (
+                                                        (templateStats?.byCountry || []).map((c) => (
+                                                            <TableRow key={`${c.country}-${c.country_code}`} className="border-zinc-800">
+                                                                <TableCell className="font-medium text-white">{c.country}</TableCell>
+                                                                <TableCell><Badge variant="outline" className="border-zinc-700 text-zinc-300">{c.country_code}</Badge></TableCell>
+                                                                <TableCell>{c.views}</TableCell>
+                                                                <TableCell>{c.see_inside}</TableCell>
+                                                                <TableCell>{c.emails}</TableCell>
+                                                                <TableCell>{c.checkouts}</TableCell>
+                                                                <TableCell className="font-bold text-emerald-400">{c.paid}</TableCell>
+                                                            </TableRow>
+                                                        ))
+                                                    )}
+                                                </TableBody>
+                                            </Table>
+                                        </CardContent>
+                                    </Card>
+
+                                    <Card className="bg-zinc-900/60 border-zinc-800">
+                                        <CardHeader>
+                                            <CardTitle className="text-lg">Performance by Template</CardTitle>
+                                            <CardDescription>Interest &amp; conversion per Notion OS product</CardDescription>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow className="border-zinc-800">
+                                                        <TableHead>Template ID</TableHead>
+                                                        <TableHead>See Inside</TableHead>
+                                                        <TableHead>Emails</TableHead>
+                                                        <TableHead>Checkouts</TableHead>
+                                                        <TableHead>Paid</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {(templateStats?.byProduct || []).length === 0 ? (
+                                                        <TableRow className="border-zinc-800">
+                                                            <TableCell colSpan={5} className="text-center text-zinc-500 py-6">No template interactions logged yet.</TableCell>
+                                                        </TableRow>
+                                                    ) : (
+                                                        (templateStats?.byProduct || []).map((p) => (
+                                                            <TableRow key={p.product_id} className="border-zinc-800">
+                                                                <TableCell className="font-mono text-sky-400">{p.product_id}</TableCell>
+                                                                <TableCell>{p.see_inside}</TableCell>
+                                                                <TableCell>{p.emails}</TableCell>
+                                                                <TableCell>{p.checkouts}</TableCell>
+                                                                <TableCell className="font-bold text-emerald-400">{p.paid}</TableCell>
+                                                            </TableRow>
+                                                        ))
+                                                    )}
+                                                </TableBody>
+                                            </Table>
+                                        </CardContent>
+                                    </Card>
+                                </>
+                            )}
+                        </div>
+                    )}
 
                     {activeTab === "overview" && (
                         <>
