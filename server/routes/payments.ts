@@ -611,18 +611,20 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
     });
 
     if (db) {
-      try {
-        await ensureTemplateOrdersTable();
-        await db.insert(templateOrders).values({
-          buyerEmail,
-          productId,
-          amountPaise: product.amountPaise,
-          razorpayOrderId: order.id,
-          status: "created",
-        });
-      } catch (dbErr) {
-        console.warn("[Templates] non-blocking insert warning:", dbErr);
-      }
+      void (async () => {
+        try {
+          await ensureTemplateOrdersTable();
+          await db.insert(templateOrders).values({
+            buyerEmail,
+            productId,
+            amountPaise: product.amountPaise,
+            razorpayOrderId: order.id,
+            status: "created",
+          });
+        } catch (dbErr) {
+          console.warn("[Templates] non-blocking insert warning:", dbErr);
+        }
+      })();
     }
     void logTemplateEvent(req, "checkout_started", productId);
 
@@ -673,24 +675,22 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
       return res.status(400).json({ error: "Invalid payment signature" });
     }
 
-    let resolvedProductId = typeof productId === "string" ? productId.trim() : "";
+    const resolvedProductId = typeof productId === "string" ? productId.trim() : "";
     if (db) {
-      try {
-        await ensureTemplateOrdersTable();
-        const [updated] = await db
-          .update(templateOrders)
-          .set({
-            razorpayPaymentId: razorpay_payment_id.trim(),
-            status: "paid",
-          })
-          .where(eq(templateOrders.razorpayOrderId, razorpay_order_id.trim()))
-          .returning();
-        if (updated?.productId) {
-          resolvedProductId = updated.productId;
+      void (async () => {
+        try {
+          await ensureTemplateOrdersTable();
+          await db
+            .update(templateOrders)
+            .set({
+              razorpayPaymentId: razorpay_payment_id.trim(),
+              status: "paid",
+            })
+            .where(eq(templateOrders.razorpayOrderId, razorpay_order_id.trim()));
+        } catch (dbErr) {
+          console.warn("[Templates] non-blocking update warning:", dbErr);
         }
-      } catch (dbErr) {
-        console.warn("[Templates] non-blocking update warning:", dbErr);
-      }
+      })();
     }
     void logTemplateEvent(req, "paid", resolvedProductId || productId || null);
 

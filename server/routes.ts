@@ -1031,22 +1031,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     document.getElementById("cPayBtn").addEventListener("click", async function() {
       var errEl = document.getElementById("cErr2");
       errEl.textContent = "";
+      if (typeof Razorpay === "undefined") {
+        errEl.textContent = "Payment script blocked or still loading. Disable ad-blocker or open in Chrome/Safari.";
+        return;
+      }
       var email = document.getElementById("checkoutEmail").value.trim();
       var btn = this;
       var origText = btn.textContent;
       btn.disabled = true;
       btn.textContent = "Opening Razorpay...";
       try {
+        var controller = new AbortController();
+        var timer = setTimeout(function() { controller.abort(); }, 15000);
         var res = await fetch("/api/templates/create-order", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ productId: activeCheckoutId, buyerEmail: email })
+          body: JSON.stringify({ productId: activeCheckoutId, buyerEmail: email }),
+          signal: controller.signal
         });
+        clearTimeout(timer);
         var order = await res.json();
         if (!res.ok) {
           errEl.textContent = order.error || "Could not start payment.";
-          btn.disabled = false;
-          btn.textContent = origText;
           return;
         }
         var rzp = new Razorpay({
@@ -1076,9 +1082,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         });
+        rzp.on("payment.failed", function(resp) {
+          errEl.textContent = (resp && resp.error && resp.error.description) || "Payment failed. Please try again.";
+        });
+        closeModal("checkoutModal");
         rzp.open();
       } catch (e) {
-        errEl.textContent = "Network error starting checkout.";
+        errEl.textContent = (e && e.name === "AbortError")
+          ? "Server took too long. Please tap again."
+          : "Network error starting checkout. Try opening in Chrome.";
       } finally {
         btn.disabled = false;
         btn.textContent = origText;

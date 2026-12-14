@@ -21,6 +21,8 @@ export const db = !databaseUrl
           prepare: false, // Required for Supabase Transaction Pooler (:6543) on serverless
           ssl: "require",
           max: process.env.VERCEL ? 1 : 10,
+          connect_timeout: 5,
+          idle_timeout: 20,
         }),
         { schema }
       );
