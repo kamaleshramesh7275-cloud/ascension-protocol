@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
+Allow: /templates
+Allow: /neet-score-calculator
+Allow: /jee-score-calculator
+Allow: /solo-leveling-notion-template
 Disallow: /dashboard
 Disallow: /profile
 Disallow: /quests
@@ -9,4 +13,4 @@ Disallow: /stats
 Disallow: /store
 Disallow: /session
 
-Sitemap: https://ascension-protocol.onrender.com/sitemap.xml
+Sitemap: https://ascensions.in/sitemap.xml

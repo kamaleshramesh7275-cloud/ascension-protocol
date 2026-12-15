@@ -571,7 +571,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Solo Leveling Notion OS Templates — Ascension Protocol</title>
+  <title>Solo Leveling Notion OS Templates (System, NEET &amp; JEE) — Ascension Protocol</title>
+  <meta name="description" content="All-in-one Solo Leveling Notion templates for daily execution, 31-day habit streaks, NEET 720-mark &amp; JEE 300-mark mock analysis, and finance tracking. Instant 1-click Notion duplicate." />
+  <meta name="keywords" content="solo leveling notion template, notion life os template, neet notion template, jee notion template, habit tracker notion, anime productivity notion template" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ascensions.in/templates" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ascensions.in/templates" />
+  <meta property="og:title" content="Solo Leveling Notion OS Templates — System, NEET &amp; JEE" />
+  <meta property="og:description" content="Turn Notion into a dark Solo Leveling command center with live habit streaks, syllabus boss trackers, and mock accuracy rollups." />
+  <meta property="og:image" content="https://ascensions.in/solo-leveling-cover.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Solo Leveling Notion OS Templates — Ascension Protocol" />
+  <meta name="twitter:description" content="Dark Solo Leveling Notion templates for System OS, NEET Rank-S, and JEE Rank-S. Works on Free Notion." />
+  <meta name="twitter:image" content="https://ascensions.in/solo-leveling-cover.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ItemList",
+        "name": "Solo Leveling Notion OS Templates",
+        "url": "https://ascensions.in/templates",
+        "numberOfItems": 3,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Solo Leveling System OS",
+            "description": "All-in-One Life, Fitness, 31-Day Habits, Finance & Workout Overload Notion OS"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Solo Leveling NEET Rank-S OS",
+            "description": "720-Mark NEET Mock Test Analyzer, NCERT Syllabus Bosses & Error Vault Notion OS"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Solo Leveling JEE Rank-S OS",
+            "description": "300-Mark JEE Main & Advanced Mock Analyzer, PCM Syllabus Bosses & Formula Vault Notion OS"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does the Solo Leveling Notion OS work on a free Notion account?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. All three templates (System OS, NEET Rank-S OS, and JEE Rank-S OS) run 100% natively on a free personal Notion account on desktop, web, and mobile."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I receive the template after unlocking?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You get an instant 1-click Notion duplicate link immediately on screen and delivered to your email for lifetime access."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What makes NEET Rank-S OS and JEE Rank-S OS different from normal study planners?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "They automatically calculate 720-mark and 300-mark mock scores, negative-mark losses, accuracy percentages, NCERT/PCM chapter mastery, and track recurring mistakes in an Error Vault."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
@@ -1203,6 +1278,337 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }).join("") || '<tr><td colspan="5">No template events yet.</td></tr>';
       });
   </script>
+</body>
+</html>`);
+  });
+
+  // SEO Tool 1: Free NEET 720-Mark & Negative-Mark Calculator
+  app.get("/neet-score-calculator", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEET Score Calculator 2026 (720 Marks + Negative Marking &amp; Accuracy) — Ascension</title>
+  <meta name="description" content="Free NEET 720-mark score calculator with +4/-1 negative marking, subject-wise Physics, Chemistry, Botany &amp; Zoology accuracy %, and marks lost to negative marking." />
+  <meta name="keywords" content="neet score calculator, neet marks calculator, neet negative marking calculator, neet 720 marks calculator, neet accuracy calculator" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ascensions.in/neet-score-calculator" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ascensions.in/neet-score-calculator" />
+  <meta property="og:title" content="Free NEET Score Calculator (720 Marks + Negative Marking)" />
+  <meta property="og:description" content="Calculate your exact NEET UG score out of 720, subject accuracy %, and marks lost to negative marking in seconds." />
+  <meta property="og:image" content="https://ascensions.in/solo-leveling-cover.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "NEET Score & Negative Marking Calculator",
+    "url": "https://ascensions.in/neet-score-calculator",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "All",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
+  }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#050811; color:#F8FAFC; line-height:1.5; }
+    .nav { border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(5,8,17,0.9); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; max-width:1040px; margin:0 auto; }
+    .nav a { color:#94A3B8; text-decoration:none; font-size:14px; font-weight:600; margin-left:16px; }
+    .nav .brand { color:#F8FAFC; font-weight:800; margin-left:0; }
+    .wrap { max-width:960px; margin:0 auto; padding:32px 20px 72px; }
+    .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#38BDF8; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.28); padding:5px 10px; border-radius:999px; }
+    h1 { font-size:clamp(26px, 4vw, 40px); margin:12px 0 8px; line-height:1.15; }
+    .sub { color:#94A3B8; max-width:680px; margin:0 0 28px; }
+    .grid { display:grid; grid-template-columns:1.2fr 1fr; gap:20px; }
+    @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+    .card { background:#0B1221; border:1px solid #1E293B; border-radius:16px; padding:22px; }
+    .subj { display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06); }
+    .subj:last-child { border-bottom:none; }
+    label { font-size:12px; color:#94A3B8; display:block; margin-bottom:4px; }
+    input { width:100%; background:#050811; border:1px solid #334155; color:#F8FAFC; padding:10px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+    input:focus { outline:none; border-color:#38BDF8; }
+    .score-big { font-size:52px; font-weight:800; color:#38BDF8; line-height:1; margin:8px 0; }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+    .stat { background:#050811; border:1px solid #1E293B; border-radius:12px; padding:12px; }
+    .stat span { display:block; font-size:12px; color:#94A3B8; }
+    .stat b { font-size:20px; color:#F8FAFC; }
+    .cta { margin-top:28px; background:linear-gradient(135deg, rgba(56,189,248,0.12), rgba(168,85,247,0.12)); border:1px solid rgba(56,189,248,0.32); border-radius:18px; padding:24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+    .btn { display:inline-block; background:#38BDF8; color:#050811; font-weight:800; text-decoration:none; padding:13px 22px; border-radius:12px; }
+    .seo-copy { margin-top:36px; color:#94A3B8; font-size:15px; }
+    .seo-copy h2 { color:#F8FAFC; font-size:20px; margin-top:24px; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a href="/templates" class="brand">ASCENSION NOTION OS</a>
+    <nav>
+      <a href="/jee-score-calculator">JEE Calculator</a>
+      <a href="/solo-leveling-notion-template">Solo Leveling OS</a>
+      <a href="/templates">Templates</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <span class="badge">Free NEET UG 2026 Tool</span>
+    <h1>NEET Score &amp; Negative-Marking Calculator (720 Marks)</h1>
+    <p class="sub">Enter your Physics, Chemistry, Botany, and Zoology correct and wrong answers (+4 for correct, -1 for wrong) to see your exact NEET score, accuracy %, and marks lost to negative marking.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="subj"><strong>Subject</strong><span style="font-size:12px;color:#94A3B8">Correct (+4)</span><span style="font-size:12px;color:#94A3B8">Wrong (-1)</span></div>
+        <div class="subj"><span>Physics (45 Q)</span><input type="number" id="pc" min="0" max="45" value="32" oninput="calc()" /><input type="number" id="pw" min="0" max="45" value="6" oninput="calc()" /></div>
+        <div class="subj"><span>Chemistry (45 Q)</span><input type="number" id="cc" min="0" max="45" value="35" oninput="calc()" /><input type="number" id="cw" min="0" max="45" value="5" oninput="calc()" /></div>
+        <div class="subj"><span>Botany (45 Q)</span><input type="number" id="bc" min="0" max="45" value="40" oninput="calc()" /><input type="number" id="bw" min="0" max="45" value="3" oninput="calc()" /></div>
+        <div class="subj"><span>Zoology (45 Q)</span><input type="number" id="zc" min="0" max="45" value="41" oninput="calc()" /><input type="number" id="zw" min="0" max="45" value="2" oninput="calc()" /></div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;color:#94A3B8;text-transform:uppercase;letter-spacing:0.06em">Total NEET Score</div>
+        <div class="score-big" id="totalScore">576 / 720</div>
+        <div id="tierNote" style="color:#4ADE80;font-weight:600;font-size:14px">Strong Competitive Range</div>
+        <div class="stats">
+          <div class="stat"><span>Accuracy %</span><b id="acc">90.2%</b></div>
+          <div class="stat"><span>Attempted</span><b id="att">164 / 180</b></div>
+          <div class="stat"><span>Negative Penalty</span><b id="neg" style="color:#F87171">-16</b></div>
+          <div class="stat"><span>Potential Marks Lost</span><b id="lost" style="color:#FBBF24">80</b></div>
+        </div>
+      </div>
+    </div>
+    <section class="cta">
+      <div>
+        <h2 style="margin:0 0 6px;font-size:20px">Stop Repeating the Same Negative Marks Every Sunday</h2>
+        <p style="margin:0;color:#CBD5E1;font-size:14px">Track every 720-mark mock test, NCERT syllabus boss, and recurring mistake automatically inside <strong>Solo Leveling NEET Rank-S OS</strong> for Notion.</p>
+      </div>
+      <a href="/templates" class="btn">Explore NEET Rank-S OS &rarr;</a>
+    </section>
+    <section class="seo-copy">
+      <h2>How is the NEET UG Score Calculated?</h2>
+      <p>NEET UG follows a strict 720-mark scheme across 180 compulsory questions (45 Physics, 45 Chemistry, 45 Botany, 45 Zoology). Every correct response awards +4 marks, while each incorrect bubble deducts 1 mark: <strong>Total Score = (Correct &times; 4) &minus; Wrong</strong>.</p>
+      <h2>Why Potential Marks Lost Matters More Than Raw Score</h2>
+      <p>Each wrong answer does not only cost -1 mark; it also forfeits the +4 marks you could have earned (a 5-mark swing per mistake). Logging your mock accuracy and error patterns in a dedicated Notion Error Vault is the fastest way to push from 550 to 650+.</p>
+    </section>
+  </main>
+  <script>
+    function n(id) { return Math.max(0, parseInt(document.getElementById(id).value || "0", 10) || 0); }
+    function calc() {
+      var c = n("pc") + n("cc") + n("bc") + n("zc");
+      var w = n("pw") + n("cw") + n("bw") + n("zw");
+      var score = (c * 4) - w;
+      var att = c + w;
+      var acc = att > 0 ? ((c / att) * 100).toFixed(1) : "0.0";
+      document.getElementById("totalScore").textContent = score + " / 720";
+      document.getElementById("acc").textContent = acc + "%";
+      document.getElementById("att").textContent = att + " / 180";
+      document.getElementById("neg").textContent = "-" + w;
+      document.getElementById("lost").textContent = String(w * 5);
+      var note = score >= 650 ? "Rank-S Government Seat Zone" : score >= 580 ? "Strong Competitive Range" : score >= 480 ? "Focus on Error Vault & NCERT Revision" : "Rebuild Core NCERT Chapters + Accuracy";
+      document.getElementById("tierNote").textContent = note;
+    }
+    calc();
+  </script>
+</body>
+</html>`);
+  });
+
+  // SEO Tool 2: Free JEE Main 300-Mark & Accuracy Calculator
+  app.get("/jee-score-calculator", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEE Main Score Calculator 2026 (300 Marks + Negative Marking &amp; Accuracy) — Ascension</title>
+  <meta name="description" content="Free JEE Main 300-mark score calculator with +4/-1 negative marking across Physics, Chemistry &amp; Maths, accuracy %, and marks lost to negative marking." />
+  <meta name="keywords" content="jee score calculator, jee main marks calculator, jee negative marking calculator, jee 300 marks calculator, jee accuracy calculator" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ascensions.in/jee-score-calculator" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ascensions.in/jee-score-calculator" />
+  <meta property="og:title" content="Free JEE Main Score Calculator (300 Marks + Accuracy)" />
+  <meta property="og:description" content="Calculate your JEE Main score out of 300, PCM accuracy %, and marks lost to negative marking." />
+  <meta property="og:image" content="https://ascensions.in/solo-leveling-cover.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "JEE Main Score & Accuracy Calculator",
+    "url": "https://ascensions.in/jee-score-calculator",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "All",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
+  }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#050811; color:#F8FAFC; line-height:1.5; }
+    .nav { border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(5,8,17,0.9); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; max-width:1040px; margin:0 auto; }
+    .nav a { color:#94A3B8; text-decoration:none; font-size:14px; font-weight:600; margin-left:16px; }
+    .nav .brand { color:#F8FAFC; font-weight:800; margin-left:0; }
+    .wrap { max-width:960px; margin:0 auto; padding:32px 20px 72px; }
+    .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#38BDF8; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.28); padding:5px 10px; border-radius:999px; }
+    h1 { font-size:clamp(26px, 4vw, 40px); margin:12px 0 8px; line-height:1.15; }
+    .sub { color:#94A3B8; max-width:680px; margin:0 0 28px; }
+    .grid { display:grid; grid-template-columns:1.2fr 1fr; gap:20px; }
+    @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+    .card { background:#0B1221; border:1px solid #1E293B; border-radius:16px; padding:22px; }
+    .subj { display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:10px; align-items:center; padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.06); }
+    .subj:last-child { border-bottom:none; }
+    input { width:100%; background:#050811; border:1px solid #334155; color:#F8FAFC; padding:10px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+    input:focus { outline:none; border-color:#38BDF8; }
+    .score-big { font-size:52px; font-weight:800; color:#38BDF8; line-height:1; margin:8px 0; }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+    .stat { background:#050811; border:1px solid #1E293B; border-radius:12px; padding:12px; }
+    .stat span { display:block; font-size:12px; color:#94A3B8; }
+    .stat b { font-size:20px; color:#F8FAFC; }
+    .cta { margin-top:28px; background:linear-gradient(135deg, rgba(56,189,248,0.12), rgba(168,85,247,0.12)); border:1px solid rgba(56,189,248,0.32); border-radius:18px; padding:24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+    .btn { display:inline-block; background:#38BDF8; color:#050811; font-weight:800; text-decoration:none; padding:13px 22px; border-radius:12px; }
+    .seo-copy { margin-top:36px; color:#94A3B8; font-size:15px; }
+    .seo-copy h2 { color:#F8FAFC; font-size:20px; margin-top:24px; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a href="/templates" class="brand">ASCENSION NOTION OS</a>
+    <nav>
+      <a href="/neet-score-calculator">NEET Calculator</a>
+      <a href="/solo-leveling-notion-template">Solo Leveling OS</a>
+      <a href="/templates">Templates</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <span class="badge">Free JEE Main 2026 Tool</span>
+    <h1>JEE Main Score &amp; Accuracy Calculator (300 Marks)</h1>
+    <p class="sub">Calculate your exact JEE Main score out of 300 across Physics, Chemistry, and Mathematics (+4 for correct, -1 for wrong), plus your accuracy % and negative-mark loss.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="subj"><strong>Subject</strong><span style="font-size:12px;color:#94A3B8">Correct (+4)</span><span style="font-size:12px;color:#94A3B8">Wrong (-1)</span></div>
+        <div class="subj"><span>Physics (25 Q)</span><input type="number" id="pc" min="0" max="25" value="18" oninput="calc()" /><input type="number" id="pw" min="0" max="25" value="3" oninput="calc()" /></div>
+        <div class="subj"><span>Chemistry (25 Q)</span><input type="number" id="cc" min="0" max="25" value="20" oninput="calc()" /><input type="number" id="cw" min="0" max="25" value="2" oninput="calc()" /></div>
+        <div class="subj"><span>Mathematics (25 Q)</span><input type="number" id="mc" min="0" max="25" value="14" oninput="calc()" /><input type="number" id="mw" min="0" max="25" value="3" oninput="calc()" /></div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;color:#94A3B8;text-transform:uppercase;letter-spacing:0.06em">Total JEE Main Score</div>
+        <div class="score-big" id="totalScore">200 / 300</div>
+        <div id="tierNote" style="color:#4ADE80;font-weight:600;font-size:14px">99+ Percentile Trajectory</div>
+        <div class="stats">
+          <div class="stat"><span>Accuracy %</span><b id="acc">86.7%</b></div>
+          <div class="stat"><span>Attempted</span><b id="att">60 / 75</b></div>
+          <div class="stat"><span>Negative Penalty</span><b id="neg" style="color:#F87171">-8</b></div>
+          <div class="stat"><span>Potential Marks Lost</span><b id="lost" style="color:#FBBF24">40</b></div>
+        </div>
+      </div>
+    </div>
+    <section class="cta">
+      <div>
+        <h2 style="margin:0 0 6px;font-size:20px">Turn Every Mock Test Into PCM Mastery</h2>
+        <p style="margin:0;color:#CBD5E1;font-size:14px">Log PCM Syllabus Bosses, 3-stage PYQ revisions, and 300-mark accuracy trends automatically inside <strong>Solo Leveling JEE Rank-S OS</strong>.</p>
+      </div>
+      <a href="/templates" class="btn">Explore JEE Rank-S OS &rarr;</a>
+    </section>
+    <section class="seo-copy">
+      <h2>JEE Main 300-Mark Formula</h2>
+      <p>JEE Main Paper 1 consists of 75 questions (25 each in Physics, Chemistry, and Mathematics) for a maximum of 300 marks: <strong>Total Score = (Correct &times; 4) &minus; Wrong</strong>.</p>
+      <h2>How Top JEE Rankers Eliminate Negative Marks</h2>
+      <p>Tracking accuracy per subject reveals whether marks are leaking to rushed calculations in Physics/Maths or forgotten NCERT exceptions in Chemistry. Pairing mock logs with a Formula &amp; Error Vault stops repeat mistakes before exam day.</p>
+    </section>
+  </main>
+  <script>
+    function n(id) { return Math.max(0, parseInt(document.getElementById(id).value || "0", 10) || 0); }
+    function calc() {
+      var c = n("pc") + n("cc") + n("mc");
+      var w = n("pw") + n("cw") + n("mw");
+      var score = (c * 4) - w;
+      var att = c + w;
+      var acc = att > 0 ? ((c / att) * 100).toFixed(1) : "0.0";
+      document.getElementById("totalScore").textContent = score + " / 300";
+      document.getElementById("acc").textContent = acc + "%";
+      document.getElementById("att").textContent = att + " / 75";
+      document.getElementById("neg").textContent = "-" + w;
+      document.getElementById("lost").textContent = String(w * 5);
+      var note = score >= 230 ? "Top 99.5+ Percentile Zone" : score >= 185 ? "99+ Percentile Trajectory" : score >= 140 ? "Strong NIT Contender — Cut Negative Leaks" : "Focus on High-Weightage PYQs & Error Vault";
+      document.getElementById("tierNote").textContent = note;
+    }
+    calc();
+  </script>
+</body>
+</html>`);
+  });
+
+  // SEO Showcase Page: Solo Leveling Notion Template
+  app.get("/solo-leveling-notion-template", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solo Leveling Notion Template (2026) — Gamified Dark Life, NEET &amp; JEE OS</title>
+  <meta name="description" content="Explore the Solo Leveling Notion OS template: daily execution hub, 31-day habit XP matrix, finance &amp; macro rollups, workout overload, plus dedicated NEET &amp; JEE Rank-S editions." />
+  <meta name="keywords" content="solo leveling notion template, solo leveling life os notion, gamified notion template, anime notion dashboard, solo leveling habit tracker" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ascensions.in/solo-leveling-notion-template" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://ascensions.in/solo-leveling-notion-template" />
+  <meta property="og:title" content="Solo Leveling Notion Template — Gamified Life, NEET &amp; JEE OS" />
+  <meta property="og:description" content="A dark, 100% native Notion command center inspired by Solo Leveling with live XP habits, goals, workouts, and exam trackers." />
+  <meta property="og:image" content="https://ascensions.in/solo-leveling-cover.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Solo Leveling Notion OS",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "Web, Windows, macOS, iOS, Android",
+    "url": "https://ascensions.in/solo-leveling-notion-template",
+    "image": "https://ascensions.in/solo-leveling-cover.jpg",
+    "description": "100% native dark Solo Leveling Notion template for daily tasks, 31-day habits, finance, fitness, and NEET/JEE exam prep."
+  }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#050811; color:#F8FAFC; line-height:1.6; }
+    .nav { border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(5,8,17,0.9); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; max-width:1040px; margin:0 auto; }
+    .nav a { color:#94A3B8; text-decoration:none; font-size:14px; font-weight:600; margin-left:16px; }
+    .nav .brand { color:#F8FAFC; font-weight:800; margin-left:0; }
+    .wrap { max-width:960px; margin:0 auto; padding:36px 20px 80px; }
+    .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#38BDF8; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.28); padding:5px 10px; border-radius:999px; }
+    h1 { font-size:clamp(28px, 4.5vw, 44px); margin:12px 0 10px; line-height:1.12; }
+    .lead { color:#94A3B8; font-size:17px; max-width:720px; margin-bottom:24px; }
+    .btn { display:inline-block; background:#38BDF8; color:#050811; font-weight:800; text-decoration:none; padding:13px 24px; border-radius:12px; }
+    .shots { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:28px 0; }
+    @media (max-width:720px) { .shots { grid-template-columns:1fr; } }
+    .shots img { width:100%; border-radius:14px; border:1px solid #1E293B; display:block; }
+    .features { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; margin:28px 0; }
+    .fcard { background:#0B1221; border:1px solid #1E293B; border-radius:14px; padding:18px; }
+    .fcard h3 { margin:0 0 6px; font-size:16px; color:#38BDF8; }
+    .fcard p { margin:0; font-size:14px; color:#94A3B8; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a href="/templates" class="brand">ASCENSION NOTION OS</a>
+    <nav>
+      <a href="/neet-score-calculator">NEET Calculator</a>
+      <a href="/jee-score-calculator">JEE Calculator</a>
+      <a href="/templates">All Templates</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <span class="badge">100% Native Notion System</span>
+    <h1>The Solo Leveling Notion Template Built for Real Daily Execution</h1>
+    <p class="lead">Most Notion templates are static checklists that die by Day 4. Ascension's Solo Leveling Notion OS turns your free Notion workspace into a dark command center with automated XP, habit streaks, live progress bars, and exam mastery rollups.</p>
+    <a href="/templates" class="btn">See Inside All 3 Editions &rarr;</a>
+    <div class="shots">
+      <img src="/previews/system-1.png" alt="Solo Leveling Notion OS daily command center overview" loading="lazy" />
+      <img src="/previews/system-2.png" alt="Solo Leveling Notion OS 31-day habit matrix and analytics" loading="lazy" />
+    </div>
+    <div class="features">
+      <div class="fcard"><h3>System OS (Life &amp; Fitness)</h3><p>Daily execution hub, Eisenhower tasks, 31-day habit XP matrix, finance cashflow, meal macros, and progressive overload workout tracking.</p></div>
+      <div class="fcard"><h3>NEET Rank-S OS</h3><p>NCERT syllabus bosses, 720-mark mock test analyzer, negative-mark tracker, and recurring Error Vault built for medical aspirants.</p></div>
+      <div class="fcard"><h3>JEE Rank-S OS</h3><p>PCM chapter bosses, 3-stage PYQ revision tracker, 300-mark mock accuracy engine, and Formula &amp; Error Vault.</p></div>
+    </div>
+    <p style="color:#94A3B8;font-size:14px">Free exam tools: <a href="/neet-score-calculator" style="color:#38BDF8">NEET 720-Mark Calculator</a> &middot; <a href="/jee-score-calculator" style="color:#38BDF8">JEE 300-Mark Calculator</a></p>
+  </main>
 </body>
 </html>`);
   });
