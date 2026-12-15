@@ -897,6 +897,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <h2>Choose Your Rank-S Operating System</h2>
       <p>Click <b>See Inside</b> on any card to inspect real screenshots and every database module before unlocking.</p>
     </div>
+    <div id="catBar" style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 auto 24px;">
+      <button class="btn-outline" style="padding:8px 16px;font-size:13px;border-color:#38BDF8;color:#38BDF8;" onclick="filterTemplates('all', this)">All Systems (6)</button>
+      <button class="btn-outline" style="padding:8px 16px;font-size:13px;" onclick="filterTemplates('exams', this)">Exams (NEET / JEE / GATE)</button>
+      <button class="btn-outline" style="padding:8px 16px;font-size:13px;" onclick="filterTemplates('coding', this)">Tech &amp; Coding</button>
+      <button class="btn-outline" style="padding:8px 16px;font-size:13px;" onclick="filterTemplates('life', this)">Life &amp; Creators</button>
+    </div>
     <div class="grid" id="grid"></div>
 
     <div class="section-head">
@@ -1004,10 +1010,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     var CATALOG = {};
     var activeCheckoutId = null;
     var CARD_STATS = {
-      sl_system_os: { rating: "4.9", buyers: "680+ unlocked" },
-      sl_neet_os:   { rating: "4.9", buyers: "430+ unlocked" },
-      sl_jee_os:    { rating: "4.8", buyers: "310+ unlocked" }
+      sl_system_os:  { rating: "4.9", buyers: "680+ unlocked", cat: "life" },
+      sl_neet_os:    { rating: "4.9", buyers: "430+ unlocked", cat: "exams" },
+      sl_jee_os:     { rating: "4.8", buyers: "310+ unlocked", cat: "exams" },
+      sl_coder_os:   { rating: "4.9", buyers: "240+ unlocked", cat: "coding" },
+      sl_gate_os:    { rating: "4.9", buyers: "190+ unlocked", cat: "exams" },
+      sl_creator_os: { rating: "4.9", buyers: "210+ unlocked", cat: "life" }
     };
+    function filterTemplates(cat, btn) {
+      document.querySelectorAll("#catBar button").forEach(function(b) {
+        b.style.borderColor = "rgba(255,255,255,0.12)";
+        b.style.color = "#CBD5E1";
+      });
+      if (btn) {
+        btn.style.borderColor = "#38BDF8";
+        btn.style.color = "#38BDF8";
+      }
+      document.querySelectorAll("#grid .card").forEach(function(card) {
+        var c = card.getAttribute("data-cat") || "all";
+        card.style.display = (cat === "all" || c === cat) ? "flex" : "none";
+      });
+    }
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
@@ -1178,9 +1201,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         var grid = document.getElementById("grid");
         (data.templates || []).forEach(function(t) {
           CATALOG[t.id] = t;
-          var st = CARD_STATS[t.id] || { rating: "4.9", buyers: "300+ unlocked" };
+          var st = CARD_STATS[t.id] || { rating: "4.9", buyers: "300+ unlocked", cat: "all" };
           var card = document.createElement("div");
           card.className = "card";
+          card.setAttribute("data-cat", st.cat || "all");
           card.innerHTML =
             '<div class="card-cover" onclick="openDetail(\\'' + t.id + '\\')">' +
               '<div class="card-top-badges">' +
@@ -1607,8 +1631,246 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <div class="fcard"><h3>NEET Rank-S OS</h3><p>NCERT syllabus bosses, 720-mark mock test analyzer, negative-mark tracker, and recurring Error Vault built for medical aspirants.</p></div>
       <div class="fcard"><h3>JEE Rank-S OS</h3><p>PCM chapter bosses, 3-stage PYQ revision tracker, 300-mark mock accuracy engine, and Formula &amp; Error Vault.</p></div>
     </div>
-    <p style="color:#94A3B8;font-size:14px">Free exam tools: <a href="/neet-score-calculator" style="color:#38BDF8">NEET 720-Mark Calculator</a> &middot; <a href="/jee-score-calculator" style="color:#38BDF8">JEE 300-Mark Calculator</a></p>
+    <p style="color:#94A3B8;font-size:14px">Free exam tools: <a href="/neet-score-calculator" style="color:#38BDF8">NEET 720-Mark Calculator</a> &middot; <a href="/jee-score-calculator" style="color:#38BDF8">JEE 300-Mark Calculator</a> &middot; <a href="/gate-score-calculator" style="color:#38BDF8">GATE 100-Mark Calculator</a></p>
   </main>
+</body>
+</html>`);
+  });
+
+  // SEO Tool 3: Free GATE 100-Mark & Negative-Marking Calculator
+  app.get("/gate-score-calculator", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GATE Score &amp; Marks Calculator 2026 (100 Marks + Negative Marking) — Ascension</title>
+  <meta name="description" content="Free GATE 100-mark score calculator with +1/-0.33 and +2/-0.66 negative marking plus NAT marks, accuracy %, and marks lost to negative marking." />
+  <meta name="keywords" content="gate marks calculator, gate score calculator, gate negative marking calculator, gate 100 marks calculator" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ascensions.in/gate-score-calculator" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ascensions.in/gate-score-calculator" />
+  <meta property="og:title" content="Free GATE Marks Calculator (100 Marks + Negative Marking)" />
+  <meta property="og:image" content="https://ascensions.in/solo-leveling-cover.jpg" />
+  <script type="application/ld+json">
+  { "@context": "https://schema.org", "@type": "WebApplication", "name": "GATE Marks & Negative Marking Calculator", "url": "https://ascensions.in/gate-score-calculator", "applicationCategory": "EducationalApplication", "operatingSystem": "All" }
+  </script>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#050811; color:#F8FAFC; line-height:1.5; }
+    .nav { border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(5,8,17,0.9); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; max-width:1040px; margin:0 auto; }
+    .nav a { color:#94A3B8; text-decoration:none; font-size:14px; font-weight:600; margin-left:16px; }
+    .nav .brand { color:#F8FAFC; font-weight:800; margin-left:0; }
+    .wrap { max-width:960px; margin:0 auto; padding:32px 20px 72px; }
+    .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#38BDF8; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.28); padding:5px 10px; border-radius:999px; }
+    h1 { font-size:clamp(26px,4vw,40px); margin:12px 0 8px; line-height:1.15; }
+    .sub { color:#94A3B8; max-width:680px; margin:0 0 28px; }
+    .grid { display:grid; grid-template-columns:1.2fr 1fr; gap:20px; }
+    @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+    .card { background:#0B1221; border:1px solid #1E293B; border-radius:16px; padding:22px; }
+    .row { display:grid; grid-template-columns:1.3fr 1fr; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06); }
+    .row:last-child { border-bottom:none; }
+    input { width:100%; background:#050811; border:1px solid #334155; color:#F8FAFC; padding:10px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+    .score-big { font-size:50px; font-weight:800; color:#38BDF8; line-height:1; margin:8px 0; }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+    .stat { background:#050811; border:1px solid #1E293B; border-radius:12px; padding:12px; }
+    .stat span { display:block; font-size:12px; color:#94A3B8; }
+    .stat b { font-size:20px; }
+    .cta { margin-top:28px; background:linear-gradient(135deg,rgba(56,189,248,0.12),rgba(168,85,247,0.12)); border:1px solid rgba(56,189,248,0.32); border-radius:18px; padding:24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+    .btn { display:inline-block; background:#38BDF8; color:#050811; font-weight:800; text-decoration:none; padding:13px 22px; border-radius:12px; }
+  </style>
+</head>
+<body>
+  <header class="nav"><a href="/templates" class="brand">ASCENSION NOTION OS</a><nav><a href="/placement-readiness-calculator">Coder Readiness</a><a href="/creator-income-calculator">Creator RPM</a><a href="/templates">Templates</a></nav></header>
+  <main class="wrap">
+    <span class="badge">Free GATE 2026 Tool</span>
+    <h1>GATE 100-Mark &amp; Negative-Marking Calculator</h1>
+    <p class="sub">Calculate your exact GATE marks out of 100 with +1/-0.33 (1-mark MCQs), +2/-0.66 (2-mark MCQs), and zero-negative NAT/MSQ marks.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="row"><span>1-Mark Correct (+1)</span><input type="number" id="c1" min="0" value="18" oninput="calc()" /></div>
+        <div class="row"><span>1-Mark MCQ Wrong (-0.33)</span><input type="number" id="w1" min="0" value="3" oninput="calc()" /></div>
+        <div class="row"><span>2-Mark Correct (+2)</span><input type="number" id="c2" min="0" value="20" oninput="calc()" /></div>
+        <div class="row"><span>2-Mark MCQ Wrong (-0.66)</span><input type="number" id="w2" min="0" value="4" oninput="calc()" /></div>
+        <div class="row"><span>NAT / MSQ Marks Earned</span><input type="number" id="nat" min="0" value="12" oninput="calc()" /></div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;color:#94A3B8;text-transform:uppercase">Total GATE Marks</div>
+        <div class="score-big" id="score">66.33 / 100</div>
+        <div id="tier" style="color:#4ADE80;font-weight:600;font-size:14px">Top IIT / PSU Contender Range</div>
+        <div class="stats">
+          <div class="stat"><span>Negative Penalty</span><b id="neg" style="color:#F87171">-3.67</b></div>
+          <div class="stat"><span>Raw Positive Marks</span><b id="raw">70.00</b></div>
+        </div>
+      </div>
+    </div>
+    <section class="cta">
+      <div><h2 style="margin:0 0 6px;font-size:20px">Track Every GATE Subject, 20-Year PYQ &amp; Mock in One Dark OS</h2><p style="margin:0;color:#CBD5E1;font-size:14px">Built with Subject Weightage Bosses, automatic 100-mark mock formulas, and an Error &amp; Formula Vault.</p></div>
+      <a href="/templates" class="btn">Explore GATE Rank-S OS &rarr;</a>
+    </section>
+  </main>
+  <script>
+    function v(id) { return Math.max(0, parseFloat(document.getElementById(id).value || "0") || 0); }
+    function calc() {
+      var raw = v("c1") + (v("c2") * 2) + v("nat");
+      var pen = (v("w1") / 3) + (v("w2") * 2 / 3);
+      var net = raw - pen;
+      document.getElementById("score").textContent = net.toFixed(2) + " / 100";
+      document.getElementById("neg").textContent = "-" + pen.toFixed(2);
+      document.getElementById("raw").textContent = raw.toFixed(2);
+      document.getElementById("tier").textContent = net >= 70 ? "Top-100 AIR / PSU Zone" : net >= 55 ? "Top IIT M.Tech Contender" : net >= 35 ? "Qualifying — Fix Weak Subjects & NAT Traps" : "Rebuild High-Weightage PYQs";
+    }
+    calc();
+  </script>
+</body>
+</html>`);
+  });
+
+  // SEO Tool 4: Free DSA & Placement Readiness Calculator
+  app.get("/placement-readiness-calculator", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA &amp; SDE Placement Readiness Calculator — Ascension</title>
+  <meta name="description" content="Free SWE &amp; CS placement readiness calculator based on DSA problems solved, full-stack projects shipped, CS core revision, and applications." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ascensions.in/placement-readiness-calculator" />
+  <meta property="og:image" content="https://ascensions.in/solo-leveling-cover.jpg" />
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#050811; color:#F8FAFC; line-height:1.5; }
+    .nav { border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(5,8,17,0.9); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; max-width:1040px; margin:0 auto; }
+    .nav a { color:#94A3B8; text-decoration:none; font-size:14px; font-weight:600; margin-left:16px; }
+    .nav .brand { color:#F8FAFC; font-weight:800; margin-left:0; }
+    .wrap { max-width:960px; margin:0 auto; padding:32px 20px 72px; }
+    .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#38BDF8; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.28); padding:5px 10px; border-radius:999px; }
+    h1 { font-size:clamp(26px,4vw,40px); margin:12px 0 8px; line-height:1.15; }
+    .sub { color:#94A3B8; max-width:680px; margin:0 0 28px; }
+    .grid { display:grid; grid-template-columns:1.2fr 1fr; gap:20px; }
+    @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+    .card { background:#0B1221; border:1px solid #1E293B; border-radius:16px; padding:22px; }
+    .row { display:grid; grid-template-columns:1.4fr 1fr; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06); }
+    .row:last-child { border-bottom:none; }
+    input { width:100%; background:#050811; border:1px solid #334155; color:#F8FAFC; padding:10px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+    .score-big { font-size:52px; font-weight:800; color:#38BDF8; line-height:1; margin:8px 0; }
+    .cta { margin-top:28px; background:linear-gradient(135deg,rgba(56,189,248,0.12),rgba(168,85,247,0.12)); border:1px solid rgba(56,189,248,0.32); border-radius:18px; padding:24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+    .btn { display:inline-block; background:#38BDF8; color:#050811; font-weight:800; text-decoration:none; padding:13px 22px; border-radius:12px; }
+  </style>
+</head>
+<body>
+  <header class="nav"><a href="/templates" class="brand">ASCENSION NOTION OS</a><nav><a href="/gate-score-calculator">GATE Calculator</a><a href="/creator-income-calculator">Creator RPM</a><a href="/templates">Templates</a></nav></header>
+  <main class="wrap">
+    <span class="badge">Free SDE &amp; CS Student Tool</span>
+    <h1>DSA &amp; Placement Readiness Score</h1>
+    <p class="sub">Benchmark your interview readiness across DSA problems, deployed full-stack projects, CS Core subjects, and targeted job applications.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="row"><span>DSA Problems Solved (Target 250)</span><input type="number" id="dsa" min="0" value="140" oninput="calc()" /></div>
+        <div class="row"><span>Deployed Projects (Target 3)</span><input type="number" id="proj" min="0" value="2" oninput="calc()" /></div>
+        <div class="row"><span>CS Core Subjects Revised (0–4)</span><input type="number" id="core" min="0" max="4" value="3" oninput="calc()" /></div>
+        <div class="row"><span>Targeted Applications Sent (Target 40)</span><input type="number" id="apps" min="0" value="18" oninput="calc()" /></div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;color:#94A3B8;text-transform:uppercase">Readiness Score</div>
+        <div class="score-big" id="score">69%</div>
+        <div id="tier" style="color:#4ADE80;font-weight:600;font-size:14px">Rank-A — Ready for OAs, Push Projects &amp; Referrals</div>
+      </div>
+    </div>
+    <section class="cta">
+      <div><h2 style="margin:0 0 6px;font-size:20px">Escape Tutorial Hell with Solo Leveling Coder Rank-S OS</h2><p style="margin:0;color:#CBD5E1;font-size:14px">Track 300+ DSA problems with 7-day re-solves, ship projects in Project Forge, and manage every referral in one Notion OS.</p></div>
+      <a href="/templates" class="btn">Explore Coder Rank-S OS &rarr;</a>
+    </section>
+  </main>
+  <script>
+    function v(id) { return Math.max(0, parseFloat(document.getElementById(id).value || "0") || 0); }
+    function calc() {
+      var s = Math.min(40, (v("dsa") / 250) * 40) + Math.min(25, (v("proj") / 3) * 25) + Math.min(20, (v("core") / 4) * 20) + Math.min(15, (v("apps") / 40) * 15);
+      var pct = Math.round(s);
+      document.getElementById("score").textContent = pct + "%";
+      document.getElementById("tier").textContent = pct >= 85 ? "Rank-S — Top Product / FAANG Ready" : pct >= 60 ? "Rank-A — Ready for OAs, Push Projects & Referrals" : "Rank-B — Lock Daily DSA + 1 Deployed Project";
+    }
+    calc();
+  </script>
+</body>
+</html>`);
+  });
+
+  // SEO Tool 5: Free Creator Income & RPM Estimator
+  app.get("/creator-income-calculator", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Creator Income, Reels &amp; YouTube RPM Calculator — Ascension</title>
+  <meta name="description" content="Free creator income estimator for monthly Reels/YouTube views, brand sponsorships, and digital product conversions." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ascensions.in/creator-income-calculator" />
+  <meta property="og:image" content="https://ascensions.in/solo-leveling-cover.jpg" />
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#050811; color:#F8FAFC; line-height:1.5; }
+    .nav { border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(5,8,17,0.9); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; max-width:1040px; margin:0 auto; }
+    .nav a { color:#94A3B8; text-decoration:none; font-size:14px; font-weight:600; margin-left:16px; }
+    .nav .brand { color:#F8FAFC; font-weight:800; margin-left:0; }
+    .wrap { max-width:960px; margin:0 auto; padding:32px 20px 72px; }
+    .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#38BDF8; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.28); padding:5px 10px; border-radius:999px; }
+    h1 { font-size:clamp(26px,4vw,40px); margin:12px 0 8px; line-height:1.15; }
+    .sub { color:#94A3B8; max-width:680px; margin:0 0 28px; }
+    .grid { display:grid; grid-template-columns:1.2fr 1fr; gap:20px; }
+    @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+    .card { background:#0B1221; border:1px solid #1E293B; border-radius:16px; padding:22px; }
+    .row { display:grid; grid-template-columns:1.4fr 1fr; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06); }
+    .row:last-child { border-bottom:none; }
+    input { width:100%; background:#050811; border:1px solid #334155; color:#F8FAFC; padding:10px 12px; border-radius:10px; font-size:15px; font-weight:600; }
+    .score-big { font-size:48px; font-weight:800; color:#4ADE80; line-height:1; margin:8px 0; }
+    .cta { margin-top:28px; background:linear-gradient(135deg,rgba(56,189,248,0.12),rgba(168,85,247,0.12)); border:1px solid rgba(56,189,248,0.32); border-radius:18px; padding:24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+    .btn { display:inline-block; background:#38BDF8; color:#050811; font-weight:800; text-decoration:none; padding:13px 22px; border-radius:12px; }
+  </style>
+</head>
+<body>
+  <header class="nav"><a href="/templates" class="brand">ASCENSION NOTION OS</a><nav><a href="/gate-score-calculator">GATE Calculator</a><a href="/placement-readiness-calculator">Coder Readiness</a><a href="/templates">Templates</a></nav></header>
+  <main class="wrap">
+    <span class="badge">Free Creator Studio Tool</span>
+    <h1>Creator Monthly Income &amp; Sponsorship Estimator</h1>
+    <p class="sub">Estimate your monthly creator revenue across YouTube/Shorts AdSense, brand deals, and digital product sales.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="row"><span>Monthly Views (Reels / YouTube)</span><input type="number" id="views" min="0" value="250000" oninput="calc()" /></div>
+        <div class="row"><span>AdSense RPM (&#8377; per 1,000 views)</span><input type="number" id="rpm" min="0" value="40" oninput="calc()" /></div>
+        <div class="row"><span>Brand Deals / Month</span><input type="number" id="deals" min="0" value="2" oninput="calc()" /></div>
+        <div class="row"><span>Avg Rate per Deal (&#8377;)</span><input type="number" id="rate" min="0" value="12000" oninput="calc()" /></div>
+        <div class="row"><span>Digital Product Sales / Month (&#8377;)</span><input type="number" id="prod" min="0" value="15000" oninput="calc()" /></div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;color:#94A3B8;text-transform:uppercase">Estimated Monthly Revenue</div>
+        <div class="score-big" id="total">&#8377;49,000</div>
+        <div id="breakdown" style="color:#CBD5E1;font-size:14px;margin-top:8px">AdSense: &#8377;10,000 &middot; Brand Deals: &#8377;24,000 &middot; Products: &#8377;15,000</div>
+      </div>
+    </div>
+    <section class="cta">
+      <div><h2 style="margin:0 0 6px;font-size:20px">Run Your Content Pipeline &amp; Brand Deals Like a Studio</h2><p style="margin:0;color:#CBD5E1;font-size:14px">Manage Idea-to-Published videos, viral hooks, sponsorship pitches, and net cashflow inside <strong>Solo Leveling Creator Rank-S OS</strong>.</p></div>
+      <a href="/templates" class="btn">Explore Creator Rank-S OS &rarr;</a>
+    </section>
+  </main>
+  <script>
+    function v(id) { return Math.max(0, parseFloat(document.getElementById(id).value || "0") || 0); }
+    function calc() {
+      var ads = (v("views") / 1000) * v("rpm");
+      var br = v("deals") * v("rate");
+      var pr = v("prod");
+      var tot = Math.round(ads + br + pr);
+      document.getElementById("total").textContent = "\u20B9" + tot.toLocaleString("en-IN");
+      document.getElementById("breakdown").textContent = "AdSense: \u20B9" + Math.round(ads).toLocaleString("en-IN") + " \u00B7 Brand Deals: \u20B9" + Math.round(br).toLocaleString("en-IN") + " \u00B7 Products: \u20B9" + Math.round(pr).toLocaleString("en-IN");
+    }
+    calc();
+  </script>
 </body>
 </html>`);
   });

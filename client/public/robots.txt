@@ -3,6 +3,9 @@ Allow: /
 Allow: /templates
 Allow: /neet-score-calculator
 Allow: /jee-score-calculator
+Allow: /gate-score-calculator
+Allow: /placement-readiness-calculator
+Allow: /creator-income-calculator
 Allow: /solo-leveling-notion-template
 Disallow: /dashboard
 Disallow: /profile
