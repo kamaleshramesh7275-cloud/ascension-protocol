@@ -791,11 +791,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     <div class="wrap">
       <div class="tag">SYSTEM ARCHITECT · RANK-S NOTION SYSTEMS</div>
       <h1>Stop Keeping Your Whole Life in Your Head.</h1>
-      <p class="sub">Dark executive Notion operating systems for <b>Life &amp; Fitness</b>, <b>NEET (720)</b>, and <b>JEE (300)</b>. Automated rollups, 31-day habit XP, mock accuracy analyzers &amp; live charts—ready in 10 seconds.</p>
+      <p class="sub">Dark executive Notion operating systems for <b>Life &amp; Fitness</b>, <b>NEET (720)</b>, <b>JEE (300)</b>, <b>GATE (100)</b>, <b>Coding &amp; DSA</b>, and <b>Creators</b>. Automated rollups, 31-day habit XP, mock analyzers &amp; live progress bars—ready in 10 seconds.</p>
       <div class="social-proof">
         <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733; 4.9 / 5.0</span>
         <span>&middot;</span>
-        <span><b>1,420+</b> Hunters &amp; Aspirants Upgraded</span>
+        <span><b>2,060+</b> Hunters, Aspirants &amp; Builders Upgraded</span>
         <span>&middot;</span>
         <span><b>98%</b> Setup in Under 30 Seconds</span>
       </div>
@@ -803,7 +803,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         <span class="pill">Works on 100% Free Notion</span>
         <span class="pill">Instant 1-Click Duplicate</span>
         <span class="pill">Mobile, Tablet &amp; Laptop</span>
-        <span class="pill">Lifetime Ownership</span>
+        <span class="pill">Zero Monthly Subscriptions</span>
+      </div>
+      <div style="margin-top:14px;">
+        <span id="livePulse" style="display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#CBD5E1;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.25);padding:6px 12px;border-radius:999px;"><span class="dot-pulse dot-blue"></span><span>NEET Rank-S OS unlocked &middot; 14m ago</span></span>
       </div>
     </div>
   </div>
@@ -813,13 +816,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <div class="tag" style="color:#4ADE80;border-color:rgba(74,222,128,0.4);">PAYMENT VERIFIED · TEMPLATE UNLOCKED</div>
       <h2 id="unlockTitle" style="margin:10px 0 6px;">Your Notion OS is Ready</h2>
       <p class="sub" style="margin-bottom:8px;">Click below to open and duplicate it directly into your Notion workspace.</p>
-      <a class="unlock-btn" id="unlockLink" href="#" target="_blank" rel="noopener">Open &amp; Duplicate to Notion</a>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
+        <a class="unlock-btn" id="unlockLink" href="#" target="_blank" rel="noopener">Open &amp; Duplicate to Notion</a>
+        <a class="unlock-btn" id="unlockBundleLink" href="#" target="_blank" rel="noopener" style="display:none;background:#38BDF8;">Open System OS Bonus &rarr;</a>
+      </div>
     </div>
 
     <div class="section-head" id="problem">
       <div class="tag" style="margin-bottom:10px;background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);color:#FCA5A5;">THE 11:47 PM REALITY CHECK</div>
       <h2>Sound Familiar? This Is Why Good Days Still Slip Away.</h2>
-      <p>You don't lack ambition. You're fighting a modern war for your attention using messy notes, scattered apps, and zero daily feedback.</p>
+      <p>Pick your current goal below to see what staying unorganized is silently costing you every week.</p>
+      <div id="chaosBar" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px auto 14px;">
+        <button class="btn-outline" style="padding:7px 14px;font-size:12.5px;border-color:#38BDF8;color:#38BDF8;" onclick="setChaos('exams', this)">Exams (NEET / JEE / GATE)</button>
+        <button class="btn-outline" style="padding:7px 14px;font-size:12.5px;" onclick="setChaos('coding', this)">Coding &amp; Placements</button>
+        <button class="btn-outline" style="padding:7px 14px;font-size:12.5px;" onclick="setChaos('creator', this)">Content &amp; Creators</button>
+        <button class="btn-outline" style="padding:7px 14px;font-size:12.5px;" onclick="setChaos('life', this)">Life &amp; Fitness</button>
+      </div>
+      <div style="max-width:860px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;text-align:left;">
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.28);border-radius:14px;padding:14px 16px;">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#FCA5A5;margin-bottom:4px;">HIDDEN COST WITHOUT A SYSTEM</div>
+          <div id="chaosCost" style="font-size:13.5px;color:#E2E8F0;">-45 to -60 marks lost every mock to unreviewed negative traps and forgotten NCERT/PYQ revisions.</div>
+        </div>
+        <div style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.28);border-radius:14px;padding:14px 16px;">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#7DD3FC;margin-bottom:4px;">30-SECOND TURNAROUND WITH ASCENSION OS</div>
+          <div id="chaosFix" style="font-size:13.5px;color:#E2E8F0;">Every chapter boss, mock accuracy %, and recurring mistake tracked automatically in 1 dark screen.</div>
+        </div>
+      </div>
     </div>
 
     <div class="pain-timeline">
@@ -893,6 +915,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     </div>
 
     <div class="section-head" id="systems">
+      <div class="tag" style="margin-bottom:10px;">DAY-1 SIMPLICITY GUARANTEE</div>
+      <h2>Built Simple for Day 1 — Powerful When You Grow</h2>
+      <p>Zero setup headaches. Every template includes a built-in 5-minute <b>START HERE</b> guide so you execute immediately.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 36px;">
+      <div class="val-card"><h3>5-Minute Built-In Guide</h3><p>Collapsible START HERE instructions live right at the top of every template.</p></div>
+      <div class="val-card"><h3>Works on Free Notion</h3><p>Zero paid Notion subscriptions or third-party tools required—ever.</p></div>
+      <div class="val-card"><h3>Phone + Laptop Sync</h3><p>Tick habits on mobile in 10 seconds; analyze mocks &amp; goals on desktop.</p></div>
+      <div class="val-card"><h3>Replaces &#8377;1,800/mo Apps</h3><p>Unifies Habit Tracker, Planner, Error Vault &amp; Cashflow in 1 lifetime OS.</p></div>
+    </div>
+
+    <div class="section-head">
       <div class="tag" style="margin-bottom:10px;">THE SOLUTION · CHOOSE YOUR SYSTEM</div>
       <h2>Choose Your Rank-S Operating System</h2>
       <p>Click <b>See Inside</b> on any card to inspect real screenshots and every database module before unlocking.</p>
@@ -993,9 +1027,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         </div>
         <div class="price-row" style="margin-bottom:10px;">
           <span class="old">&#8377;1000</span>
-          <span class="new">&#8377;100</span>
+          <span class="new" id="cPriceNew">&#8377;100</span>
           <span class="save-tag">LESS THAN A MOVIE</span>
         </div>
+        <label id="cBundleWrap" style="display:none;align-items:flex-start;gap:10px;background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.3);border-radius:12px;padding:10px 12px;margin-bottom:12px;cursor:pointer;">
+          <input type="checkbox" id="cBundleCheck" style="width:16px;height:16px;margin:2px 0 0;accent-color:#4ADE80;" onchange="updateCheckoutPrice()" />
+          <span style="font-size:12.5px;color:#E2E8F0;line-height:1.45;"><b>Add Solo Leveling System OS</b> (Life, Fitness, Meals &amp; Finance) for <b>+&#8377;79</b> <span style="color:#4ADE80;font-weight:700;">(Save 21%)</span></span>
+        </label>
         <div style="font-size:12px;color:#94A3B8;margin-bottom:12px;line-height:1.5;">
           &#10003; Lifetime ownership in Free Notion &nbsp;&middot;&nbsp; &#10003; Instant UPI / Card unlock
         </div>
@@ -1006,7 +1044,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     </div>
   </div>
 
+  <div id="mobileStickyCta" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:80;background:rgba(5,8,17,0.94);backdrop-filter:blur(12px);border-top:1px solid rgba(56,189,248,0.28);padding:10px 16px;">
+    <a href="#systems" class="btn" style="display:block;width:100%;text-align:center;text-decoration:none;padding:12px;">Choose Your Rank-S OS &rarr;</a>
+  </div>
+  <style>
+    @media (max-width:768px) { #mobileStickyCta { display:block !important; } }
+  </style>
+
   <script>
+    var PULSE_ITEMS = [
+      "NEET Rank-S OS unlocked · 14m ago",
+      "Solo Leveling System OS unlocked · 29m ago",
+      "Coder Rank-S OS unlocked · 42m ago",
+      "JEE Rank-S OS unlocked · 1h ago",
+      "GATE Rank-S OS unlocked · 1h ago",
+      "Creator Rank-S OS unlocked · 2h ago"
+    ];
+    var pulseIdx = 0;
+    setInterval(function() {
+      pulseIdx = (pulseIdx + 1) % PULSE_ITEMS.length;
+      var el = document.querySelector("#livePulse span:last-child");
+      if (el) el.textContent = PULSE_ITEMS[pulseIdx];
+    }, 4500);
+
+    var CHAOS_COPY = {
+      exams: [
+        "-45 to -60 marks lost every mock to unreviewed negative traps and forgotten NCERT/PYQ revisions.",
+        "Every chapter boss, mock accuracy %, and recurring mistake tracked automatically in 1 dark screen."
+      ],
+      coding: [
+        "6+ hours/week stuck in tutorial hell, forgetting LeetCode patterns and dropping job follow-ups.",
+        "Daily DSA quests, 7-day re-solves, deployed projects & job pipeline unified in 1 Rank-S hub."
+      ],
+      creator: [
+        "Posting inconsistently, losing viral hooks in random notes, and forgetting brand deal follow-ups.",
+        "Idea-to-published pipeline, viral hook vault, sponsorship CRM & cashflow in 1 creator studio."
+      ],
+      life: [
+        "140+ hours/year lost to morning decision fatigue, skipped workouts, and untracked spending leaks.",
+        "Today's quests, 31-day habit XP, macros, workouts & finance rollups ready in 10 seconds."
+      ]
+    };
+    function setChaos(key, btn) {
+      document.querySelectorAll("#chaosBar button").forEach(function(b) {
+        b.style.borderColor = "rgba(255,255,255,0.12)";
+        b.style.color = "#CBD5E1";
+      });
+      if (btn) {
+        btn.style.borderColor = "#38BDF8";
+        btn.style.color = "#38BDF8";
+      }
+      var pair = CHAOS_COPY[key] || CHAOS_COPY.exams;
+      document.getElementById("chaosCost").textContent = pair[0];
+      document.getElementById("chaosFix").textContent = pair[1];
+    }
+
     var CATALOG = {};
     var activeCheckoutId = null;
     var CARD_STATS = {
@@ -1086,6 +1178,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       openModal("detailModal");
     }
 
+    function updateCheckoutPrice() {
+      var t = CATALOG[activeCheckoutId];
+      if (!t) return;
+      var checked = document.getElementById("cBundleCheck").checked && activeCheckoutId !== "sl_system_os";
+      document.getElementById("cPriceNew").textContent = checked ? "\u20B9179" : "\u20B9100";
+      document.getElementById("cPayBtn").textContent = checked
+        ? "Cross the Bridge — Unlock Bundle for \u20B9179 \u2192"
+        : ((t.emotionalPitch && t.emotionalPitch.cta) || "Cross the Bridge — Unlock for \u20B9100 \u2192");
+    }
+
     function openCheckout(productId) {
       var t = CATALOG[productId];
       if (!t) return;
@@ -1096,11 +1198,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       document.getElementById("cStepTag").textContent = "STEP 1 OF 2 · YOUR ACCESS";
       document.getElementById("cStep1").style.display = "block";
       document.getElementById("cStep2").style.display = "none";
+      var bWrap = document.getElementById("cBundleWrap");
+      var bCheck = document.getElementById("cBundleCheck");
+      bCheck.checked = false;
+      bWrap.style.display = (productId !== "sl_system_os") ? "flex" : "none";
       if (t.emotionalPitch) {
         document.getElementById("cEmoHead").textContent = t.emotionalPitch.headline;
         document.getElementById("cEmoBody").textContent = t.emotionalPitch.body;
-        document.getElementById("cPayBtn").textContent = t.emotionalPitch.cta;
       }
+      updateCheckoutPrice();
       openModal("checkoutModal");
       setTimeout(function() { document.getElementById("checkoutEmail").focus(); }, 60);
     }
@@ -1141,10 +1247,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         var controller = new AbortController();
         var timer = setTimeout(function() { controller.abort(); }, 15000);
+        var includeBundle = document.getElementById("cBundleCheck").checked && activeCheckoutId !== "sl_system_os";
         var res = await fetch("/api/templates/create-order", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ productId: activeCheckoutId, buyerEmail: email }),
+          body: JSON.stringify({ productId: activeCheckoutId, buyerEmail: email, includeSystemBundle: includeBundle }),
           signal: controller.signal
         });
         clearTimeout(timer);
@@ -1166,13 +1273,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             var vRes = await fetch("/api/templates/verify-payment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(Object.assign({}, resp, { productId: activeCheckoutId }))
+              body: JSON.stringify(Object.assign({}, resp, { productId: activeCheckoutId, includeSystemBundle: includeBundle }))
             });
             var vData = await vRes.json();
             closeModal("checkoutModal");
             if (vData.success) {
               document.getElementById("unlockTitle").textContent = vData.productName + " Unlocked!";
               document.getElementById("unlockLink").href = vData.notionUrl;
+              var bLink = document.getElementById("unlockBundleLink");
+              if (vData.bundleNotionUrl) {
+                bLink.href = vData.bundleNotionUrl;
+                bLink.style.display = "inline-block";
+              } else {
+                bLink.style.display = "none";
+              }
               document.getElementById("unlockBox").style.display = "block";
               window.scrollTo({ top: 0, behavior: "smooth" });
             } else {

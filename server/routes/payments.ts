@@ -713,6 +713,7 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
 
     const productId = typeof req.body?.productId === "string" ? req.body.productId.trim() : "";
     const buyerEmail = typeof req.body?.buyerEmail === "string" ? req.body.buyerEmail.trim().toLowerCase() : "";
+    const includeSystemBundle = Boolean(req.body?.includeSystemBundle) && productId !== "sl_system_os";
     const product = NOTION_TEMPLATE_CATALOG[productId];
     if (!product) {
       return res.status(400).json({ error: "Invalid template productId" });
@@ -721,13 +722,14 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
       return res.status(400).json({ error: "Valid email is required for delivery" });
     }
 
+    const finalAmountPaise = includeSystemBundle ? product.amountPaise + 7900 : product.amountPaise;
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     const receipt = `tpl_${productId}_${Date.now()}`.slice(0, 40);
     const order = await razorpay.orders.create({
-      amount: product.amountPaise,
+      amount: finalAmountPaise,
       currency: "INR",
       receipt,
-      notes: { productId, buyerEmail },
+      notes: { productId, buyerEmail, includeSystemBundle: includeSystemBundle ? "1" : "0" },
     });
 
     if (db) {
@@ -736,8 +738,8 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
           await ensureTemplateOrdersTable();
           await db.insert(templateOrders).values({
             buyerEmail,
-            productId,
-            amountPaise: product.amountPaise,
+            productId: includeSystemBundle ? `${productId}+system` : productId,
+            amountPaise: finalAmountPaise,
             razorpayOrderId: order.id,
             status: "created",
           });
@@ -753,10 +755,11 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
       amount: order.amount,
       currency: order.currency,
       keyId,
+      includeSystemBundle,
       product: {
         id: product.id,
-        name: product.name,
-        priceInr: product.priceInr,
+        name: includeSystemBundle ? `${product.name} + System OS Bundle` : product.name,
+        priceInr: includeSystemBundle ? product.priceInr + 79 : product.priceInr,
       },
     });
   } catch (error: any) {
@@ -773,7 +776,7 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
       return res.status(500).json({ error: "Razorpay secret not configured" });
     }
 
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, productId } = req.body || {};
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, productId, includeSystemBundle } = req.body || {};
     if (
       typeof razorpay_order_id !== "string" ||
       typeof razorpay_payment_id !== "string" ||
@@ -816,12 +819,17 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
 
     const product = NOTION_TEMPLATE_CATALOG[resolvedProductId] || NOTION_TEMPLATE_CATALOG.sl_system_os;
     const notionUrl = (process.env[product.envUrlKey] || "").trim() || product.fallbackUrl;
+    const withSystem = Boolean(includeSystemBundle) && product.id !== "sl_system_os";
+    const bundleNotionUrl = withSystem
+      ? ((process.env.NOTION_SYSTEM_OS_URL || "").trim() || NOTION_TEMPLATE_CATALOG.sl_system_os.fallbackUrl)
+      : null;
 
     return res.json({
       success: true,
       productId: product.id,
-      productName: product.name,
+      productName: withSystem ? `${product.name} + System OS Bundle` : product.name,
       notionUrl,
+      bundleNotionUrl,
       orderId: razorpay_order_id.trim(),
       paymentId: razorpay_payment_id.trim(),
     });
