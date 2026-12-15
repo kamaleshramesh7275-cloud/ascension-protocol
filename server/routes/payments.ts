@@ -568,7 +568,7 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     priceInr: 100,
     amountPaise: 10000,
     envUrlKey: "NOTION_CODER_OS_URL",
-    fallbackUrl: "https://fuschia-molybdenum-314.notion.site/4376d8036bd88042aacdf50fa1b14852?source=copy_link",
+    fallbackUrl: "https://fuschia-molybdenum-314.notion.site/Solo-Leveling-Coder-Rank-S-OS-4376d8036bd88042aacdf50fa1b14852?source=copy_link",
     highlights: [
       "Daily Coding Quests & 31-Day Coding Habit Matrix (XP)",
       "DSA Boss Tracker with Topic, Difficulty & 7-Day Re-solve",
@@ -608,7 +608,7 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     priceInr: 100,
     amountPaise: 10000,
     envUrlKey: "NOTION_GATE_OS_URL",
-    fallbackUrl: "https://fuschia-molybdenum-314.notion.site/4376d8036bd880a2b10bd67633ef01e0?source=copy_link",
+    fallbackUrl: "https://fuschia-molybdenum-314.notion.site/Solo-Leveling-GATE-Rank-S-OS-4376d8036bd880a2b10bd67633ef01e0?source=copy_link",
     highlights: [
       "GATE Subject Bosses with Weightage % & 20-Year PYQ Stages",
       "100-Mark Mock Analyzer (+1/-0.33, +2/-0.66 & NAT Auto-Score)",
@@ -648,7 +648,7 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     priceInr: 100,
     amountPaise: 10000,
     envUrlKey: "NOTION_CREATOR_OS_URL",
-    fallbackUrl: "https://fuschia-molybdenum-314.notion.site/4376d8036bd8801db46fe1d58cd40c16?source=copy_link",
+    fallbackUrl: "https://fuschia-molybdenum-314.notion.site/Solo-Leveling-Creator-Rank-S-OS-4376d8036bd8801db46fe1d58cd40c16?source=copy_link",
     highlights: [
       "Daily Content Quests & 31-Day Creator Habit Matrix (XP)",
       "Content Pipeline (Idea -> Script -> Edited -> Published)",
