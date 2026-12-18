@@ -23,6 +23,24 @@ export default defineConfig({
         // Exclude oversized files from precache (favicon.png is ~2.5MB)
         globIgnores: ["**/favicon.png"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3MB limit
+        // Never intercept server-rendered storefront, kit, PDF, or SEO pages with index.html
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/templates/,
+          /^\/kits/,
+          /^\/kit\//,
+          /^\/neet-kit/,
+          /^\/dsa-kit/,
+          /^\/focus-reset/,
+          /^\/creator-deal-kit/,
+          /^\/refund/,
+          /^\/neet-score-calculator/,
+          /^\/jee-score-calculator/,
+          /^\/gate-score-calculator/,
+          /^\/placement-readiness-calculator/,
+          /^\/creator-income-calculator/,
+          /^\/solo-leveling-notion-template/,
+        ],
         // Runtime caching rules
         runtimeCaching: [
           {

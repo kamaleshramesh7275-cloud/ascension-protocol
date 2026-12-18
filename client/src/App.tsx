@@ -407,15 +407,47 @@ function Router() {
       <Route path="/privacy" component={withSeo(PrivacyPolicyPage, { title: "Privacy Policy", description: "Ascension Protocol Privacy Policy & User Data Protocol", url: "/privacy" })} />
       <Route path="/terms" component={withSeo(TermsOfServicePage, { title: "Terms of Service", description: "Ascension Protocol Terms of Service & Operator Compliance Charter", url: "/terms" })} />
 
-      {/* Server-rendered storefront & kit routes: force full server navigation instead of SPA redirect */}
-      <Route path="/templates">{() => { window.location.replace(window.location.href); return null; }}</Route>
-      <Route path="/kits">{() => { window.location.replace(window.location.href); return null; }}</Route>
-      <Route path="/kit/:rest*">{() => { window.location.replace(window.location.href); return null; }}</Route>
-      <Route path="/neet-kit">{() => { window.location.replace(window.location.href); return null; }}</Route>
-      <Route path="/dsa-kit">{() => { window.location.replace(window.location.href); return null; }}</Route>
-      <Route path="/focus-reset">{() => { window.location.replace(window.location.href); return null; }}</Route>
-      <Route path="/creator-deal-kit">{() => { window.location.replace(window.location.href); return null; }}</Route>
-      <Route path="/refund">{() => { window.location.replace(window.location.href); return null; }}</Route>
+      {/* Server-rendered storefront & kit routes: unregister stale SW and load from server (max 1 reload to prevent loops) */}
+      {[
+        "/templates",
+        "/kits",
+        "/kit/:rest*",
+        "/neet-kit",
+        "/dsa-kit",
+        "/focus-reset",
+        "/creator-deal-kit",
+        "/refund",
+      ].map((p) => (
+        <Route key={p} path={p}>
+          {() => {
+            const key = "sw_bust_" + window.location.pathname;
+            if (!sessionStorage.getItem(key)) {
+              sessionStorage.setItem(key, "1");
+              if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.getRegistrations().then((regs) => {
+                  Promise.all(regs.map((r) => r.unregister())).finally(() => {
+                    window.location.replace(window.location.href);
+                  });
+                });
+              } else {
+                window.location.replace(window.location.href);
+              }
+            }
+            return (
+              <div className="min-h-screen bg-[#050811] text-white flex flex-col items-center justify-center p-6 text-center gap-4">
+                <p className="text-slate-300 text-sm">Opening store page...</p>
+                <a
+                  href={window.location.pathname + window.location.search}
+                  onClick={(e) => { e.preventDefault(); window.location.reload(); }}
+                  className="px-5 py-2.5 rounded-full bg-sky-400 text-slate-950 font-bold text-sm"
+                >
+                  Tap to Continue &rarr;
+                </a>
+              </div>
+            );
+          }}
+        </Route>
+      ))}
 
       {/* Catch-all: Redirect to home */}
       <Route component={() => <Redirect to="/" />} />
