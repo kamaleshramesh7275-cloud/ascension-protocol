@@ -1,6 +1,11 @@
 User-agent: *
 Allow: /
 Allow: /templates
+Allow: /kits
+Allow: /neet-kit
+Allow: /dsa-kit
+Allow: /focus-reset
+Allow: /creator-deal-kit
 Allow: /neet-score-calculator
 Allow: /jee-score-calculator
 Allow: /gate-score-calculator

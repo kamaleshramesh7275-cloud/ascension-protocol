@@ -8,6 +8,8 @@ import { getStorage } from "../storage";
 import { db } from "../db";
 import { templateOrders } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
+import { KIT_CATALOG } from "../kitsData";
+import { signKitAccessToken } from "../kits";
 
 let templateOrdersReady = false;
 async function ensureTemplateOrdersTable() {
@@ -761,19 +763,30 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
 
     const productId = typeof req.body?.productId === "string" ? req.body.productId.trim() : "";
     const buyerEmail = typeof req.body?.buyerEmail === "string" ? req.body.buyerEmail.trim().toLowerCase() : "";
-    const includeSystemBundle = Boolean(req.body?.includeSystemBundle) && productId !== "sl_system_os";
-    const product = NOTION_TEMPLATE_CATALOG[productId];
-    if (!product) {
-      return res.status(400).json({ error: "Invalid template productId" });
+    const templateProduct = NOTION_TEMPLATE_CATALOG[productId];
+    const kitProduct = KIT_CATALOG[productId];
+    if (!templateProduct && !kitProduct) {
+      return res.status(400).json({ error: "Invalid productId" });
     }
     if (!buyerEmail || !buyerEmail.includes("@")) {
       return res.status(400).json({ error: "Valid email is required for delivery" });
     }
 
+    const includeSystemBundle = Boolean(templateProduct) && Boolean(req.body?.includeSystemBundle) && productId !== "sl_system_os";
     const { isIntlUsd, countryCode } = await resolveAudienceCurrency(req);
-    const usd = INTL_USD_PRICING[product.id] || { priceUsd: 12, anchorUsd: 59 };
     const orderCurrency = isIntlUsd ? "USD" : "INR";
-    const unitPrice = isIntlUsd ? usd.priceUsd : product.priceInr;
+
+    let unitPrice: number;
+    let productName: string;
+    if (kitProduct) {
+      unitPrice = isIntlUsd ? kitProduct.priceUsd : kitProduct.priceInr;
+      productName = kitProduct.name;
+    } else {
+      const usd = INTL_USD_PRICING[templateProduct.id] || { priceUsd: 12, anchorUsd: 59 };
+      unitPrice = isIntlUsd ? usd.priceUsd : templateProduct.priceInr;
+      productName = includeSystemBundle ? `${templateProduct.name} + System OS Bundle` : templateProduct.name;
+    }
+
     const bundleAddon = isIntlUsd ? INTL_BUNDLE_ADDON_USD : INDIA_BUNDLE_ADDON_INR;
     const displayTotal = includeSystemBundle ? unitPrice + bundleAddon : unitPrice;
     const finalAmountSmallest = displayTotal * 100;
@@ -817,8 +830,8 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
       keyId,
       includeSystemBundle,
       product: {
-        id: product.id,
-        name: includeSystemBundle ? `${product.name} + System OS Bundle` : product.name,
+        id: productId,
+        name: productName,
         priceInr: displayTotal,
       },
     });
@@ -833,6 +846,7 @@ async function sendTemplateDeliveryEmail(params: {
   productName: string;
   notionUrl: string;
   bundleNotionUrl?: string | null;
+  isKit?: boolean;
   orderId: string;
   paymentId: string;
 }) {
@@ -844,24 +858,33 @@ async function sendTemplateDeliveryEmail(params: {
     ? `<p style="margin:14px 0;"><a href="${params.bundleNotionUrl}" style="display:inline-block;background:#38BDF8;color:#050811;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:10px;">Open Solo Leveling System OS Bonus &rarr;</a></p>`
     : "";
 
+  const setupBox = params.isKit
+    ? `<div style="margin-top:20px;padding:14px;background:#050811;border:1px solid #1E293B;border-radius:12px;font-size:13px;color:#CBD5E1;line-height:1.6;">
+         <strong>How to Use Your Kit:</strong><br/>
+         1. Bookmark the link above—it works anytime on phone &amp; laptop with no extra apps.<br/>
+         2. Flag weak items, copy scripts, or use the Print / Save PDF button inside to save offline.
+       </div>`
+    : `<div style="margin-top:20px;padding:14px;background:#050811;border:1px solid #1E293B;border-radius:12px;font-size:13px;color:#CBD5E1;line-height:1.6;">
+         <strong>Quick 30-Second Setup:</strong><br/>
+         1. Open the link above and click <strong>Duplicate</strong> (overlapping squares in top-right).<br/>
+         2. Log into your free Notion account and select your workspace.<br/>
+         3. Turn on Dark Mode (<code>Ctrl+Shift+L</code> / <code>Cmd+Shift+L</code>) and check the blue <strong>START HERE</strong> guide at the top.
+       </div>`;
+
+  const ctaLabel = params.isKit ? "Open Your Interactive Kit Now &rarr;" : "Open &amp; Duplicate to Notion &rarr;";
   const html = `
     <div style="font-family:system-ui,-apple-system,sans-serif;background:#050811;color:#F8FAFC;padding:28px 20px;">
       <div style="max-width:560px;margin:0 auto;background:#0B1220;border:1px solid #1E293B;border-radius:16px;padding:24px;">
-        <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#4ADE80;text-transform:uppercase;">Payment Verified &middot; Instant Notion Access</div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#4ADE80;text-transform:uppercase;">Payment Verified &middot; Instant Access</div>
         <h1 style="margin:8px 0 6px;font-size:22px;color:#F8FAFC;">${params.productName}</h1>
         <p style="margin:0 0 18px;color:#CBD5E1;font-size:14px;line-height:1.55;">
-          Thank you for unlocking your system! Click below to open it and click <strong>Duplicate</strong> (top-right icon) to copy it into your free Notion workspace forever.
+          Thank you for unlocking your system! Use the private button below for permanent access.
         </p>
         <p style="margin:16px 0;">
-          <a href="${params.notionUrl}" style="display:inline-block;background:#4ADE80;color:#050811;font-weight:800;text-decoration:none;padding:13px 24px;border-radius:10px;">Open &amp; Duplicate to Notion &rarr;</a>
+          <a href="${params.notionUrl}" style="display:inline-block;background:#4ADE80;color:#050811;font-weight:800;text-decoration:none;padding:13px 24px;border-radius:10px;">${ctaLabel}</a>
         </p>
         ${bundleBlock}
-        <div style="margin-top:20px;padding:14px;background:#050811;border:1px solid #1E293B;border-radius:12px;font-size:13px;color:#CBD5E1;line-height:1.6;">
-          <strong>Quick 30-Second Setup:</strong><br/>
-          1. Open the link above and click <strong>Duplicate</strong> (overlapping squares in top-right).<br/>
-          2. Log into your free Notion account and select your workspace.<br/>
-          3. Turn on Dark Mode (<code>Ctrl+Shift+L</code> / <code>Cmd+Shift+L</code>) and check the blue <strong>START HERE</strong> guide at the top.
-        </div>
+        ${setupBox}
         <p style="margin:18px 0 0;font-size:12px;color:#94A3B8;">
           Order ID: ${params.orderId} &middot; Payment ID: ${params.paymentId}<br/>
           Need help? Simply reply to this email or write to <a href="mailto:support@ascensions.in" style="color:#38BDF8;">support@ascensions.in</a>.
@@ -927,13 +950,30 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
     }
 
     const resolvedProductId = typeof productId === "string" ? productId.trim() : "";
-    const product = NOTION_TEMPLATE_CATALOG[resolvedProductId] || NOTION_TEMPLATE_CATALOG.sl_system_os;
-    const notionUrl = (process.env[product.envUrlKey] || "").trim() || product.fallbackUrl;
-    const withSystem = Boolean(includeSystemBundle) && product.id !== "sl_system_os";
-    const bundleNotionUrl = withSystem
-      ? ((process.env.NOTION_SYSTEM_OS_URL || "").trim() || NOTION_TEMPLATE_CATALOG.sl_system_os.fallbackUrl)
-      : null;
-    const resolvedProductName = withSystem ? `${product.name} + System OS Bundle` : product.name;
+    const kit = KIT_CATALOG[resolvedProductId];
+    const cleanOrderId = razorpay_order_id.trim();
+
+    let resolvedId: string;
+    let resolvedProductName: string;
+    let notionUrl: string;
+    let bundleNotionUrl: string | null = null;
+
+    if (kit) {
+      resolvedId = kit.id;
+      resolvedProductName = kit.name;
+      const sig = signKitAccessToken(kit.id, cleanOrderId);
+      const baseOrigin = (process.env.PUBLIC_ORIGIN || "https://ascensions.in").replace(/\/+$/, "");
+      notionUrl = `${baseOrigin}/kit/${kit.slug}?order=${encodeURIComponent(cleanOrderId)}&sig=${sig}`;
+    } else {
+      const product = NOTION_TEMPLATE_CATALOG[resolvedProductId] || NOTION_TEMPLATE_CATALOG.sl_system_os;
+      resolvedId = product.id;
+      notionUrl = (process.env[product.envUrlKey] || "").trim() || product.fallbackUrl;
+      const withSystem = Boolean(includeSystemBundle) && product.id !== "sl_system_os";
+      bundleNotionUrl = withSystem
+        ? ((process.env.NOTION_SYSTEM_OS_URL || "").trim() || NOTION_TEMPLATE_CATALOG.sl_system_os.fallbackUrl)
+        : null;
+      resolvedProductName = withSystem ? `${product.name} + System OS Bundle` : product.name;
+    }
 
     void (async () => {
       let toEmail = typeof bodyEmail === "string" ? bodyEmail.trim().toLowerCase() : "";
@@ -946,7 +986,7 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
               razorpayPaymentId: razorpay_payment_id.trim(),
               status: "paid",
             })
-            .where(eq(templateOrders.razorpayOrderId, razorpay_order_id.trim()))
+            .where(eq(templateOrders.razorpayOrderId, cleanOrderId))
             .returning();
           if (!toEmail && updated[0]?.buyerEmail) {
             toEmail = updated[0].buyerEmail;
@@ -961,7 +1001,8 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
           productName: resolvedProductName,
           notionUrl,
           bundleNotionUrl,
-          orderId: razorpay_order_id.trim(),
+          isKit: Boolean(kit),
+          orderId: cleanOrderId,
           paymentId: razorpay_payment_id.trim(),
         });
       }
@@ -971,11 +1012,11 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
 
     return res.json({
       success: true,
-      productId: product.id,
+      productId: resolvedId,
       productName: resolvedProductName,
       notionUrl,
       bundleNotionUrl,
-      orderId: razorpay_order_id.trim(),
+      orderId: cleanOrderId,
       paymentId: razorpay_payment_id.trim(),
     });
   } catch (error: any) {

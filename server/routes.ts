@@ -6,6 +6,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 // import { DrizzleStorage } from "./drizzle-storage";
 import { getStorage } from "./storage";
+import { registerKitRoutes } from "./kits";
 import {
   TIER_THRESHOLDS,
   Tier,
@@ -816,6 +817,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     <div class="topbar-inner">
       <div class="brand"><span class="brand-dot"></span> ASCENSION NOTION OS</div>
       <div class="nav-links">
+        <a href="/kits">Pro Kits</a>
         <a href="#systems">Templates</a>
         <a href="#how">How It Works</a>
         <a href="#faq">FAQ</a>
@@ -1638,7 +1640,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         <h2 style="margin:0 0 6px;font-size:20px">Stop Repeating the Same Negative Marks Every Sunday</h2>
         <p style="margin:0;color:#CBD5E1;font-size:14px">Track every 720-mark mock test, NCERT syllabus boss, and recurring mistake automatically inside <strong>Solo Leveling NEET Rank-S OS</strong> for Notion.</p>
       </div>
-      <a href="/templates" class="btn">Explore NEET Rank-S OS &rarr;</a>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <a href="/neet-kit" class="btn">Get NEET 650+ Trap Kit &rarr;</a>
+        <a href="/templates" class="btn" style="background:#1E293B;color:#F8FAFC;">Notion OS &rarr;</a>
+      </div>
     </section>
     <section class="seo-copy">
       <h2>How is the NEET UG Score Calculated?</h2>
@@ -2019,7 +2024,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     </div>
     <section class="cta">
       <div><h2 style="margin:0 0 6px;font-size:20px">Escape Tutorial Hell with Solo Leveling Coder Rank-S OS</h2><p style="margin:0;color:#CBD5E1;font-size:14px">Track 300+ DSA problems with 7-day re-solves, ship projects in Project Forge, and manage every referral in one Notion OS.</p></div>
-      <a href="/templates" class="btn">Explore Coder Rank-S OS &rarr;</a>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <a href="/dsa-kit" class="btn">Get DSA 150-Pattern &amp; Referral Kit &rarr;</a>
+        <a href="/templates" class="btn" style="background:#1E293B;color:#F8FAFC;">Notion OS &rarr;</a>
+      </div>
     </section>
   </main>
   <script>
@@ -2092,7 +2100,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     </div>
     <section class="cta">
       <div><h2 style="margin:0 0 6px;font-size:20px">Run Your Content Pipeline &amp; Brand Deals Like a Studio</h2><p style="margin:0;color:#CBD5E1;font-size:14px">Manage Idea-to-Published videos, viral hooks, sponsorship pitches, and net cashflow inside <strong>Solo Leveling Creator Rank-S OS</strong>.</p></div>
-      <a href="/templates" class="btn">Explore Creator Rank-S OS &rarr;</a>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <a href="/creator-deal-kit" class="btn">Get Creator Deal &amp; Pitch Kit &rarr;</a>
+        <a href="/templates" class="btn" style="background:#1E293B;color:#F8FAFC;">Notion OS &rarr;</a>
+      </div>
     </section>
   </main>
   <script>
@@ -2153,6 +2164,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 </body>
 </html>`);
   });
+
+  registerKitRoutes(app);
 
   app.use("/api/citadel", citadelRouter);
   app.use("/api/gangs", gangsRouter);
