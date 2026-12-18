@@ -828,6 +828,74 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
   }
 });
 
+async function sendTemplateDeliveryEmail(params: {
+  toEmail: string;
+  productName: string;
+  notionUrl: string;
+  bundleNotionUrl?: string | null;
+  orderId: string;
+  paymentId: string;
+}) {
+  const apiKey = (process.env.RESEND_API_KEY || "").trim();
+  if (!apiKey || !params.toEmail || !params.toEmail.includes("@")) return;
+
+  const fromEmail = (process.env.RESEND_FROM_EMAIL || "Ascension Protocol <support@ascensions.in>").trim();
+  const bundleBlock = params.bundleNotionUrl
+    ? `<p style="margin:14px 0;"><a href="${params.bundleNotionUrl}" style="display:inline-block;background:#38BDF8;color:#050811;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:10px;">Open Solo Leveling System OS Bonus &rarr;</a></p>`
+    : "";
+
+  const html = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;background:#050811;color:#F8FAFC;padding:28px 20px;">
+      <div style="max-width:560px;margin:0 auto;background:#0B1220;border:1px solid #1E293B;border-radius:16px;padding:24px;">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#4ADE80;text-transform:uppercase;">Payment Verified &middot; Instant Notion Access</div>
+        <h1 style="margin:8px 0 6px;font-size:22px;color:#F8FAFC;">${params.productName}</h1>
+        <p style="margin:0 0 18px;color:#CBD5E1;font-size:14px;line-height:1.55;">
+          Thank you for unlocking your system! Click below to open it and click <strong>Duplicate</strong> (top-right icon) to copy it into your free Notion workspace forever.
+        </p>
+        <p style="margin:16px 0;">
+          <a href="${params.notionUrl}" style="display:inline-block;background:#4ADE80;color:#050811;font-weight:800;text-decoration:none;padding:13px 24px;border-radius:10px;">Open &amp; Duplicate to Notion &rarr;</a>
+        </p>
+        ${bundleBlock}
+        <div style="margin-top:20px;padding:14px;background:#050811;border:1px solid #1E293B;border-radius:12px;font-size:13px;color:#CBD5E1;line-height:1.6;">
+          <strong>Quick 30-Second Setup:</strong><br/>
+          1. Open the link above and click <strong>Duplicate</strong> (overlapping squares in top-right).<br/>
+          2. Log into your free Notion account and select your workspace.<br/>
+          3. Turn on Dark Mode (<code>Ctrl+Shift+L</code> / <code>Cmd+Shift+L</code>) and check the blue <strong>START HERE</strong> guide at the top.
+        </div>
+        <p style="margin:18px 0 0;font-size:12px;color:#94A3B8;">
+          Order ID: ${params.orderId} &middot; Payment ID: ${params.paymentId}<br/>
+          Need help? Simply reply to this email or write to <a href="mailto:support@ascensions.in" style="color:#38BDF8;">support@ascensions.in</a>.
+        </p>
+      </div>
+    </div>
+  `;
+
+  try {
+    const resp = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        reply_to: "support@ascensions.in",
+        to: [params.toEmail],
+        subject: `Your ${params.productName} — Instant Notion Access Link`,
+        html,
+      }),
+    });
+    if (!resp.ok) {
+      const errBody = await resp.text();
+      console.error("[Templates] Resend delivery failed:", resp.status, errBody);
+    } else {
+      console.log("[Templates] Delivery email sent via Resend to:", params.toEmail);
+    }
+  } catch (err) {
+    console.error("[Templates] Resend delivery error:", err);
+  }
+}
+
 paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
   try {
     ensureEnvLoaded();
@@ -836,7 +904,7 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
       return res.status(500).json({ error: "Razorpay secret not configured" });
     }
 
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, productId, includeSystemBundle } = req.body || {};
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, productId, includeSystemBundle, buyerEmail: bodyEmail } = req.body || {};
     if (
       typeof razorpay_order_id !== "string" ||
       typeof razorpay_payment_id !== "string" ||
@@ -859,35 +927,52 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
     }
 
     const resolvedProductId = typeof productId === "string" ? productId.trim() : "";
-    if (db) {
-      void (async () => {
-        try {
-          await ensureTemplateOrdersTable();
-          await db
-            .update(templateOrders)
-            .set({
-              razorpayPaymentId: razorpay_payment_id.trim(),
-              status: "paid",
-            })
-            .where(eq(templateOrders.razorpayOrderId, razorpay_order_id.trim()));
-        } catch (dbErr) {
-          console.warn("[Templates] non-blocking update warning:", dbErr);
-        }
-      })();
-    }
-    void logTemplateEvent(req, "paid", resolvedProductId || productId || null);
-
     const product = NOTION_TEMPLATE_CATALOG[resolvedProductId] || NOTION_TEMPLATE_CATALOG.sl_system_os;
     const notionUrl = (process.env[product.envUrlKey] || "").trim() || product.fallbackUrl;
     const withSystem = Boolean(includeSystemBundle) && product.id !== "sl_system_os";
     const bundleNotionUrl = withSystem
       ? ((process.env.NOTION_SYSTEM_OS_URL || "").trim() || NOTION_TEMPLATE_CATALOG.sl_system_os.fallbackUrl)
       : null;
+    const resolvedProductName = withSystem ? `${product.name} + System OS Bundle` : product.name;
+
+    void (async () => {
+      let toEmail = typeof bodyEmail === "string" ? bodyEmail.trim().toLowerCase() : "";
+      if (db) {
+        try {
+          await ensureTemplateOrdersTable();
+          const updated = await db
+            .update(templateOrders)
+            .set({
+              razorpayPaymentId: razorpay_payment_id.trim(),
+              status: "paid",
+            })
+            .where(eq(templateOrders.razorpayOrderId, razorpay_order_id.trim()))
+            .returning();
+          if (!toEmail && updated[0]?.buyerEmail) {
+            toEmail = updated[0].buyerEmail;
+          }
+        } catch (dbErr) {
+          console.warn("[Templates] non-blocking update warning:", dbErr);
+        }
+      }
+      if (toEmail) {
+        await sendTemplateDeliveryEmail({
+          toEmail,
+          productName: resolvedProductName,
+          notionUrl,
+          bundleNotionUrl,
+          orderId: razorpay_order_id.trim(),
+          paymentId: razorpay_payment_id.trim(),
+        });
+      }
+    })();
+
+    void logTemplateEvent(req, "paid", resolvedProductId || productId || null);
 
     return res.json({
       success: true,
       productId: product.id,
-      productName: withSystem ? `${product.name} + System OS Bundle` : product.name,
+      productName: resolvedProductName,
       notionUrl,
       bundleNotionUrl,
       orderId: razorpay_order_id.trim(),

@@ -1379,7 +1379,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             var vRes = await fetch("/api/templates/verify-payment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(Object.assign({}, resp, { productId: activeCheckoutId, includeSystemBundle: includeBundle }))
+              body: JSON.stringify(Object.assign({}, resp, { productId: activeCheckoutId, includeSystemBundle: includeBundle, buyerEmail: email }))
             });
             var vData = await vRes.json();
             closeModal("checkoutModal");
