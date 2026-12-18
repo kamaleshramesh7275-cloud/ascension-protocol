@@ -8,19 +8,24 @@ import {
   NEET_TRAPS,
   NEET_ASSERTION_RULES,
   NEET_FORMULA_REAGENTS,
+  NEET_HORMONES_ENZYMES,
   NEET_VALUES,
   NEET_CHAPTER_ROI,
   DSA_PATTERNS,
   CS_CORE_QA,
   ATS_CHECKLIST_ITEMS,
   DSA_REFERRAL_SCRIPTS,
+  DSA_SYS_DESIGN_CASES,
+  DSA_STAR_ANSWERS,
   FOCUS_MISSIONS,
   PHONE_LOCKOUT_STEPS,
   REPLACEMENT_MENU,
   CREATOR_SCRIPTS,
+  CREATOR_SCRIPT_FRAMEWORKS,
   VIRAL_HOOKS,
   RETENTION_CHECKLIST,
 } from "./kitsData";
+import { generateKitCsv, generateKitPdfBuffer } from "./kitsPdf";
 
 function getSigningSecret(): string {
   if (!process.env.RAZORPAY_KEY_SECRET && !process.env.SESSION_SECRET) {
@@ -260,8 +265,11 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
     <div class="unlock-banner" id="unlockBanner">
       <span class="badge" style="color:#4ADE80;border-color:#4ADE80;">PAYMENT VERIFIED · KIT UNLOCKED</span>
       <h2 style="margin:10px 0 6px;">Your ${escapeHtml(kit.shortName)} is Ready!</h2>
-      <p style="color:#CBD5E1;margin:0 0 14px;">Bookmark this link—we also emailed a permanent copy from <b>support@ascensions.in</b>.</p>
-      <a id="unlockBtn" href="#" class="btn">Open Your Interactive Kit Now &rarr;</a>
+      <p style="color:#CBD5E1;margin:0 0 14px;">Bookmark this link or download the offline PDF directly—we also emailed both from <b>support@ascensions.in</b>.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <a id="unlockPdfBtn" href="#" class="btn" style="display:none;">Download PDF Handbook (Phone + Laptop) &darr;</a>
+        <a id="unlockBtn" href="#" class="btn-sec">Open Interactive Web Kit &rarr;</a>
+      </div>
     </div>
 
     <span class="badge">${escapeHtml(kit.badge)}</span>
@@ -351,6 +359,8 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
             var vData = await vRes.json();
             if (vData.success) {
               document.getElementById("unlockBtn").href = vData.notionUrl;
+              var pdfBtn = document.getElementById("unlockPdfBtn");
+              if (pdfBtn && vData.pdfUrl) { pdfBtn.href = vData.pdfUrl; pdfBtn.style.display = "inline-block"; }
               document.getElementById("unlockBanner").style.display = "block";
               window.scrollTo({ top: 0, behavior: "smooth" });
             } else {
@@ -377,6 +387,32 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
 // ------------------ V2 INTERACTIVE VAULT RENDERERS ------------------
 function renderNeetVault(): string {
   return `
+    <div class="card no-print" style="margin-bottom:24px;border-color:#F59E0B;">
+      <div>
+        <span class="badge" style="color:#FBBF24;border-color:#F59E0B;">ACTIVE-RECALL FLASHCARD DRILL (<span id="fcCount">0</span> MASTERED)</span>
+        <h3 id="fcQuestion" style="margin:10px 0 8px;font-size:17px;color:#FCA5A5;"></h3>
+        <div id="fcAnswer" style="display:none;background:#050811;border:1px solid #4ADE80;border-radius:10px;padding:12px;color:#BBF7D0;font-size:14px;margin-bottom:10px;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn" onclick="fcReveal()">Reveal NCERT Fact</button>
+          <button class="btn-sec" style="border-color:#4ADE80;color:#4ADE80;" onclick="fcNext(true)">Got It (+1) &rarr;</button>
+          <button class="btn-sec" onclick="fcNext(false)">Skip / Review Later &rarr;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card no-print" style="margin-bottom:24px;">
+      <div>
+        <span class="badge">650+ SUBJECT MARKS TARGET SPLITTER</span>
+        <h3 style="margin:10px 0 8px;font-size:18px;">Target Total: <span id="spTotal" style="color:#4ADE80;">655 / 720</span></h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+          <div><label style="font-size:12px;">Biology (/360)</label><input id="spBio" type="number" max="360" min="0" value="340" oninput="calcSplit()" /></div>
+          <div><label style="font-size:12px;">Chemistry (/180)</label><input id="spChem" type="number" max="180" min="0" value="160" oninput="calcSplit()" /></div>
+          <div><label style="font-size:12px;">Physics (/180)</label><input id="spPhy" type="number" max="180" min="0" value="155" oninput="calcSplit()" /></div>
+        </div>
+        <div id="spNote" style="font-size:13px;color:#7DD3FC;"></div>
+      </div>
+    </div>
+
     <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;" class="no-print">
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
         <button class="btn-sec" onclick="filterTraps('all')">All Traps (${NEET_TRAPS.length})</button>
@@ -450,6 +486,14 @@ function renderNeetVault(): string {
     <h2 style="margin:24px 0 10px;">98-Chapter High-ROI Mastery Tracker (<span id="roiPct">0%</span> Done)</h2>
     <div class="prog-track"><div class="prog-fill" id="roiBar"></div></div>
     <div class="feat-grid" id="roiGrid"></div>
+
+    <h2 style="margin:24px 0 12px;">Hormones &amp; Enzymes Rapid Exam Table</h2>
+    <table>
+      <thead><tr><th>Hormone / Enzyme</th><th>Source</th><th>Exam Action &amp; Deficiency</th></tr></thead>
+      <tbody>
+        ${NEET_HORMONES_ENZYMES.map((h) => `<tr><td><b>${escapeHtml(h.name)}</b></td><td>${escapeHtml(h.source)}</td><td>${escapeHtml(h.action)}</td></tr>`).join("")}
+      </tbody>
+    </table>
 
     <h2 style="margin:24px 0 12px;">NCERT Values, Scientists &amp; Ecology Years Vault</h2>
     <div class="feat-grid">
@@ -549,12 +593,60 @@ function renderNeetVault(): string {
         document.getElementById('nQuotaOut').innerHTML = '<b>Cycle 1 (Finish in ' + Math.round(d * 0.6) + 'd):</b> ' + perDay + ' chapters/day<br/><b>Cycle 2 &amp; 3 (Final ' + Math.round(d * 0.4) + 'd):</b> Full-syllabus 720 mocks + Weak Traps';
       }
       renderTraps(); renderRois(); renderMyErrs(); calcNeet(); calcQuota();
+      var fcIdx = 0, fcMastered = 0;
+      function loadFc() {
+        var t = TRAPS[fcIdx % TRAPS.length];
+        document.getElementById('fcQuestion').textContent = '[' + t.subj + ' · ' + t.chapter + '] Trap: "' + t.trap + '"';
+        document.getElementById('fcAnswer').textContent = 'Exact NCERT Fact: ' + t.fact;
+        document.getElementById('fcAnswer').style.display = 'none';
+      }
+      function fcReveal() { document.getElementById('fcAnswer').style.display = 'block'; }
+      function fcNext(gotIt) { if (gotIt) { fcMastered++; document.getElementById('fcCount').textContent = fcMastered; } fcIdx++; loadFc(); }
+      function calcSplit() {
+        var b = Math.min(360, Math.max(0, +document.getElementById('spBio').value || 0));
+        var c = Math.min(180, Math.max(0, +document.getElementById('spChem').value || 0));
+        var p = Math.min(180, Math.max(0, +document.getElementById('spPhy').value || 0));
+        var tot = b + c + p;
+        document.getElementById('spTotal').textContent = tot + ' / 720';
+        document.getElementById('spNote').textContent = 'Required Accuracy: ~' + Math.round((tot / 720) * 100) + '% · Correct Qs needed: ~' + Math.ceil(tot / 4) + ' of 180';
+      }
+      loadFc(); calcSplit();
     </script>
   `;
 }
 
 function renderDsaVault(): string {
   return `
+    <div class="grid no-print" style="margin-bottom:20px;">
+      <div class="card" style="border-color:#F59E0B;">
+        <div>
+          <span class="badge" style="color:#FBBF24;border-color:#F59E0B;">NAME-THAT-PATTERN QUIZ</span>
+          <h3 id="dqProb" style="margin:10px 0 6px;font-size:17px;"></h3>
+          <div id="dqAns" style="display:none;background:#050811;border:1px solid #4ADE80;border-radius:10px;padding:10px;font-size:13.5px;color:#4ADE80;margin-bottom:10px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="dqReveal()">Reveal Pattern &amp; Big-O</button>
+            <button class="btn-sec" onclick="dqNext()">Next Random Problem &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge">45-MIN MOCK INTERVIEW TIMER &amp; RUBRIC</span>
+          <div id="ivDisp" style="font-size:34px;font-weight:900;color:#38BDF8;margin:6px 0;">45:00</div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <button class="btn" onclick="startIv()">Start 45m Mock</button>
+            <button class="btn-sec" onclick="resetIv()">Reset</button>
+          </div>
+          <div style="font-size:12.5px;color:#CBD5E1;display:grid;gap:4px;">
+            <label><input type="checkbox" style="width:14px;height:14px;margin:0 6px 0 0;" />1. Clarified constraints &amp; edge cases</label>
+            <label><input type="checkbox" style="width:14px;height:14px;margin:0 6px 0 0;" />2. Stated brute force + optimal Big-O</label>
+            <label><input type="checkbox" style="width:14px;height:14px;margin:0 6px 0 0;" />3. Dry-ran sample input line by line</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div style="background:#0B1220;border:1px solid #1E293B;border-radius:14px;padding:16px;margin-bottom:18px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <b>DSA Curated Problems Mastery: <span id="dsaProgTxt" style="color:#4ADE80;">0 / 0 (0%)</span></b>
@@ -600,6 +692,16 @@ function renderDsaVault(): string {
         <button class="btn no-print" style="margin-bottom:12px;" onclick="addJob()">+ Add Application</button>
         <div id="jobList" style="display:grid;gap:8px;"></div>
       </div>
+    </div>
+
+    <h2 style="margin:24px 0 12px;">System Design Mini Case Studies (4 Classic Rounds)</h2>
+    <div class="feat-grid">
+      ${DSA_SYS_DESIGN_CASES.map((c) => `<div class="feat"><b>${escapeHtml(c.title)}</b><span>${escapeHtml(c.flow)}</span></div>`).join("")}
+    </div>
+
+    <h2 style="margin:24px 0 12px;">STAR Behavioral Interview Templates</h2>
+    <div class="feat-grid">
+      ${DSA_STAR_ANSWERS.map((s) => `<div class="feat"><b>${escapeHtml(s.q)}</b><span>${escapeHtml(s.star)}</span></div>`).join("")}
     </div>
 
     <h2 style="margin:24px 0 12px;">CS Core &amp; System Design Rapid-Fire Vault (${CS_CORE_QA.length} Q&amp;As)</h2>
@@ -708,6 +810,27 @@ function renderDsaVault(): string {
         setTimeout(function(){ btn.textContent = orig; }, 1500);
       }
       renderDsa(); renderAts(); buildBullet(); renderJobs();
+      var dqIdx = 0, ivTimer = null, ivSec = 2700;
+      var dqBank = [];
+      PATTERNS.forEach(function(p){ p.problems.forEach(function(pr){ dqBank.push({ pr: pr, name: p.name, comp: p.complexity, clue: p.clues }); }); });
+      function dqLoad() {
+        var item = dqBank[dqIdx % dqBank.length];
+        document.getElementById('dqProb').textContent = 'Problem: "' + item.pr + '"';
+        document.getElementById('dqAns').textContent = item.name + ' (' + item.comp + ') — ' + item.clue;
+        document.getElementById('dqAns').style.display = 'none';
+      }
+      function dqReveal() { document.getElementById('dqAns').style.display = 'block'; }
+      function dqNext() { dqIdx = Math.floor(Math.random() * dqBank.length); dqLoad(); }
+      function startIv() {
+        clearInterval(ivTimer);
+        ivTimer = setInterval(function(){
+          if (ivSec <= 0) { clearInterval(ivTimer); return; }
+          ivSec--;
+          document.getElementById('ivDisp').textContent = String(Math.floor(ivSec/60)).padStart(2,'0') + ':' + String(ivSec%60).padStart(2,'0');
+        }, 1000);
+      }
+      function resetIv() { clearInterval(ivTimer); ivSec = 2700; document.getElementById('ivDisp').textContent = '45:00'; }
+      dqLoad();
     </script>
   `;
 }
@@ -761,6 +884,43 @@ function renderFocusVault(): string {
         <button class="btn no-print" style="margin-bottom:10px;" onclick="logRelapse()">+ Log Slip-Up &amp; Patch It</button>
         <div id="rStats" style="font-size:13.5px;color:#FBBF24;margin-bottom:10px;"></div>
         <div id="rList" style="display:grid;gap:8px;"></div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-bottom:28px;">
+      <div class="card">
+        <div>
+          <span class="badge">TOOL 04 · DAILY STUDY BLOCK PLANNER</span>
+          <h2 style="margin:10px 0 8px;font-size:20px;">Auto-Schedule 4 Deep Focus Blocks</h2>
+          <label>Wake-Up Hour (e.g., 6 for 6 AM)</label><input id="wkHr" type="number" min="4" max="11" value="6" oninput="buildBlocks()" />
+          <label>College / Coaching Hours Busy (e.g., 9-16)</label><input id="busyHr" value="9 AM - 3 PM" oninput="buildBlocks()" />
+        </div>
+        <div id="blockOut" style="background:#050811;border:1px solid #38BDF8;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;"></div>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge">TOOL 05 · LOCKSCREEN FOCUS RULE CARD</span>
+          <h2 style="margin:10px 0 8px;font-size:20px;">Screenshot &amp; Set as Phone Wallpaper</h2>
+          <input id="lsR1" value="1. Zero Reels before 1:00 PM" oninput="updLs()" class="no-print" />
+          <input id="lsR2" value="2. Phone stays outside bedroom at night" oninput="updLs()" class="no-print" />
+          <input id="lsR3" value="3. Finish 2x 50m blocks before checking feeds" oninput="updLs()" class="no-print" />
+          <div id="lsCard" style="background:linear-gradient(135deg,#020617,#0F172A);border:1.5px solid #4ADE80;border-radius:14px;padding:18px;text-align:left;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:28px;">
+      <div>
+        <span class="badge">TOOL 06 · DAILY FOCUS &amp; SLEEP SCORECARD</span>
+        <h2 style="margin:10px 0 8px;font-size:20px;">Track Your 7-Day Focus Trend</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;" class="no-print">
+          <input id="scStudy" type="number" step="0.5" placeholder="Study Hours (e.g. 6.5)" />
+          <input id="scPhone" type="number" placeholder="Reels/Phone Mins (e.g. 25)" />
+          <input id="scSleep" type="number" step="0.5" placeholder="Sleep Hours (e.g. 7.5)" />
+        </div>
+        <button class="btn no-print" style="margin-bottom:10px;" onclick="addScore()">+ Log Today's Scorecard</button>
+        <div id="scList" style="display:grid;gap:8px;"></div>
       </div>
     </div>
 
@@ -849,6 +1009,38 @@ function renderFocusVault(): string {
         document.getElementById('fBar').style.width = pct + '%';
       }
       calcFocus(); renderM(); renderRelapses();
+      var scLogs = JSON.parse(localStorage.getItem('focus_scorecard') || '[]');
+      function buildBlocks() {
+        var w = Math.min(11, Math.max(4, +document.getElementById('wkHr').value || 6));
+        document.getElementById('blockOut').innerHTML =
+          '<b>Block 1 (' + w + ':30–' + (w+1) + ':20):</b> Hardest Topic (No Phone)<br/>' +
+          '<b>Block 2 (' + (w+1) + ':30–' + (w+2) + ':20):</b> Problem Practice / PYQs<br/>' +
+          '<b>Midday (' + esc(document.getElementById('busyHr').value) + '):</b> Coaching / Classes<br/>' +
+          '<b>Block 3 (5:30–6:20 PM):</b> Revision + Active Recall<br/>' +
+          '<b>Block 4 (8:00–8:50 PM):</b> Mock Errors &amp; Tomorrow Plan';
+      }
+      function updLs() {
+        document.getElementById('lsCard').innerHTML =
+          '<div style="font-size:11px;font-weight:800;color:#4ADE80;letter-spacing:1px;margin-bottom:8px;">LOCKED IN · NON-NEGOTIABLE RULES</div>' +
+          '<div style="font-size:14px;font-weight:700;margin-bottom:5px;">' + esc(document.getElementById('lsR1').value) + '</div>' +
+          '<div style="font-size:14px;font-weight:700;margin-bottom:5px;">' + esc(document.getElementById('lsR2').value) + '</div>' +
+          '<div style="font-size:14px;font-weight:700;">' + esc(document.getElementById('lsR3').value) + '</div>';
+      }
+      function addScore() {
+        var st = +document.getElementById('scStudy').value || 0;
+        var ph = +document.getElementById('scPhone').value || 0;
+        var sl = +document.getElementById('scSleep').value || 0;
+        if (!st && !ph) return;
+        scLogs.unshift({ d: new Date().toLocaleDateString(), st: st, ph: ph, sl: sl });
+        localStorage.setItem('focus_scorecard', JSON.stringify(scLogs));
+        renderScores();
+      }
+      function renderScores() {
+        document.getElementById('scList').innerHTML = scLogs.slice(0, 7).map(function(s) {
+          return '<div class="feat"><b>' + esc(s.d) + '</b><span>Study: ' + Number(s.st) + 'h · Phone: ' + Number(s.ph) + 'm · Sleep: ' + Number(s.sl) + 'h</span></div>';
+        }).join('') || '<p style="color:#94A3B8;font-size:13px;">Log today above to track your 7-day focus vs phone ratio.</p>';
+      }
+      buildBlocks(); updLs(); renderScores();
     </script>
   `;
 }
@@ -899,6 +1091,36 @@ function renderCreatorVault(): string {
         <div id="invPrev" style="background:#050811;border:1px solid #38BDF8;border-radius:12px;padding:16px;font-size:13.5px;line-height:1.6;"></div>
         <button class="btn no-print" style="margin-top:10px;" onclick="window.print()">Print / Save A4 PDF</button>
       </div>
+    </div>
+
+    <div class="grid" style="margin-bottom:28px;">
+      <div class="card">
+        <div>
+          <span class="badge">TOOL 04 · 1-PAGE BRAND MEDIA KIT GENERATOR</span>
+          <h2 style="margin:10px 0 8px;font-size:20px;">Send Brands a Clean Media Kit</h2>
+          <input id="mkHandle" value="@ascension.creator" oninput="updMk()" class="no-print" />
+          <input id="mkNiche" value="Students, Tech &amp; Productivity (India 18–24)" oninput="updMk()" class="no-print" />
+          <input id="mkStats" value="450k+ Monthly Views · 8.4% Avg Save Rate · 1 Dedicated Reel: ₹15,000" oninput="updMk()" class="no-print" />
+          <div id="mkPrev" style="background:#050811;border:1.5px solid #A855F7;border-radius:12px;padding:16px;font-size:13.5px;line-height:1.6;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge">TOOL 05 · DAILY 10-PITCH OUTREACH TRACKER</span>
+          <h2 style="margin:10px 0 8px;font-size:20px;">Outreach Pitches Today: <span id="pToday" style="color:#4ADE80;">0 / 10</span></h2>
+          <p style="color:#94A3B8;font-size:13.5px;">10 targeted DMs/emails per day = 300 shots/month. Even a 3% close rate hits ₹50k+/mo.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button class="btn" onclick="addPitch(1)">+1 Pitch Sent</button>
+            <button class="btn-sec" onclick="addPitch(-pCount)">Reset Today</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 style="margin:24px 0 12px;">6 Complete Short-Form Video Script Frameworks</h2>
+    <div class="feat-grid">
+      ${CREATOR_SCRIPT_FRAMEWORKS.map((f) => `<div class="feat"><b>${escapeHtml(f.title)}</b><span>${escapeHtml(f.flow)}</span></div>`).join("")}
     </div>
 
     <h2 style="margin:24px 0 12px;">Copy-Paste Outreach, Closing &amp; Payment Scripts (${CREATOR_SCRIPTS.length})</h2>
@@ -988,16 +1210,50 @@ function renderCreatorVault(): string {
         setTimeout(function(){ btn.textContent = 'Copy'; }, 1500);
       }
       renderDeals(); calcRates(); updInv();
+      var pCount = parseInt(localStorage.getItem('creator_pitches_today') || '0', 10) || 0;
+      function addPitch(delta) {
+        pCount = Math.max(0, pCount + delta);
+        localStorage.setItem('creator_pitches_today', String(pCount));
+        document.getElementById('pToday').textContent = pCount + ' / 10';
+      }
+      function updMk() {
+        document.getElementById('mkPrev').innerHTML =
+          '<b style="color:#C084FC;">CREATOR MEDIA KIT — ' + esc(document.getElementById('mkHandle').value) + '</b><br/>' +
+          'Audience: ' + esc(document.getElementById('mkNiche').value) + '<br/>' +
+          'Performance &amp; Rate: <b>' + esc(document.getElementById('mkStats').value) + '</b><br/>' +
+          'Contact: support@ascensions.in';
+      }
+      addPitch(0); updMk();
     </script>
   `;
 }
 
-function renderUnlockedKitPage(kit: KitMeta, orderId: string): string {
+function renderUnlockedKitPage(kit: KitMeta, orderId: string, sig: string, isOfflineExport = false): string {
   let body = "";
   if (kit.id === "kit_neet_650") body = renderNeetVault();
   else if (kit.id === "kit_dsa_150") body = renderDsaVault();
   else if (kit.id === "kit_focus_30") body = renderFocusVault();
   else body = renderCreatorVault();
+
+  const pdfHref = `/kit/${kit.slug}/pdf?order=${encodeURIComponent(orderId)}&sig=${encodeURIComponent(sig)}`;
+  const htmlHref = `/kit/${kit.slug}/download?order=${encodeURIComponent(orderId)}&sig=${encodeURIComponent(sig)}`;
+  const csvHref = `/kit/${kit.slug}/csv?order=${encodeURIComponent(orderId)}&sig=${encodeURIComponent(sig)}`;
+
+  const downloadBar = isOfflineExport
+    ? ""
+    : `<div class="card no-print" style="margin:14px 0 24px;border-color:#4ADE80;background:#081612;padding:16px 18px;">
+         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+           <div>
+             <b style="color:#4ADE80;font-size:14.5px;display:block;">Download &amp; Own Everything Offline Forever</b>
+             <span style="font-size:12.5px;color:#CBD5E1;">PDF opens natively on Android, iPhone &amp; Laptop · Offline HTML runs interactively on Laptop · CSV imports into Excel/Notion</span>
+           </div>
+           <div style="display:flex;flex-wrap:wrap;gap:8px;">
+             <a href="${pdfHref}" class="btn" style="padding:10px 15px;font-size:13px;">Download PDF Handbook &darr;</a>
+             <a href="${htmlHref}" class="btn-sec" style="padding:10px 14px;font-size:13px;">Offline HTML (Laptop) &darr;</a>
+             <a href="${csvHref}" class="btn-sec" style="padding:10px 14px;font-size:13px;">Raw CSV &darr;</a>
+           </div>
+         </div>
+       </div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1033,6 +1289,7 @@ function renderUnlockedKitPage(kit: KitMeta, orderId: string): string {
     <span class="badge">${escapeHtml(kit.badge)} · ORDER ${escapeHtml(orderId)}</span>
     <h1>${escapeHtml(kit.name)}</h1>
     <p class="lead">Bookmark this page for permanent access. Progress saves automatically in your browser—use Export Backup anytime to sync between phone &amp; laptop.</p>
+    ${downloadBar}
     ${body}
     ${FOOTER_HTML}
   </main>
@@ -1087,15 +1344,53 @@ export function registerKitRoutes(app: Express) {
   app.get("/kit/:slug", (req, res) => {
     const slug = String(req.params.slug || "").trim();
     const kit = getKitBySlug(slug);
-    if (!kit) {
-      return res.redirect("/kits");
-    }
+    if (!kit) return res.redirect("/kits");
     const orderId = typeof req.query?.order === "string" ? req.query.order.trim() : "";
     const sig = typeof req.query?.sig === "string" ? req.query.sig.trim() : "";
-    if (!verifyKitAccessToken(kit.id, orderId, sig)) {
-      return res.redirect(`/${kit.slug}`);
-    }
+    if (!verifyKitAccessToken(kit.id, orderId, sig)) return res.redirect(`/${kit.slug}`);
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.send(renderUnlockedKitPage(kit, orderId));
+    res.send(renderUnlockedKitPage(kit, orderId, sig, false));
+  });
+
+  app.get("/kit/:slug/download", (req, res) => {
+    const slug = String(req.params.slug || "").trim();
+    const kit = getKitBySlug(slug);
+    if (!kit) return res.redirect("/kits");
+    const orderId = typeof req.query?.order === "string" ? req.query.order.trim() : "";
+    const sig = typeof req.query?.sig === "string" ? req.query.sig.trim() : "";
+    if (!verifyKitAccessToken(kit.id, orderId, sig)) return res.redirect(`/${kit.slug}`);
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${kit.slug}-offline-app.html"`);
+    res.send(renderUnlockedKitPage(kit, orderId, sig, true));
+  });
+
+  app.get("/kit/:slug/csv", (req, res) => {
+    const slug = String(req.params.slug || "").trim();
+    const kit = getKitBySlug(slug);
+    if (!kit) return res.redirect("/kits");
+    const orderId = typeof req.query?.order === "string" ? req.query.order.trim() : "";
+    const sig = typeof req.query?.sig === "string" ? req.query.sig.trim() : "";
+    if (!verifyKitAccessToken(kit.id, orderId, sig)) return res.redirect(`/${kit.slug}`);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${kit.slug}-data.csv"`);
+    res.send(generateKitCsv(kit));
+  });
+
+  app.get("/kit/:slug/pdf", async (req, res) => {
+    const slug = String(req.params.slug || "").trim();
+    const kit = getKitBySlug(slug);
+    if (!kit) return res.redirect("/kits");
+    const orderId = typeof req.query?.order === "string" ? req.query.order.trim() : "";
+    const sig = typeof req.query?.sig === "string" ? req.query.sig.trim() : "";
+    if (!verifyKitAccessToken(kit.id, orderId, sig)) return res.redirect(`/${kit.slug}`);
+    try {
+      const pdfBuf = await generateKitPdfBuffer(kit, orderId);
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${kit.slug}-handbook.pdf"`);
+      res.send(pdfBuf);
+    } catch (err) {
+      console.error("[Kits] PDF generation failed:", err);
+      res.status(500).send("Could not generate PDF.");
+    }
   });
 }

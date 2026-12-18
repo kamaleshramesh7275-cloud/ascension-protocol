@@ -26,7 +26,7 @@ export const KIT_CATALOG: Record<string, KitMeta> = {
     slug: "neet-kit",
     name: "NEET 650+ NCERT Line-Trap & 90-Day Sprint Kit",
     shortName: "NEET 650+ Kit",
-    tagline: "60+ NCERT Traps, Assertion-Reason Decoder, Physics/Organic Cheat Sheets, Mock Post-Mortem & Personal Mistake Log",
+    tagline: "100+ NCERT Traps, Active-Recall Quiz, PDF Handbook, 650+ Marks Splitter, Assertion Decoder & Mock Analyzer",
     badge: "NEET UG 2026 · HIGHEST ROI",
     audience: "Built for NEET droppers, Class 12 & repeaters aiming for 650+ in Govt Medical Seats",
     priceInr: 249,
@@ -63,7 +63,7 @@ export const KIT_CATALOG: Record<string, KitMeta> = {
     slug: "dsa-kit",
     name: "DSA 150-Pattern & SDE Placement Kit",
     shortName: "DSA & Placement Kit",
-    tagline: "16-Pattern Decision Engine, 70+ Curated Problems, 20 CS Core Q&As, ATS Resume Scorer, Bullet Rewriter & Job CRM",
+    tagline: "16 Patterns, Flashcard Quiz, 45m Interview Timer, 4 System Design Cases, ATS Scorer, PDF Handbook & Scripts",
     badge: "SDE / INTERNSHIPS · TECH CAREERS",
     audience: "Built for B.Tech / CS students, freshers & devs preparing for OAs and product company interviews",
     priceInr: 249,
@@ -100,7 +100,7 @@ export const KIT_CATALOG: Record<string, KitMeta> = {
     slug: "focus-reset",
     name: "30-Day Phone Addiction & Exam Focus Reset Kit",
     shortName: "30-Day Focus Reset",
-    tagline: "Full 30-Day Mission Plan, Audio Focus Timer, 90s Urge Rescue, iOS/Android Lockout Guide & Relapse Trigger Analytics",
+    tagline: "30-Day Curriculum, Automated Study Block Planner, Daily Scorecard, Audio Timer, Lockscreen Rules & PDF Workbook",
     badge: "DEEP WORK · STOP DOOMSCROLLING",
     audience: "Built for students & builders losing 3–5 hours/day to Instagram Reels, YouTube Shorts & distraction",
     priceInr: 149,
@@ -135,7 +135,7 @@ export const KIT_CATALOG: Record<string, KitMeta> = {
     slug: "creator-deal-kit",
     name: "Creator & Freelancer First-₹50k Client & Deal Kit",
     shortName: "Creator & Deal Kit",
-    tagline: "15+ Pitch & Objection Scripts, Client CRM + ₹50k Goal Bar, Rate-Card Calc, A4 PDF Invoice/Proposal & 28+ Viral Hooks",
+    tagline: "14 Pitch & Negotiation Scripts, Client CRM, Media Kit Generator, A4 Invoice, 12 Video Scripts, 30 Hooks & PDF",
     badge: "MONETIZE SKILLS · CREATORS & FREELANCERS",
     audience: "Built for Reels/YouTube creators, video editors, designers & devs landing paid clients and sponsorships",
     priceInr: 299,
@@ -236,6 +236,59 @@ export const NEET_TRAPS: { id: string; subj: string; chapter: string; trap: stri
   { id: "nt59", subj: "Physics", chapter: "Magnetism", trap: "Magnetic force does positive work when a charge moves in a circle.", fact: "Magnetic Lorentz force F = q(v x B) is always perpendicular to velocity v, so work done by magnetic force is ALWAYS ZERO." },
   { id: "nt60", subj: "Physics", chapter: "Modern Physics", trap: "Stopping potential depends on intensity of incident light.", fact: "Stopping potential depends ONLY on frequency/wavelength (above threshold) and work function; photocurrent depends on intensity." },
   { id: "nt61", subj: "Physics", chapter: "Semiconductors", trap: "In an unbiased p-n junction, current flows due to drift only.", fact: "At equilibrium, diffusion current equals drift current in opposite directions so net current is zero; reverse saturation current is due to minority carriers (drift)." },
+  // 40+ Additional High-Yield NCERT Traps (V2 200% Expansion)
+  { id: "nt62", subj: "Botany", chapter: "Living World", trap: "Scientific names are written in italics in manuscripts without underlining.", fact: "Biological names are Latinized and printed in italics, or separately underlined when handwritten; genus starts with capital, specific epithet with small letter." },
+  { id: "nt63", subj: "Botany", chapter: "Biological Classification", trap: "Viroids have a protein coat (capsid) around RNA.", fact: "Discovered by T.O. Diener (1971), viroids are FREE infectious low-molecular-weight RNA and LACK a protein coat." },
+  { id: "nt64", subj: "Botany", chapter: "Biological Classification", trap: "Cyanobacteria (blue-green algae) are eukaryotic photosynthetic algae.", fact: "Cyanobacteria are PROKARYOTIC (Kingdom Monera) with chlorophyll a similar to green plants; Nostoc & Anabaena fix N2 in heterocysts." },
+  { id: "nt65", subj: "Botany", chapter: "Plant Kingdom", trap: "Stored food in Rhodophyceae (red algae) is mannitol and laminarin.", fact: "Phaeophyceae (brown algae) store laminarin/mannitol; Rhodophyceae store FLORIDEAN STARCH (structurally similar to amylopectin & glycogen)." },
+  { id: "nt66", subj: "Botany", chapter: "Morphology", trap: "Pneumatophores in Rhizophora grow downward for water absorption.", fact: "Pneumatophores grow VERTICALLY UPWARD out of swampy soil to get oxygen for respiration." },
+  { id: "nt67", subj: "Botany", chapter: "Morphology", trap: "Coconut fruit is a berry and mango mesocarp is stony.", fact: "Both mango & coconut are DRUPES from monocarpellary superior ovaries; mango has fleshy edible mesocarp, coconut has fibrous mesocarp & stony endocarp." },
+  { id: "nt68", subj: "Botany", chapter: "Anatomy", trap: "In dicot stem, vascular bundles are radial and exarch.", fact: "Roots have radial & exarch xylem; dicot stems have conjoint, open vascular bundles in a ring with ENDARCH protoxylem." },
+  { id: "nt69", subj: "Botany", chapter: "Cell: Unit of Life", trap: "Mesosomes are found in eukaryotic mitochondria.", fact: "Mesosomes are specialized infoldings of the cell membrane in PROKARYOTES (cell wall formation, DNA replication, respiration)." },
+  { id: "nt70", subj: "Botany", chapter: "Cell Cycle", trap: "Recombination (crossing over) occurs during leptotene.", fact: "Synapsis = Zygotene; Crossing over (mediated by recombinase) = PACHYTENE; Chiasmata visible = Diplotene; Terminalisation = Diakinesis." },
+  { id: "nt71", subj: "Botany", chapter: "Photosynthesis", trap: "Photorespiration produces ATP and NADPH without wasting energy.", fact: "Photorespiration (C2 cycle) neither synthesizes sugar nor ATP/NADPH—it releases CO2 with utilization of ATP (wasteful process avoided by C4 plants)." },
+  { id: "nt72", subj: "Botany", chapter: "Respiration", trap: "RQ (Respiratory Quotient) of proteins and fats is greater than 1.", fact: "RQ = 1 for carbohydrates, ~0.7 for fats (tripalmitin), ~0.9 for proteins, and >1 for organic acids." },
+  { id: "nt73", subj: "Botany", chapter: "Sexual Reprod.", trap: "Sporopollenin of pollen intine is easily degraded by strong acids.", fact: "Sporopollenin forms the EXINE (outer layer) and is the most resistant organic material known—no enzyme degrades it." },
+  { id: "nt74", subj: "Botany", chapter: "Inheritance", trap: "Down's syndrome is due to monosomy of X chromosome.", fact: "Down's syndrome = Trisomy of chromosome 21 (47); Turner's = 45, XO; Klinefelter's = 47, XXY." },
+  { id: "nt75", subj: "Botany", chapter: "Molecular Basis", trap: "tRNA has an anticodon loop of 5 bases.", fact: "tRNA has an anticodon loop (3 bases complementary to mRNA codon) and an amino acid acceptor end at 3'-CCA." },
+  { id: "nt76", subj: "Botany", chapter: "Microbes", trap: "Statins used as blood-cholesterol lowering agents come from Trichoderma.", fact: "Statins = Monascus purpureus (yeast); Cyclosporin A (immunosuppressant) = Trichoderma polysporum." },
+  { id: "nt77", subj: "Botany", chapter: "Ecology", trap: "GPP - R = Secondary Productivity.", fact: "GPP - R = NPP (Net Primary Productivity); Secondary productivity is the rate of formation of new organic matter by consumers." },
+  { id: "nt78", subj: "Zoology", chapter: "Animal Kingdom", trap: "Ctenophores show metagenesis (alternation of generation).", fact: "Cnidarians (like Obelia) show metagenesis (polyps -> medusae asexually, medusae -> polyps sexually); Ctenophores exhibit bioluminescence & comb plates." },
+  { id: "nt79", subj: "Zoology", chapter: "Animal Kingdom", trap: "Malpighian tubules are excretory organs in annelids.", fact: "Annelids (earthworm) = Nephridia; Arthropods (cockroach) = Malpighian tubules; Platyhelminthes = Flame cells; Hemichordata = Proboscis gland." },
+  { id: "nt80", subj: "Zoology", chapter: "Biomolecules", trap: "All enzymes are strictly proteins.", fact: "Almost all enzymes are proteins, EXCEPT RIBOZYMES (nucleic acids/RNA that behave like enzymes)." },
+  { id: "nt81", subj: "Zoology", chapter: "Breathing", trap: "Maximum CO2 (~70%) is transported as carbamino-haemoglobin.", fact: "~70% CO2 is transported as BICARBONATE (HCO3-), ~20–25% as carbamino-haemoglobin, and ~7% dissolved in plasma." },
+  { id: "nt82", subj: "Zoology", chapter: "Body Fluids", trap: "Heparin, histamine and serotonin are secreted by eosinophils.", fact: "Basophils secrete histamine, serotonin, heparin (inflammatory reactions); Eosinophils resist infections & associate with allergic reactions." },
+  { id: "nt83", subj: "Zoology", chapter: "Locomotion", trap: "Total ribs in humans are 12 pairs, all attached directly to sternum.", fact: "Pairs 1–7 = True ribs (attach to sternum); 8, 9, 10 = False/vertebrochondral (join 7th rib); 11, 12 = Floating ribs." },
+  { id: "nt84", subj: "Zoology", chapter: "Neural Control", trap: "Rods give daylight (photopic) and color vision.", fact: "Cones = daylight/photopic & color vision (iodopsin); Rods = twilight/scotopic vision (rhodopsin, contains Vitamin A derivative retinal)." },
+  { id: "nt85", subj: "Zoology", chapter: "Endocrine", trap: "Parathyroid hormone (PTH) lowers blood Ca2+ levels.", fact: "PTH is a HYPERCALCEMIC hormone (increases blood Ca2+ via bone resorption, renal reabsorption & gut absorption); Thyrocalcitonin (TCT) lowers blood Ca2+." },
+  { id: "nt86", subj: "Zoology", chapter: "Human Reprod.", trap: "Acrosome of sperm contains mitochondria for energy.", fact: "Middle piece contains spirally coiled mitochondria for motility; Acrosome (head) contains hydrolytic enzymes (hyaluronidase/acrosin) for ovum penetration." },
+  { id: "nt87", subj: "Zoology", chapter: "Evolution", trap: "Hardy-Weinberg equilibrium is maintained by genetic drift and gene flow.", fact: "5 factors DISTURB Hardy-Weinberg equilibrium: Gene migration/flow, Genetic drift, Mutation, Genetic recombination, Natural selection." },
+  { id: "nt88", subj: "Zoology", chapter: "Human Health", trap: "Widal test confirms Malaria and ELISA confirms Typhoid.", fact: "Widal test = Typhoid (Salmonella typhi); ELISA = AIDS (HIV); Biopsy/Histopathology = Cancer." },
+  { id: "nt89", subj: "Zoology", chapter: "Biotech", trap: "Taq polymerase is isolated from Escherichia coli.", fact: "Thermostable Taq polymerase is isolated from bacterium Thermus aquaticus (remains active during high-temp PCR denaturation)." },
+  { id: "nt90", subj: "Zoology", chapter: "Biotech", trap: "RNAi (RNA interference) uses dsDNA to silence nematode genes.", fact: "RNAi takes place in all eukaryotic organisms as cellular defense using complementary dsRNA (silences specific mRNA of Meloidogyne incognita)." },
+  { id: "nt91", subj: "Inorganic Chem", chapter: "Chemical Bonding", trap: "BF3 has dipole moment greater than NF3.", fact: "BF3 is trigonal planar (symmetrical) so dipole moment = 0; NH3 > NF3 in dipole moment because lone-pair & N-H dipoles reinforce in NH3." },
+  { id: "nt92", subj: "Inorganic Chem", chapter: "d & f Block", trap: "Lanthanoid contraction occurs due to good shielding by 4f electrons.", fact: "Lanthanoid contraction is due to POOR shielding of nuclear charge by 4f electrons, making 4d and 5d series atomic radii nearly identical (e.g., Zr & Hf)." },
+  { id: "nt93", subj: "Organic Chem", chapter: "Haloalkanes", trap: "SN1 reaction proceeds with 100% inversion of configuration.", fact: "SN2 = 1-step, 100% Walden inversion (1° > 2° > 3°); SN1 = 2-step via planar carbocation -> RACEMIZATION (3° > 2° > 1°)." },
+  { id: "nt94", subj: "Organic Chem", chapter: "Alcohols & Phenols", trap: "o-Nitrophenol is steam non-volatile due to intermolecular H-bonding.", fact: "o-Nitrophenol has INTRAMOLECULAR H-bonding -> steam volatile; p-Nitrophenol has INTERMOLECULAR H-bonding -> higher boiling point & less volatile." },
+  { id: "nt95", subj: "Organic Chem", chapter: "Amines", trap: "Aniline undergoes Friedel-Crafts alkylation easily.", fact: "Aniline does NOT undergo Friedel-Crafts reaction because it forms a salt with Lewis acid AlCl3, making -NH2+AlCl3- strongly deactivating (meta-directing)." },
+  { id: "nt96", subj: "Physical Chem", chapter: "Solutions", trap: "Positive deviation from Raoult's law forms minimum boiling azeotrope?Wait: negative forms minimum.", fact: "Positive deviation (e.g. ethanol + water) -> higher vapor pressure -> MINIMUM boiling azeotrope; Negative deviation (HNO3 + water) -> MAXIMUM boiling azeotrope." },
+  { id: "nt97", subj: "Physical Chem", chapter: "Kinetics", trap: "Order of a reaction can never be zero or fractional.", fact: "Molecularity is always a positive integer (1, 2, 3) for elementary steps; ORDER is experimental and can be 0, fractional, or integer." },
+  { id: "nt98", subj: "Physical Chem", chapter: "Equilibrium", trap: "Adding an inert gas at constant volume shifts equilibrium.", fact: "Adding inert gas at CONSTANT VOLUME does NOT change partial pressures or shift equilibrium; at constant pressure, it shifts toward MORE moles of gas." },
+  { id: "nt99", subj: "Physics", chapter: "Gravitation", trap: "Escape velocity from Earth depends on the mass of the projected body.", fact: "Escape velocity v_e = sqrt(2gR) = 11.2 km/s is INDEPENDENT of the mass and angle of projection of the body." },
+  { id: "nt100", subj: "Physics", chapter: "Thermodynamics", trap: "Isothermal process has zero change in internal energy for all real gases.", fact: "Delta U = 0 in an isothermal process strictly for an IDEAL gas (where U depends only on temperature T)." },
+  { id: "nt101", subj: "Physics", chapter: "Optics", trap: "Power of a convex lens increases when immersed in a denser liquid (mu_liquid > mu_lens).", fact: "If mu_liquid > mu_lens, focal length changes sign (convex lens behaves as DIVERGING/concave lens!)." },
+  { id: "nt102", subj: "Physics", chapter: "AC Circuits", trap: "At resonance in series LCR circuit, impedance is maximum.", fact: "At resonance (X_L = X_C), impedance Z = R is MINIMUM, current is MAXIMUM, and power factor cos(phi) = 1." },
+];
+
+export const NEET_HORMONES_ENZYMES: { name: string; source: string; action: string }[] = [
+  { name: "ADH / Vasopressin", source: "Hypothalamus (released by Neurohypophysis)", action: "Water & electrolyte reabsorption in DCT/collecting duct; deficiency -> Diabetes Insipidus" },
+  { name: "Aldosterone", source: "Adrenal Cortex (Zona glomerulosa)", action: "Na+ & water reabsorption + K+ excretion in renal tubules; raises BP" },
+  { name: "Atrial Natriuretic Factor (ANF)", source: "Atrial wall of Heart", action: "Vasodilation & decreases BP (antagonist to RAAS)" },
+  { name: "Insulin vs Glucagon", source: "Pancreas (Beta vs Alpha cells of Islets)", action: "Insulin = hypoglycemic (glucose -> glycogen); Glucagon = hyperglycemic (glycogenolysis)" },
+  { name: "PTH vs Thyrocalcitonin (TCT)", source: "Parathyroid vs Parafollicular cells of Thyroid", action: "PTH raises blood Ca2+; TCT lowers blood Ca2+" },
+  { name: "Enterokinase", source: "Intestinal mucosa (Succus entericus)", action: "Activates inactive Trypsinogen -> active Trypsin (which activates all pancreatic proteases)" },
+  { name: "Restriction Endonuclease (EcoRI)", source: "E. coli RY13", action: "Cuts palindromic 5'-GAATTC-3' between G and A -> sticky ends" },
+  { name: "Taq Polymerase", source: "Thermus aquaticus", action: "Thermostable DNA polymerase used in PCR extension (~72°C)" },
 ];
 
 export const NEET_ASSERTION_RULES: { title: string; rule: string }[] = [
@@ -459,6 +512,23 @@ export const DSA_REFERRAL_SCRIPTS: { title: string; body: string }[] = [
     title: "Rejection Reply (Turns 15% into Future Callbacks)",
     body: "Thank you for the update, [Name]! Really enjoyed interviewing with the team and learning about [Company]'s engineering challenges. Would love to stay connected and reach back out in a few months as new [SDE] openings come up. Appreciate your time!",
   },
+  {
+    title: "Salary / Offer Negotiation Script (Polite + High Leverage)",
+    body: "Thank you so much for the offer for [Role] at [Company]—I'm genuinely excited about joining the team! Based on my experience building [Project/Internship impact] and another final-stage compensation benchmark in the ₹[X]–[Y] LPA range, is there flexibility to bring the base/total package closer to ₹[Target]? If we can align there, I'm ready to sign immediately!",
+  },
+];
+
+export const DSA_SYS_DESIGN_CASES: { title: string; flow: string }[] = [
+  { title: "1. URL Shortener (TinyURL)", flow: "Base62 encoding (7 chars = 62^7 ~ 3.5T URLs) + Distributed ID generator (Snowflake/Counter) + Redis cache-aside for 301/302 redirects + Read-heavy (100:1) DB with read replicas." },
+  { title: "2. API Rate Limiter", flow: "Sliding Window Counter or Token Bucket stored atomically in Redis (INCR + EXPIRE / Lua script) at API Gateway keyed by UserID/IP; return HTTP 429 + Retry-After header." },
+  { title: "3. Real-Time Chat (WhatsApp)", flow: "Persistent WebSockets via Connection Gateway + Kafka message bus + Cassandra/ScyllaDB for write-heavy message history + Redis Pub/Sub for online user routing & delivery ticks." },
+  { title: "4. Notification / Feed Fan-Out", flow: "Async Producer -> Kafka Queue -> Worker Pool (Email/Push/SMS providers with retry + DLQ) + Hybrid Fan-out (push on write for normal users, pull on read for celebrities)." },
+];
+
+export const DSA_STAR_ANSWERS: { q: string; star: string }[] = [
+  { q: "Tell me about yourself (60s Pitch)", star: "Present: Final-year CS student / SDE specializing in [Stack]. Past: Built [Top Project] handling [metric] + solved 250+ DSA problems. Future: Excited to bring strong backend/problem-solving ownership to [Company]'s [Team]." },
+  { q: "Hardest Bug or Technical Challenge?", star: "Situation: Prod/project latency spiked 4x under load. Task: Isolate bottleneck fast. Action: Profiled slow SQL N+1 queries, added composite index + Redis TTL cache. Result: P95 latency dropped 68%." },
+  { q: "Conflict or Disagreement in a Team?", star: "Situation: Teammate wanted NoSQL for relational billing data. Task: Align on reliable schema. Action: Prototyped ACID transaction edge cases together and showed tradeoffs objectively. Result: Agreed on PostgreSQL + zero data bugs." },
 ];
 
 // ------------------ KIT 3: FOCUS RESET FULL 30-DAY DATA ------------------
@@ -572,6 +642,25 @@ export const CREATOR_SCRIPTS: { cat: string; title: string; body: string }[] = [
     title: "Polite Overdue Payment Reminder",
     body: "Hi [Name], hope the campaign/launch went great! Just checking in on Invoice #[ID] for ₹[Amount], which was due on [Date]. Re-attaching the PDF here for convenience—could you share an ETA on the clearance? Thanks!",
   },
+  {
+    cat: "Retention",
+    title: "Post-Delivery Testimonial & Repeat Retainer Ask",
+    body: "Hey [Name]! Glad the Reel/project hit [Result/Views]! Would you mind dropping a 1-line quote I can feature in my portfolio? Also, I'm locking in next month's retainer slots—happy to reserve a 3-video bundle for you at 15% off.",
+  },
+  {
+    cat: "Negotiation",
+    title: "Paid Usage Rights / Whitelisting Upsell (+35%)",
+    body: "My base quote covers organic posting on my feed. If your team also wants raw video files or paid ad usage rights (whitelisting) for 30–90 days, we add a standard +35% licensing fee (₹[Amount]). Want me to include 30-day ad rights in the invoice?",
+  },
+];
+
+export const CREATOR_SCRIPT_FRAMEWORKS: { title: string; flow: string }[] = [
+  { title: "1. The Pain-to-System Reel (High Saves)", flow: "0–2s Hook: 'Stop doing [Pain].' -> 2–10s Agitate: Show the messy before-state -> 10–35s Fix: Demo 3 exact steps -> 35–45s CTA: 'Comment KIT for the link.'" },
+  { title: "2. The 30-Day Experiment Breakdown", flow: "0–3s: 'I tried [Habit/Tool] for 30 days—here are the unfiltered numbers.' -> Middle: Show Day 1 vs Day 15 vs Day 30 -> End: Give the #1 takeaway." },
+  { title: "3. The Contrarian Myth-Buster", flow: "0–2s: 'Unpopular opinion: [Common Advice] is keeping you broke/stuck.' -> 3–25s: Explain why with 1 concrete example -> 25–40s: Show what works instead." },
+  { title: "4. The 'Steal My Template' Screen Demo", flow: "0–2s: 'Steal the exact system that got me [Result].' -> Show zoomed-in screen recording clicking through 3 features -> End: 'Link in bio / Comment OS.'" },
+  { title: "5. The Tier-List / App Replacement", flow: "0–3s: 'I deleted 4 paid apps and replaced them with this 1 setup.' -> Rapid 5-second cuts showing each replacement -> End CTA." },
+  { title: "6. The Mistake-Fix Carousel / Short", flow: "0–2s: '3 silent mistakes ruining your [Scores/Reels/Resume].' -> Mistake 1 -> Fix 1, Mistake 2 -> Fix 2, Mistake 3 -> Fix 3." },
 ];
 
 export const VIRAL_HOOKS: { angle: string; hook: string }[] = [
@@ -579,20 +668,25 @@ export const VIRAL_HOOKS: { angle: string; hook: string }[] = [
   { angle: "Pain Point", hook: "\"Stop doing [common mistake] if you want to hit [specific result] before [deadline].\"" },
   { angle: "Pain Point", hook: "\"The silent mistake costing [students/creators] [X hours / ₹Y] every single week:\"" },
   { angle: "Pain Point", hook: "\"Why you still feel behind even after working 8 hours a day (fix in 30 seconds).\"" },
+  { angle: "Pain Point", hook: "\"If you're still doing [manual task] in 2026, you're leaving 10 hours a week on the table.\"" },
   { angle: "Curiosity", hook: "\"I tested [X] for 30 days so you don't have to—here's the exact system that worked.\"" },
   { angle: "Curiosity", hook: "\"The weird 2-minute rule that fixed my [focus / scores / client outreach] overnight.\"" },
   { angle: "Curiosity", hook: "\"Nobody talks about this free [tool/method] that replaces 4 expensive apps.\"" },
   { angle: "Curiosity", hook: "\"Watch what happens when you switch from [Old Way] to [New System] for just 7 days.\"" },
+  { angle: "Curiosity", hook: "\"This 15-second tweak doubled my [views / mock accuracy / interview replies].\"" },
   { angle: "Contrarian", hook: "\"Unpopular opinion: [Popular advice] is why 90% of people stay stuck at [level].\"" },
-  { angle: "Contrarian", hook: "\"Delete [popular app/habit] won't fix your focus—here is what actually works.\"" },
+  { angle: "Contrarian", hook: "\"Deleting [popular app/habit] won't fix your focus—here is what actually works.\"" },
   { angle: "Contrarian", hook: "\"Stop chasing [vanity metric]—this one metric actually pays the bills.\"" },
+  { angle: "Contrarian", hook: "\"You don't need 10k followers to make ₹50k/month—you need this 1 offer.\"" },
   { angle: "Step-by-Step", hook: "\"Save this: The exact 3-step blueprint to go from [0] to [Outcome] in 30 days.\"" },
   { angle: "Step-by-Step", hook: "\"Steal my exact [template/script] that got [concrete result] in 48 hours.\"" },
   { angle: "Step-by-Step", hook: "\"3 things I changed in my daily routine that doubled my [output/income].\"" },
+  { angle: "Step-by-Step", hook: "\"Here is my exact 5-minute morning checklist before opening any app.\"" },
   { angle: "Transformation", hook: "\"Day 1 vs Day 30 after replacing [bad habit] with [1 simple daily system].\"" },
   { angle: "Transformation", hook: "\"How I went from [messy before state] to [clean after state] in 15 minutes.\"" },
   { angle: "Social Proof", hook: "\"How [Number]+ students/creators are fixing [Pain] in under 10 minutes a day.\"" },
   { angle: "Social Proof", hook: "\"I used this exact cold DM script to close [Deal/Client] with under [X] followers.\"" },
+  { angle: "Social Proof", hook: "\"Why top 1% [NEET rankers / SDEs / creators] track this one number every Sunday.\"" },
 ];
 
 export const RETENTION_CHECKLIST: string[] = [

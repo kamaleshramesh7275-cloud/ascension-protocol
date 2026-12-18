@@ -846,6 +846,7 @@ async function sendTemplateDeliveryEmail(params: {
   productName: string;
   notionUrl: string;
   bundleNotionUrl?: string | null;
+  pdfUrl?: string | null;
   isKit?: boolean;
   orderId: string;
   paymentId: string;
@@ -857,12 +858,15 @@ async function sendTemplateDeliveryEmail(params: {
   const bundleBlock = params.bundleNotionUrl
     ? `<p style="margin:14px 0;"><a href="${params.bundleNotionUrl}" style="display:inline-block;background:#38BDF8;color:#050811;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:10px;">Open Solo Leveling System OS Bonus &rarr;</a></p>`
     : "";
+  const pdfBlock = params.pdfUrl
+    ? `<p style="margin:14px 0;"><a href="${params.pdfUrl}" style="display:inline-block;background:#38BDF8;color:#050811;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:10px;">Download Offline PDF Handbook (Phone &amp; Laptop) &darr;</a></p>`
+    : "";
 
   const setupBox = params.isKit
     ? `<div style="margin-top:20px;padding:14px;background:#050811;border:1px solid #1E293B;border-radius:12px;font-size:13px;color:#CBD5E1;line-height:1.6;">
-         <strong>How to Use Your Kit:</strong><br/>
-         1. Bookmark the link above—it works anytime on phone &amp; laptop with no extra apps.<br/>
-         2. Flag weak items, copy scripts, or use the Print / Save PDF button inside to save offline.
+         <strong>How to Use Your Kit (Phone + Laptop):</strong><br/>
+         1. Tap <strong>Download Offline PDF Handbook</strong> to save the complete guide to your phone/laptop forever.<br/>
+         2. Bookmark the interactive web link above to use the flashcard drills, calculators, timers &amp; CSV export anytime.
        </div>`
     : `<div style="margin-top:20px;padding:14px;background:#050811;border:1px solid #1E293B;border-radius:12px;font-size:13px;color:#CBD5E1;line-height:1.6;">
          <strong>Quick 30-Second Setup:</strong><br/>
@@ -878,11 +882,12 @@ async function sendTemplateDeliveryEmail(params: {
         <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#4ADE80;text-transform:uppercase;">Payment Verified &middot; Instant Access</div>
         <h1 style="margin:8px 0 6px;font-size:22px;color:#F8FAFC;">${params.productName}</h1>
         <p style="margin:0 0 18px;color:#CBD5E1;font-size:14px;line-height:1.55;">
-          Thank you for unlocking your system! Use the private button below for permanent access.
+          Thank you for unlocking your system! Use the private links below for permanent access.
         </p>
         <p style="margin:16px 0;">
           <a href="${params.notionUrl}" style="display:inline-block;background:#4ADE80;color:#050811;font-weight:800;text-decoration:none;padding:13px 24px;border-radius:10px;">${ctaLabel}</a>
         </p>
+        ${pdfBlock}
         ${bundleBlock}
         ${setupBox}
         <p style="margin:18px 0 0;font-size:12px;color:#94A3B8;">
@@ -904,7 +909,9 @@ async function sendTemplateDeliveryEmail(params: {
         from: fromEmail,
         reply_to: "support@ascensions.in",
         to: [params.toEmail],
-        subject: `Your ${params.productName} — Instant Notion Access Link`,
+        subject: params.isKit
+          ? `Your ${params.productName} — Download PDF & Interactive Access`
+          : `Your ${params.productName} — Instant Notion Access Link`,
         html,
       }),
     });
@@ -956,6 +963,7 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
     let resolvedId: string;
     let resolvedProductName: string;
     let notionUrl: string;
+    let pdfUrl: string | null = null;
     let bundleNotionUrl: string | null = null;
 
     if (kit) {
@@ -964,6 +972,7 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
       const sig = signKitAccessToken(kit.id, cleanOrderId);
       const baseOrigin = (process.env.PUBLIC_ORIGIN || "https://ascensions.in").replace(/\/+$/, "");
       notionUrl = `${baseOrigin}/kit/${kit.slug}?order=${encodeURIComponent(cleanOrderId)}&sig=${sig}`;
+      pdfUrl = `${baseOrigin}/kit/${kit.slug}/pdf?order=${encodeURIComponent(cleanOrderId)}&sig=${sig}`;
     } else {
       const product = NOTION_TEMPLATE_CATALOG[resolvedProductId] || NOTION_TEMPLATE_CATALOG.sl_system_os;
       resolvedId = product.id;
@@ -1000,6 +1009,7 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
           toEmail,
           productName: resolvedProductName,
           notionUrl,
+          pdfUrl,
           bundleNotionUrl,
           isKit: Boolean(kit),
           orderId: cleanOrderId,
@@ -1015,6 +1025,7 @@ paymentsRouter.post("/api/templates/verify-payment", async (req, res) => {
       productId: resolvedId,
       productName: resolvedProductName,
       notionUrl,
+      pdfUrl,
       bundleNotionUrl,
       orderId: cleanOrderId,
       paymentId: razorpay_payment_id.trim(),
