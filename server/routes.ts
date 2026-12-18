@@ -1052,6 +1052,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     <footer style="margin-top:42px;padding-top:22px;border-top:1px solid rgba(255,255,255,0.08);text-align:center;font-size:13px;color:#94A3B8;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;">
       <span>&copy; 2026 Ascension Protocol</span>
       <span>&middot;</span>
+      <a href="mailto:support@ascensions.in" style="color:#7DD3FC;text-decoration:none;">support@ascensions.in</a>
+      <span>&middot;</span>
       <a href="/contact" style="color:#CBD5E1;text-decoration:none;">Contact Us</a>
       <span>&middot;</span>
       <a href="/privacy" style="color:#CBD5E1;text-decoration:none;">Privacy Policy</a>
@@ -2145,7 +2147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         <li>A technical issue prevented your Notion template link from unlocking and our support team cannot resolve it within 24 hours.</li>
       </ul>
       <h2>4. How to Request Help</h2>
-      <p>Reach out via <a href="/contact">ascensions.in/contact</a> with your checkout email and Razorpay Order/Payment ID. Verified duplicate or technical-failure refunds are processed back to the original payment method within 5–7 business days.</p>
+      <p>Email us at <a href="mailto:support@ascensions.in">support@ascensions.in</a> or submit a request via <a href="/contact">ascensions.in/contact</a> with your checkout email and Razorpay Order/Payment ID. Verified duplicate or technical-failure refunds are processed back to the original payment method within 5–7 business days.</p>
     </div>
   </main>
 </body>

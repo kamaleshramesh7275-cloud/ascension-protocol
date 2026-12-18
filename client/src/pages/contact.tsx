@@ -189,10 +189,16 @@ export default function ContactPage() {
               <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4">
                 <MessageSquare className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-1">Direct Web Inquiry</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Submit an inquiry directly through our secure platform for technical logs, account help, and feedback.
+              <h3 className="text-lg font-bold text-white mb-1">Direct Support Desk</h3>
+              <p className="text-xs text-slate-400 leading-relaxed mb-3">
+                Submit an inquiry below or email us directly for order help, technical logs, account access, and feedback.
               </p>
+              <a
+                href="mailto:support@ascensions.in"
+                className="inline-block text-xs font-mono font-semibold text-cyan-400 hover:underline"
+              >
+                support@ascensions.in
+              </a>
             </div>
             <div className="pt-4 flex items-center gap-2 text-xs text-cyan-400">
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
