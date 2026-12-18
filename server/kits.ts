@@ -4,14 +4,20 @@ import {
   KIT_CATALOG,
   type KitMeta,
   NEET_TRAPS,
+  NEET_ASSERTION_RULES,
+  NEET_FORMULA_REAGENTS,
   NEET_VALUES,
   NEET_CHAPTER_ROI,
   DSA_PATTERNS,
   CS_CORE_QA,
+  ATS_CHECKLIST_ITEMS,
   DSA_REFERRAL_SCRIPTS,
   FOCUS_MISSIONS,
+  PHONE_LOCKOUT_STEPS,
+  REPLACEMENT_MENU,
   CREATOR_SCRIPTS,
   VIRAL_HOOKS,
+  RETENTION_CHECKLIST,
 } from "./kitsData";
 
 function getSigningSecret(): string {
@@ -85,9 +91,9 @@ const SHARED_CSS = `
   .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:18px; }
   .card { background:#0B1220; border:1px solid rgba(255,255,255,0.09); border-radius:18px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; }
   .card:hover { border-color:#38BDF8; }
-  .btn { display:inline-block; background:#4ADE80; color:#050811; font-weight:800; font-size:14px; padding:13px 22px; border-radius:12px; border:none; cursor:pointer; text-align:center; }
+  .btn { display:inline-block; background:#4ADE80; color:#050811; font-weight:800; font-size:14px; padding:12px 20px; border-radius:12px; border:none; cursor:pointer; text-align:center; }
   .btn:hover { background:#22C55E; }
-  .btn-sec { display:inline-block; background:transparent; color:#E2E8F0; border:1px solid #334155; font-weight:700; font-size:13.5px; padding:11px 18px; border-radius:12px; cursor:pointer; text-align:center; }
+  .btn-sec { display:inline-block; background:transparent; color:#E2E8F0; border:1px solid #334155; font-weight:700; font-size:13px; padding:9px 15px; border-radius:10px; cursor:pointer; text-align:center; }
   .btn-sec:hover { border-color:#38BDF8; color:#fff; }
   .price-row { display:flex; align-items:baseline; gap:10px; margin:12px 0 6px; }
   .old { color:#64748B; text-decoration:line-through; font-size:16px; font-weight:700; }
@@ -96,20 +102,25 @@ const SHARED_CSS = `
   .pain-box { background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.28); border-radius:16px; padding:20px; margin:24px 0; }
   .pain-box h3 { color:#FCA5A5; margin:0 0 10px; font-size:16px; }
   .pain-box li { margin-bottom:6px; color:#E2E8F0; font-size:14px; }
-  .feat-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin:24px 0; }
-  .feat { background:#0B1220; border:1px solid #1E293B; border-radius:14px; padding:18px; }
-  .feat b { display:block; color:#7DD3FC; font-size:15px; margin-bottom:5px; }
+  .feat-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin:18px 0 28px; }
+  .feat { background:#0B1220; border:1px solid #1E293B; border-radius:14px; padding:16px; }
+  .feat b { display:block; color:#7DD3FC; font-size:14.5px; margin-bottom:5px; }
   .feat span { font-size:13.5px; color:#94A3B8; }
+  .prog-track { height:10px; background:#050811; border:1px solid #1E293B; border-radius:999px; overflow:hidden; margin:8px 0 14px; }
+  .prog-fill { height:100%; background:linear-gradient(90deg, #38BDF8, #4ADE80); width:0%; transition:width 0.25s ease; }
   .checkout-box { background:#0B1220; border:1.5px solid #38BDF8; border-radius:18px; padding:22px; margin:28px 0; max-width:540px; }
-  input, select, textarea { width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#050811; color:#F8FAFC; font-size:15px; margin-bottom:10px; }
+  input, select, textarea { width:100%; padding:11px 13px; border-radius:10px; border:1px solid #334155; background:#050811; color:#F8FAFC; font-size:15px; margin-bottom:10px; }
   input:focus, select:focus, textarea:focus { outline:none; border-color:#38BDF8; }
   .err { color:#F87171; font-size:13px; min-height:18px; margin-bottom:8px; }
   .unlock-banner { display:none; background:#081612; border:1.5px solid #4ADE80; border-radius:16px; padding:22px; margin:20px 0; }
   details { background:#0B1220; border:1px solid #1E293B; border-radius:12px; padding:14px 18px; margin-bottom:10px; }
   summary { font-weight:700; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; background:#0B1220; border:1px solid #1E293B; border-radius:12px; overflow:hidden; margin:14px 0 28px; }
+  th, td { text-align:left; padding:11px 14px; border-bottom:1px solid #1E293B; font-size:13.5px; }
+  th { background:#0F172A; color:#7DD3FC; font-size:12px; text-transform:uppercase; }
   footer { margin-top:48px; padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; font-size:13px; color:#94A3B8; display:flex; flex-wrap:wrap; justify-content:center; gap:14px; }
   @media (max-width:640px) { .nav a:not(.keep) { display:none; } .wrap { padding:22px 14px 64px; } .grid { grid-template-columns:1fr; } }
-  @media print { .no-print { display:none !important; } body { background:#fff; color:#000; } .card, .feat { border:1px solid #ccc; background:#fff; color:#000; } }
+  @media print { .no-print { display:none !important; } body { background:#fff; color:#000; } .card, .feat, table { border:1px solid #ccc; background:#fff; color:#000; } th { background:#eee; color:#000; } }
 `;
 
 const FOOTER_HTML = `
@@ -141,7 +152,7 @@ function renderKitsHub(req: Request): string {
             <h2 style="margin:12px 0 6px;font-size:21px;">${escapeHtml(k.name)}</h2>
             <p style="color:#94A3B8;font-size:13.5px;margin:0 0 14px;">${escapeHtml(k.tagline)}</p>
             <ul style="padding-left:18px;margin:0 0 18px;color:#CBD5E1;font-size:13.5px;">
-              ${k.features.slice(0, 4).map((f) => `<li style="margin-bottom:5px;"><b>${escapeHtml(f.title)}</b></li>`).join("")}
+              ${k.features.slice(0, 5).map((f) => `<li style="margin-bottom:5px;"><b>${escapeHtml(f.title)}</b></li>`).join("")}
             </ul>
           </div>
           <div>
@@ -183,7 +194,7 @@ function renderKitsHub(req: Request): string {
   <main class="wrap">
     <span class="badge">SOLVE REAL PROBLEMS · ZERO SUBSCRIPTIONS</span>
     <h1>Practical Digital Kits Built to Fix High-Stakes Bottlenecks.</h1>
-    <p class="lead">Not empty planners. Each kit gives you interactive diagnostic tools, copy-paste scripts, curated trap banks, and printable cheat sheets unlocked immediately after checkout.</p>
+    <p class="lead">Not empty planners. Each kit gives you interactive diagnostic tools, copy-paste scripts, curated trap banks, printable A4 cheat sheets, and personal trackers unlocked immediately after checkout.</p>
     <div class="grid">${cards}</div>
     ${FOOTER_HTML}
   </main>
@@ -338,10 +349,10 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
 </html>`;
 }
 
-// ------------------ INTERACTIVE VAULT RENDERERS ------------------
-function renderNeetVault(kit: KitMeta): string {
+// ------------------ V2 INTERACTIVE VAULT RENDERERS ------------------
+function renderNeetVault(): string {
   return `
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:18px;" class="no-print">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;" class="no-print">
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
         <button class="btn-sec" onclick="filterTraps('all')">All Traps (${NEET_TRAPS.length})</button>
         <button class="btn-sec" onclick="filterTraps('Botany')">Botany</button>
@@ -355,7 +366,7 @@ function renderNeetVault(kit: KitMeta): string {
       <button class="btn" onclick="window.print()">Print / Save PDF</button>
     </div>
 
-    <input id="trapSearch" placeholder="Search NCERT traps (e.g., RuBisCO, EcoRI, SAN, pO2, sucrose)..." oninput="renderTraps()" class="no-print" />
+    <input id="trapSearch" placeholder="Search ${NEET_TRAPS.length}+ NCERT traps (e.g., RuBisCO, EcoRI, SAN, pO2, sucrose, Cu2+)..." oninput="renderTraps()" class="no-print" />
     <div id="trapsContainer" style="display:grid;gap:12px;margin-bottom:32px;"></div>
 
     <div class="grid" style="margin-bottom:32px;">
@@ -377,27 +388,57 @@ function renderNeetVault(kit: KitMeta): string {
         <div>
           <span class="badge">TOOL 02 · 90-DAY SPRINT PLANNER</span>
           <h2 style="margin:10px 0 8px;font-size:20px;">Revision Pace Calculator</h2>
-          <label>Days Remaining Until Target Exam</label><input id="nDays" type="number" value="90" min="1" oninput="calcQuota()" />
+          <label>Days Remaining Until Exam</label><input id="nDays" type="number" value="90" min="1" oninput="calcQuota()" />
           <label>Chapters Remaining to Master (out of 98)</label><input id="nChaps" type="number" value="60" min="1" max="98" oninput="calcQuota()" />
         </div>
         <div style="background:#050811;border:1px solid #1E293B;border-radius:12px;padding:14px;" id="nQuotaOut"></div>
       </div>
     </div>
 
-    <h2 style="margin:24px 0 12px;">NCERT High-Yield Values, Scientists &amp; Ecology Years</h2>
+    <div class="card" style="margin-bottom:32px;">
+      <div>
+        <span class="badge">TOOL 03 · PERSONAL MOCK MISTAKE VAULT</span>
+        <h2 style="margin:10px 0 8px;font-size:20px;">Log Your Own Sunday Test Traps</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;" class="no-print">
+          <input id="errChap" placeholder="Subject / Chapter (e.g., Chem Bonding)" />
+          <input id="errTrap" placeholder="What trap fooled you?" />
+          <input id="errFix" placeholder="Correct NCERT rule / formula" />
+        </div>
+        <button class="btn no-print" style="margin-bottom:14px;" onclick="addNeetErr()">+ Save Personal Mistake</button>
+        <div id="myErrList" style="display:grid;gap:10px;"></div>
+      </div>
+    </div>
+
+    <h2 style="margin:24px 0 10px;">Assertion-Reason &amp; Statement I/II NTA Decoder</h2>
+    <div class="feat-grid">
+      ${NEET_ASSERTION_RULES.map((r) => `<div class="feat"><b>${escapeHtml(r.title)}</b><span>${escapeHtml(r.rule)}</span></div>`).join("")}
+    </div>
+
+    <h2 style="margin:24px 0 10px;">Printable High-Yield Physics Formulas &amp; Organic Reagents Sheet</h2>
+    <table>
+      <thead><tr><th>Topic</th><th>Rule / Formula / Reagent</th><th>Key Exam Details</th></tr></thead>
+      <tbody>
+        ${NEET_FORMULA_REAGENTS.map((f) => `<tr><td><b>${escapeHtml(f.cat)}</b></td><td>${escapeHtml(f.name)}</td><td>${escapeHtml(f.detail)}</td></tr>`).join("")}
+      </tbody>
+    </table>
+
+    <h2 style="margin:24px 0 10px;">98-Chapter High-ROI Mastery Tracker (<span id="roiPct">0%</span> Done)</h2>
+    <div class="prog-track"><div class="prog-fill" id="roiBar"></div></div>
+    <div class="feat-grid" id="roiGrid"></div>
+
+    <h2 style="margin:24px 0 12px;">NCERT Values, Scientists &amp; Ecology Years Vault</h2>
     <div class="feat-grid">
       ${NEET_VALUES.map((v) => `<div class="feat"><b>${escapeHtml(v.cat)} · ${escapeHtml(v.item)}</b><span>${escapeHtml(v.value)}</span></div>`).join("")}
     </div>
 
-    <h2 style="margin:28px 0 12px;">98-Chapter High-ROI Priority Matrix</h2>
-    <div class="feat-grid">
-      ${NEET_CHAPTER_ROI.map((c) => `<div class="feat"><b>${escapeHtml(c.tier)} · ${escapeHtml(c.subj)} (${escapeHtml(c.avgQ)})</b><span>${escapeHtml(c.chap)}</span></div>`).join("")}
-    </div>
-
     <script>
       var TRAPS = ${JSON.stringify(NEET_TRAPS)};
+      var ROIS = ${JSON.stringify(NEET_CHAPTER_ROI)};
       var activeFilter = 'all';
       var weakSet = JSON.parse(localStorage.getItem('neet_weak_traps') || '{}');
+      var roiDone = JSON.parse(localStorage.getItem('neet_roi_done') || '{}');
+      var myErrs = JSON.parse(localStorage.getItem('neet_my_errors') || '[]');
+
       function toggleWeak(id) {
         if (weakSet[id]) delete weakSet[id]; else weakSet[id] = true;
         localStorage.setItem('neet_weak_traps', JSON.stringify(weakSet));
@@ -424,6 +465,48 @@ function renderNeetVault(kit: KitMeta): string {
           '</div>';
         }).join('') || '<p style="color:#94A3B8;">No matching traps.</p>';
       }
+      function toggleRoi(id) {
+        if (roiDone[id]) delete roiDone[id]; else roiDone[id] = true;
+        localStorage.setItem('neet_roi_done', JSON.stringify(roiDone));
+        renderRois();
+      }
+      function renderRois() {
+        var cnt = 0;
+        document.getElementById('roiGrid').innerHTML = ROIS.map(function(c) {
+          var ck = !!roiDone[c.id];
+          if (ck) cnt++;
+          return '<label class="feat" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">' +
+            '<input type="checkbox" style="width:18px;height:18px;margin:2px 0 0;" ' + (ck ? 'checked' : '') + ' onchange="toggleRoi(\\'' + c.id + '\\')" />' +
+            '<div><b>' + c.tier + ' · ' + c.subj + ' (' + c.avgQ + ')</b><span style="' + (ck ? 'text-decoration:line-through;color:#4ADE80;' : '') + '">' + c.chap + '</span></div></label>';
+        }).join('');
+        var pct = Math.round((cnt / ROIS.length) * 100);
+        document.getElementById('roiPct').textContent = pct + '%';
+        document.getElementById('roiBar').style.width = pct + '%';
+      }
+      function addNeetErr() {
+        var ch = document.getElementById('errChap').value.trim();
+        var tr = document.getElementById('errTrap').value.trim();
+        var fx = document.getElementById('errFix').value.trim();
+        if (!ch || !fx) return;
+        myErrs.unshift({ id: Date.now(), ch: ch, tr: tr || '-', fx: fx });
+        localStorage.setItem('neet_my_errors', JSON.stringify(myErrs));
+        document.getElementById('errChap').value = '';
+        document.getElementById('errTrap').value = '';
+        document.getElementById('errFix').value = '';
+        renderMyErrs();
+      }
+      function delErr(id) {
+        myErrs = myErrs.filter(function(e) { return e.id !== id; });
+        localStorage.setItem('neet_my_errors', JSON.stringify(myErrs));
+        renderMyErrs();
+      }
+      function renderMyErrs() {
+        document.getElementById('myErrList').innerHTML = myErrs.map(function(e) {
+          return '<div class="feat" style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">' +
+            '<div><b>' + e.ch + '</b><span style="display:block;color:#FCA5A5;">Mistake: ' + e.tr + '</span><span style="display:block;color:#BBF7D0;">Fix: ' + e.fx + '</span></div>' +
+            '<button class="btn-sec no-print" style="padding:4px 10px;font-size:12px;" onclick="delErr(' + e.id + ')">Delete</button></div>';
+        }).join('') || '<p style="color:#94A3B8;font-size:13px;">No personal mistakes logged yet—add your Sunday mock errors above.</p>';
+      }
       function calcNeet() {
         var c = Math.max(0, +document.getElementById('nmC').value || 0);
         var wc = Math.max(0, +document.getElementById('nmWc').value || 0);
@@ -432,33 +515,74 @@ function renderNeetVault(kit: KitMeta): string {
         var score = (c * 4) - w;
         var sillySwing = ws * 5;
         document.getElementById('nmScore').textContent = score + ' / 720';
-        document.getElementById('nmDiag').innerHTML = 'Recoverable silly-trap marks: <b style="color:#FBBF24;">+' + sillySwing + ' marks</b> · Next Week Rule: ' + (ws >= wc ? 'Cut wording/silly traps first via NCERT Flagged Weak deck.' : 'Lock Tier-A concept gaps first.');
+        document.getElementById('nmDiag').innerHTML = 'Recoverable silly-trap marks: <b style="color:#FBBF24;">+' + sillySwing + ' marks</b> · Next Week Rule: ' + (ws >= wc ? 'Cut wording/silly traps first via Flagged Weak deck.' : 'Lock Tier-A concept gaps first.');
       }
       function calcQuota() {
         var d = Math.max(1, +document.getElementById('nDays').value || 1);
         var ch = Math.max(1, +document.getElementById('nChaps').value || 1);
         var perDay = (ch / (d * 0.6)).toFixed(1);
-        document.getElementById('nQuotaOut').innerHTML = '<b>Cycle 1 (Finish in ' + Math.round(d * 0.6) + 'd):</b> ' + perDay + ' chapters/day<br/><b>Cycle 2 &amp; 3 (Final ' + Math.round(d * 0.4) + 'd):</b> Full-syllabus 720 mocks + Flagged Weak Traps';
+        document.getElementById('nQuotaOut').innerHTML = '<b>Cycle 1 (Finish in ' + Math.round(d * 0.6) + 'd):</b> ' + perDay + ' chapters/day<br/><b>Cycle 2 &amp; 3 (Final ' + Math.round(d * 0.4) + 'd):</b> Full-syllabus 720 mocks + Weak Traps';
       }
-      renderTraps(); calcNeet(); calcQuota();
+      renderTraps(); renderRois(); renderMyErrs(); calcNeet(); calcQuota();
     </script>
   `;
 }
 
-function renderDsaVault(kit: KitMeta): string {
+function renderDsaVault(): string {
   return `
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;" class="no-print">
-      <input id="dsaSearch" style="max-width:460px;margin:0;" placeholder="Search clue (e.g., Sorted, Subarray, Shortest path, Top-K)..." oninput="renderDsa()" />
-      <button class="btn" onclick="window.print()">Print / Save PDF</button>
+    <div style="background:#0B1220;border:1px solid #1E293B;border-radius:14px;padding:16px;margin-bottom:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <b>DSA Curated Problems Mastery: <span id="dsaProgTxt" style="color:#4ADE80;">0 / 0 (0%)</span></b>
+        <button class="btn no-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="dsaProgBar"></div></div>
+      <input id="dsaSearch" style="margin:6px 0 0;" placeholder="Search clue across 16 patterns (e.g., Sorted, Subarray, DSU, Dijkstra, DP, Trie)..." oninput="renderDsa()" class="no-print" />
     </div>
+
     <div id="dsaPatterns" style="display:grid;gap:14px;margin-bottom:32px;"></div>
 
-    <h2 style="margin:24px 0 12px;">CS Core Rapid-Fire Interview Vault (OS, DBMS, CN, OOPS)</h2>
+    <div class="grid" style="margin-bottom:32px;">
+      <div class="card">
+        <div>
+          <span class="badge">TOOL 01 · ATS RESUME SCORER (/100)</span>
+          <h2 style="margin:10px 0 8px;font-size:20px;">Audit Before Applying — Score: <span id="atsScore" style="color:#4ADE80;">0/100</span></h2>
+          <div id="atsList" style="display:grid;gap:6px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge">TOOL 02 · IMPACT BULLET REWRITER</span>
+          <h2 style="margin:10px 0 8px;font-size:20px;">Convert Weak Bullets into Offer Bullets</h2>
+          <label>Strong Verb + What You Built</label><input id="bAct" value="Engineered a real-time collaborative editor" oninput="buildBullet()" />
+          <label>Tech Stack</label><input id="bTech" value="Next.js, WebSockets &amp; Redis" oninput="buildBullet()" />
+          <label>Quantified Metric / Outcome</label><input id="bMet" value="cutting sync latency by 45% for 500+ concurrent users" oninput="buildBullet()" />
+          <div id="bOut" style="background:#050811;border:1px solid #38BDF8;border-radius:10px;padding:12px;font-size:13.5px;margin-bottom:10px;"></div>
+          <button class="btn-sec no-print" onclick="copyText('bOut', this)">Copy Rewritten Bullet</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:32px;">
+      <div>
+        <span class="badge">TOOL 03 · JOB &amp; OA APPLICATION TRACKER</span>
+        <h2 style="margin:10px 0 8px;font-size:20px;">Track Your Pipeline (Saved Locally)</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;" class="no-print">
+          <input id="jComp" placeholder="Company (e.g., Razorpay)" />
+          <input id="jRole" placeholder="Role (e.g., SDE Intern)" />
+          <select id="jStage"><option>Applied</option><option>OA / Test</option><option>Interview</option><option>Offer</option></select>
+        </div>
+        <button class="btn no-print" style="margin-bottom:12px;" onclick="addJob()">+ Add Application</button>
+        <div id="jobList" style="display:grid;gap:8px;"></div>
+      </div>
+    </div>
+
+    <h2 style="margin:24px 0 12px;">CS Core &amp; System Design Rapid-Fire Vault (${CS_CORE_QA.length} Q&amp;As)</h2>
     <div class="feat-grid">
       ${CS_CORE_QA.map((item) => `<div class="feat"><b>[${escapeHtml(item.topic)}] ${escapeHtml(item.q)}</b><span>${escapeHtml(item.a)}</span></div>`).join("")}
     </div>
 
-    <h2 style="margin:28px 0 12px;">Cold Referral &amp; ATS Resume Scripts (1-Click Copy)</h2>
+    <h2 style="margin:28px 0 12px;">Cold Referral &amp; ATS Scripts (1-Click Copy)</h2>
     <div style="display:grid;gap:12px;margin-bottom:28px;">
       ${DSA_REFERRAL_SCRIPTS.map((s, idx) => `
         <div class="feat">
@@ -466,14 +590,18 @@ function renderDsaVault(kit: KitMeta): string {
             <b>${escapeHtml(s.title)}</b>
             <button class="btn-sec no-print" style="padding:5px 12px;font-size:12px;" onclick="copyText('dsa_sc_${idx}', this)">Copy Script</button>
           </div>
-          <span id="dsa_sc_${idx}" style="display:block;color:#CBD5E1;">${escapeHtml(s.body)}</span>
+          <span id="dsa_sc_${idx}" style="display:block;color:#CBD5E1;white-space:pre-line;">${escapeHtml(s.body)}</span>
         </div>
       `).join("")}
     </div>
 
     <script>
       var PATTERNS = ${JSON.stringify(DSA_PATTERNS)};
+      var ATS_ITEMS = ${JSON.stringify(ATS_CHECKLIST_ITEMS)};
       var dsaDone = JSON.parse(localStorage.getItem('dsa_kit_done') || '{}');
+      var atsDone = JSON.parse(localStorage.getItem('dsa_ats_done') || '{}');
+      var jobs = JSON.parse(localStorage.getItem('dsa_jobs') || '[]');
+
       function toggleProb(key) {
         if (dsaDone[key]) delete dsaDone[key]; else dsaDone[key] = true;
         localStorage.setItem('dsa_kit_done', JSON.stringify(dsaDone));
@@ -481,30 +609,80 @@ function renderDsaVault(kit: KitMeta): string {
       }
       function renderDsa() {
         var q = (document.getElementById('dsaSearch').value || '').toLowerCase();
+        var total = 0, solved = 0;
+        PATTERNS.forEach(function(p, pi) {
+          p.problems.forEach(function(_, idx) { total++; if (dsaDone[pi + '_' + idx]) solved++; });
+        });
+        var pct = total ? Math.round((solved / total) * 100) : 0;
+        document.getElementById('dsaProgTxt').textContent = solved + ' / ' + total + ' (' + pct + '%)';
+        document.getElementById('dsaProgBar').style.width = pct + '%';
+
         var list = PATTERNS.filter(function(p) {
           return !q || (p.name + ' ' + p.clues + ' ' + p.problems.join(' ')).toLowerCase().indexOf(q) !== -1;
         });
         document.getElementById('dsaPatterns').innerHTML = list.map(function(p, pi) {
+          var origIdx = PATTERNS.indexOf(p);
           var probsHtml = p.problems.map(function(pr, idx) {
-            var key = pi + '_' + idx;
+            var key = origIdx + '_' + idx;
             var ck = !!dsaDone[key];
             return '<label style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13.5px;cursor:pointer;">' +
               '<input type="checkbox" style="width:16px;height:16px;margin:0;" ' + (ck ? 'checked' : '') + ' onchange="toggleProb(\\'' + key + '\\')" />' +
               '<span style="' + (ck ? 'text-decoration:line-through;color:#4ADE80;' : 'color:#E2E8F0;') + '">' + pr + '</span></label>';
           }).join('');
-          return '<div class="card">' +
-            '<div><span class="badge">' + p.complexity + '</span><h3 style="margin:10px 0 4px;">' + p.name + '</h3>' +
+          return '<div class="card"><div><span class="badge">' + p.complexity + '</span><h3 style="margin:10px 0 4px;">' + p.name + '</h3>' +
             '<p style="color:#7DD3FC;font-size:13.5px;margin:0 0 8px;"><b>Trigger Clues:</b> ' + p.clues + '</p>' +
             '<pre style="background:#050811;border:1px solid #1E293B;padding:10px;border-radius:10px;overflow-x:auto;font-size:12px;color:#4ADE80;">' + p.skeleton + '</pre>' +
             probsHtml + '</div></div>';
         }).join('');
       }
+      function toggleAts(i) {
+        if (atsDone[i]) delete atsDone[i]; else atsDone[i] = true;
+        localStorage.setItem('dsa_ats_done', JSON.stringify(atsDone));
+        renderAts();
+      }
+      function renderAts() {
+        var score = 0;
+        document.getElementById('atsList').innerHTML = ATS_ITEMS.map(function(txt, i) {
+          var ck = !!atsDone[i]; if (ck) score += 10;
+          return '<label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;cursor:pointer;">' +
+            '<input type="checkbox" style="width:16px;height:16px;margin:2px 0 0;" ' + (ck ? 'checked' : '') + ' onchange="toggleAts(' + i + ')" />' +
+            '<span style="' + (ck ? 'color:#4ADE80;' : 'color:#CBD5E1;') + '">' + txt + '</span></label>';
+        }).join('');
+        document.getElementById('atsScore').textContent = Math.min(100, score) + '/100';
+      }
+      function buildBullet() {
+        document.getElementById('bOut').textContent = '• ' + document.getElementById('bAct').value.trim() + ' using ' + document.getElementById('bTech').value.trim() + ', ' + document.getElementById('bMet').value.trim() + '.';
+      }
+      function addJob() {
+        var c = document.getElementById('jComp').value.trim();
+        var r = document.getElementById('jRole').value.trim();
+        var s = document.getElementById('jStage').value;
+        if (!c) return;
+        jobs.unshift({ id: Date.now(), c: c, r: r || 'SDE', s: s });
+        localStorage.setItem('dsa_jobs', JSON.stringify(jobs));
+        document.getElementById('jComp').value = '';
+        document.getElementById('jRole').value = '';
+        renderJobs();
+      }
+      function delJob(id) {
+        jobs = jobs.filter(function(j) { return j.id !== id; });
+        localStorage.setItem('dsa_jobs', JSON.stringify(jobs));
+        renderJobs();
+      }
+      function renderJobs() {
+        document.getElementById('jobList').innerHTML = jobs.map(function(j) {
+          return '<div class="feat" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+            '<div><b>' + j.c + ' — ' + j.r + '</b><span>Stage: ' + j.s + '</span></div>' +
+            '<button class="btn-sec no-print" style="padding:4px 10px;font-size:12px;" onclick="delJob(' + j.id + ')">Delete</button></div>';
+        }).join('') || '<p style="color:#94A3B8;font-size:13px;">No applications tracked yet.</p>';
+      }
       function copyText(id, btn) {
+        var orig = btn.textContent;
         navigator.clipboard.writeText(document.getElementById(id).textContent);
         btn.textContent = 'Copied!';
-        setTimeout(function(){ btn.textContent = 'Copy Script'; }, 1500);
+        setTimeout(function(){ btn.textContent = orig; }, 1500);
       }
-      renderDsa();
+      renderDsa(); renderAts(); buildBullet(); renderJobs();
     </script>
   `;
 }
@@ -523,48 +701,110 @@ function renderFocusVault(): string {
 
       <div class="card">
         <div>
-          <span class="badge">TOOL 02 · BUILT-IN SPRINT TIMER &amp; URGE RESCUE</span>
-          <h2 style="margin:10px 0 8px;font-size:20px;">Deep Work &amp; Urge Breaker</h2>
+          <span class="badge">TOOL 02 · AUDIO FOCUS TIMER &amp; URGE RESCUE</span>
+          <h2 style="margin:10px 0 8px;font-size:20px;">Deep Work &amp; Craving Breaker (<span id="sessCount" style="color:#38BDF8;">0</span> sessions done)</h2>
           <div id="fTimerDisp" style="font-size:44px;font-weight:900;color:#4ADE80;margin:8px 0;">50:00</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button class="btn" onclick="startF(25)">25m Sprint</button>
             <button class="btn" onclick="startF(50)">50m Deep</button>
-            <button class="btn-sec" style="border-color:#F87171;color:#FCA5A5;" onclick="urgeRescue()">I'm About to Scroll (90s)</button>
+            <button class="btn" onclick="startF(90)">90m Exam</button>
+            <button class="btn-sec" style="border-color:#F87171;color:#FCA5A5;" onclick="urgeRescue()">About to Scroll (90s)</button>
           </div>
           <p id="fUrgeMsg" style="font-size:13px;color:#CBD5E1;margin-top:10px;"></p>
         </div>
       </div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h2 style="margin:0;">30-Day Guided Dopamine Reset Missions</h2>
-      <button class="btn no-print" onclick="window.print()">Print Streak Checklist</button>
+    <h2 style="margin:24px 0 10px;">Android &amp; iPhone Friction Lockout Setup</h2>
+    <div class="feat-grid">
+      ${PHONE_LOCKOUT_STEPS.map((p) => `<div class="feat"><b>${escapeHtml(p.platform)}</b><ul style="padding-left:18px;margin:6px 0 0;color:#CBD5E1;font-size:13px;">${p.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul></div>`).join("")}
     </div>
+
+    <h2 style="margin:24px 0 10px;">Zero-Scroll 15-Min Replacement Menu</h2>
+    <div class="feat-grid">
+      ${REPLACEMENT_MENU.map((m) => `<div class="feat"><b>${escapeHtml(m.trigger)}</b><ul style="padding-left:18px;margin:6px 0 0;color:#CBD5E1;font-size:13px;">${m.swaps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul></div>`).join("")}
+    </div>
+
+    <div class="card" style="margin-bottom:28px;">
+      <div>
+        <span class="badge">TOOL 03 · RELAPSE ROOT-CAUSE &amp; TRIGGER ANALYTICS</span>
+        <h2 style="margin:10px 0 8px;font-size:20px;">Patch Your #1 Scroll Weakness</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;" class="no-print">
+          <select id="rTrig"><option>Boredom / Between Tasks</option><option>Stress / Hard Topic</option><option>Late Night in Bed</option><option>Morning After Waking</option></select>
+          <input id="rFix" placeholder="Exact Fix Next Time (e.g., Leave phone outside door)" />
+        </div>
+        <button class="btn no-print" style="margin-bottom:10px;" onclick="logRelapse()">+ Log Slip-Up &amp; Patch It</button>
+        <div id="rStats" style="font-size:13.5px;color:#FBBF24;margin-bottom:10px;"></div>
+        <div id="rList" style="display:grid;gap:8px;"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h2 style="margin:0;">Full 30-Day Guided Reset (<span id="fPct">0%</span> Complete)</h2>
+      <button class="btn no-print" onclick="window.print()">Print 30-Day Checklist</button>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="fBar"></div></div>
     <div id="fMissions" style="display:grid;gap:10px;"></div>
 
     <script>
       var MISSIONS = ${JSON.stringify(FOCUS_MISSIONS)};
       var fDone = JSON.parse(localStorage.getItem('focus_missions_done') || '{}');
+      var fSess = parseInt(localStorage.getItem('focus_sessions_done') || '0', 10) || 0;
+      var relapses = JSON.parse(localStorage.getItem('focus_relapses') || '[]');
       var fTimer = null, fSec = 3000;
+      document.getElementById('sessCount').textContent = fSess;
+
+      function playChime() {
+        try {
+          var ctx = new (window.AudioContext || window.webkitAudioContext)();
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = 528;
+          o.connect(g); g.connect(ctx.destination);
+          o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2); o.stop(ctx.currentTime + 1.2);
+        } catch(e) {}
+      }
       function calcFocus() {
         var h = Math.max(0, +document.getElementById('fHrs').value || 0);
         var yr = Math.round(h * 365);
         var days = Math.round(yr / 16);
-        document.getElementById('fAudit').innerHTML = '<b style="color:#FCA5A5;font-size:20px;">' + yr + ' hours/year lost</b><br/><span style="font-size:13px;color:#CBD5E1;">Equals <b>' + days + ' full waking days</b> spent scrolling. Cutting just 2h/day reclaims 730 hours this year.</span>';
+        document.getElementById('fAudit').innerHTML = '<b style="color:#FCA5A5;font-size:20px;">' + yr + ' hours/year lost</b><br/><span style="font-size:13px;color:#CBD5E1;">Equals <b>' + days + ' full waking days</b> scrolling. Cutting just 2h/day reclaims 730 hours this year.</span>';
       }
       function startF(mins) {
-        clearInterval(fTimer); fSec = mins * 60;
+        clearInterval(fTimer); fSec = Math.round(mins * 60);
+        var isFocus = mins >= 25;
         document.getElementById('fUrgeMsg').textContent = 'Phone face-down. Only 1 task open.';
         fTimer = setInterval(function() {
           fSec--;
           var m = Math.floor(fSec / 60), s = fSec % 60;
           document.getElementById('fTimerDisp').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
-          if (fSec <= 0) { clearInterval(fTimer); document.getElementById('fUrgeMsg').textContent = 'Block Complete! Log your focus win.'; }
+          if (fSec <= 0) {
+            clearInterval(fTimer);
+            playChime();
+            if (isFocus) { fSess++; localStorage.setItem('focus_sessions_done', String(fSess)); document.getElementById('sessCount').textContent = fSess; }
+            document.getElementById('fUrgeMsg').textContent = isFocus ? 'Session Complete! Great deep work.' : '90s Urge passed! Back to focus.';
+          }
         }, 1000);
       }
       function urgeRescue() {
         startF(1.5);
-        document.getElementById('fUrgeMsg').innerHTML = '<b style="color:#FCA5A5;">STOP — Drink 1 glass of water and take 5 slow breaths for 90 seconds. The Reels craving peaks and fades inside 90s.</b>';
+        document.getElementById('fUrgeMsg').innerHTML = '<b style="color:#FCA5A5;">STOP — Drink 1 glass of water and take 5 slow breaths for 90 seconds. The Reels craving fades inside 90s.</b>';
+      }
+      function logRelapse() {
+        var tr = document.getElementById('rTrig').value;
+        var fx = document.getElementById('rFix').value.trim();
+        relapses.unshift({ id: Date.now(), tr: tr, fx: fx || 'Lock phone away during this hour' });
+        localStorage.setItem('focus_relapses', JSON.stringify(relapses));
+        document.getElementById('rFix').value = '';
+        renderRelapses();
+      }
+      function renderRelapses() {
+        var counts = {};
+        relapses.forEach(function(r) { counts[r.tr] = (counts[r.tr] || 0) + 1; });
+        var top = Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; })[0];
+        document.getElementById('rStats').textContent = top ? ('#1 Trigger Pattern: ' + top + ' (' + counts[top] + ' times)') : 'No slip-ups logged yet—stay locked in!';
+        document.getElementById('rList').innerHTML = relapses.slice(0, 6).map(function(r) {
+          return '<div class="feat"><b>' + r.tr + '</b><span>Patch: ' + r.fx + '</span></div>';
+        }).join('');
       }
       function toggleM(d) {
         if (fDone[d]) delete fDone[d]; else fDone[d] = true;
@@ -572,45 +812,71 @@ function renderFocusVault(): string {
         renderM();
       }
       function renderM() {
+        var cnt = 0;
         document.getElementById('fMissions').innerHTML = MISSIONS.map(function(m) {
-          var ck = !!fDone[m.day];
+          var ck = !!fDone[m.day]; if (ck) cnt++;
           return '<label class="feat" style="display:flex;align-items:center;gap:12px;cursor:pointer;">' +
             '<input type="checkbox" style="width:18px;height:18px;margin:0;" ' + (ck ? 'checked' : '') + ' onchange="toggleM(' + m.day + ')" />' +
             '<div><b>Day ' + m.day + ' · ' + m.phase + '</b><span style="' + (ck ? 'text-decoration:line-through;color:#4ADE80;' : '') + '">' + m.mission + '</span></div></label>';
         }).join('');
+        var pct = Math.round((cnt / MISSIONS.length) * 100);
+        document.getElementById('fPct').textContent = pct + '%';
+        document.getElementById('fBar').style.width = pct + '%';
       }
-      calcFocus(); renderM();
+      calcFocus(); renderM(); renderRelapses();
     </script>
   `;
 }
 
 function renderCreatorVault(): string {
   return `
+    <div class="card" style="margin-bottom:28px;">
+      <div>
+        <span class="badge">TOOL 01 · CLIENT CRM &amp; ₹50,000/MO REVENUE TRACKER</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 4px;">
+          <h2 style="margin:0;font-size:20px;">Paid Deals Progress: <span id="crPaidTxt" style="color:#4ADE80;">₹0 / ₹50,000</span></h2>
+          <span id="crPipeTxt" style="font-size:13px;color:#7DD3FC;"></span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="crRevBar"></div></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;" class="no-print">
+          <input id="dBrand" placeholder="Brand / Client Name" />
+          <input id="dAmt" type="number" placeholder="Amount (INR)" />
+          <select id="dStage"><option>Pitched</option><option>Negotiating</option><option>Paid</option></select>
+        </div>
+        <button class="btn no-print" style="margin-bottom:12px;" onclick="addDeal()">+ Add Deal to CRM</button>
+        <div id="dealList" style="display:grid;gap:8px;"></div>
+      </div>
+    </div>
+
     <div class="grid" style="margin-bottom:28px;">
       <div class="card">
         <div>
-          <span class="badge">TOOL 01 · RATE-CARD &amp; PACKAGE CALCULATOR</span>
+          <span class="badge">TOOL 02 · RATE-CARD &amp; PACKAGE CALCULATOR</span>
           <h2 style="margin:10px 0 8px;font-size:20px;">Never Undercharge a Brand Again</h2>
           <label>Average Views per Reel / Video</label><input id="crViews" type="number" value="25000" oninput="calcRates()" />
-          <label>Audience Niche Multiplier (1 = Broad, 1.5 = Tech/Exam, 2 = Finance)</label><input id="crMult" type="number" step="0.1" value="1.5" oninput="calcRates()" />
+          <label>Niche Multiplier (1 = Broad, 1.5 = Tech/Exam, 2 = Finance)</label><input id="crMult" type="number" step="0.1" value="1.5" oninput="calcRates()" />
         </div>
         <div id="crOut" style="background:#050811;border:1px solid #1E293B;border-radius:12px;padding:14px;"></div>
       </div>
 
       <div class="card">
         <div>
-          <span class="badge">TOOL 02 · INSTANT PDF PROPOSAL &amp; INVOICE</span>
-          <h2 style="margin:10px 0 8px;font-size:20px;">Client Deal Invoice Builder</h2>
-          <label>Your Name / Studio</label><input id="invFrom" value="Ascension Studio" oninput="updInv()" />
-          <label>Brand / Client Name</label><input id="invTo" value="EdTech Brand Pvt Ltd" oninput="updInv()" />
-          <label>Deliverable &amp; Amount (INR / USD)</label><input id="invAmt" value="1 Dedicated Reel + Story Link — ₹15,000" oninput="updInv()" />
+          <span class="badge">TOOL 03 · A4 PDF PROPOSAL &amp; INVOICE GENERATOR</span>
+          <h2 style="margin:10px 0 8px;font-size:20px;">Export Clean Client Invoices</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" class="no-print">
+            <input id="invNo" value="INV-2026-01" oninput="updInv()" />
+            <input id="invUpi" placeholder="Your UPI ID / Bank" value="ascension@upi" oninput="updInv()" />
+          </div>
+          <input id="invFrom" value="Ascension Studio" oninput="updInv()" class="no-print" />
+          <input id="invTo" value="EdTech Brand Pvt Ltd" oninput="updInv()" class="no-print" />
+          <input id="invAmt" value="1 Dedicated Reel + Story Link — ₹15,000" oninput="updInv()" class="no-print" />
         </div>
-        <div id="invPrev" style="background:#050811;border:1px solid #38BDF8;border-radius:12px;padding:14px;font-size:13px;"></div>
-        <button class="btn no-print" style="margin-top:10px;" onclick="window.print()">Print / Save Proposal PDF</button>
+        <div id="invPrev" style="background:#050811;border:1px solid #38BDF8;border-radius:12px;padding:16px;font-size:13.5px;line-height:1.6;"></div>
+        <button class="btn no-print" style="margin-top:10px;" onclick="window.print()">Print / Save A4 PDF</button>
       </div>
     </div>
 
-    <h2 style="margin:24px 0 12px;">Copy-Paste Outreach &amp; Objection Scripts</h2>
+    <h2 style="margin:24px 0 12px;">Copy-Paste Outreach, Closing &amp; Payment Scripts (${CREATOR_SCRIPTS.length})</h2>
     <div style="display:grid;gap:12px;margin-bottom:28px;">
       ${CREATOR_SCRIPTS.map((s, i) => `
         <div class="feat">
@@ -623,12 +889,55 @@ function renderCreatorVault(): string {
       `).join("")}
     </div>
 
-    <h2 style="margin:24px 0 12px;">High-Retention Viral Hook Formulas</h2>
+    <h2 style="margin:24px 0 12px;">High-Retention Viral Hook Formulas (${VIRAL_HOOKS.length})</h2>
     <div class="feat-grid">
       ${VIRAL_HOOKS.map((h) => `<div class="feat"><b>${escapeHtml(h.angle)}</b><span>${escapeHtml(h.hook)}</span></div>`).join("")}
     </div>
 
+    <h2 style="margin:24px 0 12px;">Pre-Publish Video Retention Checklist</h2>
+    <div class="feat-grid">
+      ${RETENTION_CHECKLIST.map((r, i) => `<div class="feat"><b>Check 0${i + 1}</b><span>${escapeHtml(r)}</span></div>`).join("")}
+    </div>
+
     <script>
+      var deals = JSON.parse(localStorage.getItem('creator_deals_crm') || '[]');
+      function addDeal() {
+        var b = document.getElementById('dBrand').value.trim();
+        var a = Math.max(0, +document.getElementById('dAmt').value || 0);
+        var s = document.getElementById('dStage').value;
+        if (!b || !a) return;
+        deals.unshift({ id: Date.now(), b: b, a: a, s: s });
+        localStorage.setItem('creator_deals_crm', JSON.stringify(deals));
+        document.getElementById('dBrand').value = '';
+        document.getElementById('dAmt').value = '';
+        renderDeals();
+      }
+      function markPaid(id) {
+        deals = deals.map(function(d){ return d.id === id ? Object.assign({}, d, { s: 'Paid' }) : d; });
+        localStorage.setItem('creator_deals_crm', JSON.stringify(deals));
+        renderDeals();
+      }
+      function delDeal(id) {
+        deals = deals.filter(function(d){ return d.id !== id; });
+        localStorage.setItem('creator_deals_crm', JSON.stringify(deals));
+        renderDeals();
+      }
+      function renderDeals() {
+        var paid = 0, pipe = 0;
+        deals.forEach(function(d){ if (d.s === 'Paid') paid += d.a; else pipe += d.a; });
+        var pct = Math.min(100, Math.round((paid / 50000) * 100));
+        document.getElementById('crPaidTxt').textContent = '₹' + paid.toLocaleString('en-IN') + ' / ₹50,000 (' + pct + '%)';
+        document.getElementById('crPipeTxt').textContent = 'Open Pipeline: ₹' + pipe.toLocaleString('en-IN');
+        document.getElementById('crRevBar').style.width = pct + '%';
+        document.getElementById('dealList').innerHTML = deals.map(function(d) {
+          return '<div class="feat" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+            '<div><b>' + d.b + ' — ₹' + d.a.toLocaleString('en-IN') + '</b><span>Status: ' + d.s + '</span></div>' +
+            '<div style="display:flex;gap:6px;" class="no-print">' +
+              (d.s !== 'Paid' ? '<button class="btn-sec" style="padding:4px 10px;font-size:12px;border-color:#4ADE80;color:#4ADE80;" onclick="markPaid(' + d.id + ')">Mark Paid</button>' : '') +
+              '<button class="btn-sec" style="padding:4px 10px;font-size:12px;" onclick="delDeal(' + d.id + ')">Delete</button>' +
+            '</div></div>';
+        }).join('') || '<p style="color:#94A3B8;font-size:13px;">No deals added yet—log your pitches above to track progress toward ₹50,000/mo.</p>';
+      }
       function calcRates() {
         var v = Math.max(1000, +document.getElementById('crViews').value || 1000);
         var m = Math.max(1, +document.getElementById('crMult').value || 1);
@@ -641,25 +950,27 @@ function renderCreatorVault(): string {
       }
       function updInv() {
         document.getElementById('invPrev').innerHTML =
-          '<b>PROPOSAL &amp; INVOICE</b><br/>From: ' + document.getElementById('invFrom').value +
-          '<br/>To: ' + document.getElementById('invTo').value +
-          '<br/>Scope: ' + document.getElementById('invAmt').value +
-          '<br/>Payment Terms: 50% Advance / 50% Before Final Delivery';
+          '<b>INVOICE &amp; PROPOSAL #' + document.getElementById('invNo').value + '</b><br/>' +
+          'From: ' + document.getElementById('invFrom').value + '<br/>' +
+          'Bill To: ' + document.getElementById('invTo').value + '<br/>' +
+          'Deliverables &amp; Fee: <b>' + document.getElementById('invAmt').value + '</b><br/>' +
+          'Pay via UPI / Bank: <b>' + document.getElementById('invUpi').value + '</b><br/>' +
+          'Terms: 50% Advance · 50% Before Final Delivery';
       }
       function copyC(id, btn) {
         navigator.clipboard.writeText(document.getElementById(id).textContent);
         btn.textContent = 'Copied!';
         setTimeout(function(){ btn.textContent = 'Copy'; }, 1500);
       }
-      calcRates(); updInv();
+      renderDeals(); calcRates(); updInv();
     </script>
   `;
 }
 
 function renderUnlockedKitPage(kit: KitMeta, orderId: string): string {
   let body = "";
-  if (kit.id === "kit_neet_650") body = renderNeetVault(kit);
-  else if (kit.id === "kit_dsa_150") body = renderDsaVault(kit);
+  if (kit.id === "kit_neet_650") body = renderNeetVault();
+  else if (kit.id === "kit_dsa_150") body = renderDsaVault();
   else if (kit.id === "kit_focus_30") body = renderFocusVault();
   else body = renderCreatorVault();
 
@@ -675,16 +986,52 @@ function renderUnlockedKitPage(kit: KitMeta, orderId: string): string {
   <header class="topbar no-print">
     <div class="topbar-inner">
       <a href="/kits" class="brand"><span class="dot"></span> ${escapeHtml(kit.shortName)} · UNLOCKED</a>
-      <span style="font-size:12px;color:#94A3B8;">Order: ${escapeHtml(orderId)}</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="btn-sec" style="padding:6px 11px;font-size:12px;" onclick="exportKitBackup()">Export Backup</button>
+        <label class="btn-sec" style="padding:6px 11px;font-size:12px;margin:0;cursor:pointer;">
+          Import Backup<input type="file" accept=".json" style="display:none;" onchange="importKitBackup(event)" />
+        </label>
+      </div>
     </div>
   </header>
   <main class="wrap">
-    <span class="badge">${escapeHtml(kit.badge)}</span>
+    <span class="badge">${escapeHtml(kit.badge)} · ORDER ${escapeHtml(orderId)}</span>
     <h1>${escapeHtml(kit.name)}</h1>
-    <p class="lead">Bookmark this page for lifetime access on any device. Progress &amp; flagged items save automatically in your browser.</p>
+    <p class="lead">Bookmark this page for permanent access. Progress saves automatically in your browser—use Export Backup anytime to sync between phone &amp; laptop.</p>
     ${body}
     ${FOOTER_HTML}
   </main>
+  <script>
+    function exportKitBackup() {
+      var data = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && (k.startsWith('neet_') || k.startsWith('dsa_') || k.startsWith('focus_') || k.startsWith('creator_'))) {
+          data[k] = localStorage.getItem(k);
+        }
+      }
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ascension-kit-backup.json';
+      a.click();
+    }
+    function importKitBackup(ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function() {
+        try {
+          var obj = JSON.parse(String(reader.result || '{}'));
+          Object.keys(obj).forEach(function(k) {
+            if (typeof obj[k] === 'string') localStorage.setItem(k, obj[k]);
+          });
+          location.reload();
+        } catch(e) { alert('Invalid backup file.'); }
+      };
+      reader.readAsText(file);
+    }
+  </script>
 </body>
 </html>`;
 }
