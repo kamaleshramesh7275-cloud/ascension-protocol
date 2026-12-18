@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import type { Express, Request } from "express";
 import {
   KIT_CATALOG,
@@ -21,6 +23,20 @@ import {
 } from "./kitsData";
 
 function getSigningSecret(): string {
+  if (!process.env.RAZORPAY_KEY_SECRET && !process.env.SESSION_SECRET) {
+    try {
+      const envPath = path.resolve(process.cwd(), ".env");
+      if (fs.existsSync(envPath)) {
+        const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+        for (const line of lines) {
+          const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+          if (m && (m[1] === "RAZORPAY_KEY_SECRET" || m[1] === "SESSION_SECRET") && !process.env[m[1]]) {
+            process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, "");
+          }
+        }
+      }
+    } catch {}
+  }
   return (
     process.env.RAZORPAY_KEY_SECRET ||
     process.env.SESSION_SECRET ||
@@ -120,7 +136,16 @@ const SHARED_CSS = `
   th { background:#0F172A; color:#7DD3FC; font-size:12px; text-transform:uppercase; }
   footer { margin-top:48px; padding-top:20px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; font-size:13px; color:#94A3B8; display:flex; flex-wrap:wrap; justify-content:center; gap:14px; }
   @media (max-width:640px) { .nav a:not(.keep) { display:none; } .wrap { padding:22px 14px 64px; } .grid { grid-template-columns:1fr; } }
-  @media print { .no-print { display:none !important; } body { background:#fff; color:#000; } .card, .feat, table { border:1px solid #ccc; background:#fff; color:#000; } th { background:#eee; color:#000; } }
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    .no-print { display:none !important; }
+    body { background:#fff !important; color:#111 !important; }
+    .card, .feat, table { border:1px solid #cbd5e1 !important; background:#fff !important; color:#111 !important; break-inside:avoid; }
+    .feat b, h1, h2, h3 { color:#0f172a !important; }
+    .feat span, .lead { color:#334155 !important; }
+    th { background:#f1f5f9 !important; color:#0f172a !important; }
+    .badge { border-color:#94a3b8 !important; color:#0f172a !important; background:#f8fafc !important; }
+  }
 `;
 
 const FOOTER_HTML = `
@@ -503,8 +528,8 @@ function renderNeetVault(): string {
       function renderMyErrs() {
         document.getElementById('myErrList').innerHTML = myErrs.map(function(e) {
           return '<div class="feat" style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">' +
-            '<div><b>' + e.ch + '</b><span style="display:block;color:#FCA5A5;">Mistake: ' + e.tr + '</span><span style="display:block;color:#BBF7D0;">Fix: ' + e.fx + '</span></div>' +
-            '<button class="btn-sec no-print" style="padding:4px 10px;font-size:12px;" onclick="delErr(' + e.id + ')">Delete</button></div>';
+            '<div><b>' + esc(e.ch) + '</b><span style="display:block;color:#FCA5A5;">Mistake: ' + esc(e.tr) + '</span><span style="display:block;color:#BBF7D0;">Fix: ' + esc(e.fx) + '</span></div>' +
+            '<button class="btn-sec no-print" style="padding:4px 10px;font-size:12px;" onclick="delErr(' + Number(e.id) + ')">Delete</button></div>';
         }).join('') || '<p style="color:#94A3B8;font-size:13px;">No personal mistakes logged yet—add your Sunday mock errors above.</p>';
       }
       function calcNeet() {
@@ -629,9 +654,9 @@ function renderDsaVault(): string {
               '<input type="checkbox" style="width:16px;height:16px;margin:0;" ' + (ck ? 'checked' : '') + ' onchange="toggleProb(\\'' + key + '\\')" />' +
               '<span style="' + (ck ? 'text-decoration:line-through;color:#4ADE80;' : 'color:#E2E8F0;') + '">' + pr + '</span></label>';
           }).join('');
-          return '<div class="card"><div><span class="badge">' + p.complexity + '</span><h3 style="margin:10px 0 4px;">' + p.name + '</h3>' +
-            '<p style="color:#7DD3FC;font-size:13.5px;margin:0 0 8px;"><b>Trigger Clues:</b> ' + p.clues + '</p>' +
-            '<pre style="background:#050811;border:1px solid #1E293B;padding:10px;border-radius:10px;overflow-x:auto;font-size:12px;color:#4ADE80;">' + p.skeleton + '</pre>' +
+          return '<div class="card"><div><span class="badge">' + esc(p.complexity) + '</span><h3 style="margin:10px 0 4px;">' + esc(p.name) + '</h3>' +
+            '<p style="color:#7DD3FC;font-size:13.5px;margin:0 0 8px;"><b>Trigger Clues:</b> ' + esc(p.clues) + '</p>' +
+            '<pre style="background:#050811;border:1px solid #1E293B;padding:10px;border-radius:10px;overflow-x:auto;font-size:12px;color:#4ADE80;">' + esc(p.skeleton) + '</pre>' +
             probsHtml + '</div></div>';
         }).join('');
       }
@@ -672,8 +697,8 @@ function renderDsaVault(): string {
       function renderJobs() {
         document.getElementById('jobList').innerHTML = jobs.map(function(j) {
           return '<div class="feat" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
-            '<div><b>' + j.c + ' — ' + j.r + '</b><span>Stage: ' + j.s + '</span></div>' +
-            '<button class="btn-sec no-print" style="padding:4px 10px;font-size:12px;" onclick="delJob(' + j.id + ')">Delete</button></div>';
+            '<div><b>' + esc(j.c) + ' — ' + esc(j.r) + '</b><span>Stage: ' + esc(j.s) + '</span></div>' +
+            '<button class="btn-sec no-print" style="padding:4px 10px;font-size:12px;" onclick="delJob(' + Number(j.id) + ')">Delete</button></div>';
         }).join('') || '<p style="color:#94A3B8;font-size:13px;">No applications tracked yet.</p>';
       }
       function copyText(id, btn) {
@@ -803,7 +828,7 @@ function renderFocusVault(): string {
         var top = Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; })[0];
         document.getElementById('rStats').textContent = top ? ('#1 Trigger Pattern: ' + top + ' (' + counts[top] + ' times)') : 'No slip-ups logged yet—stay locked in!';
         document.getElementById('rList').innerHTML = relapses.slice(0, 6).map(function(r) {
-          return '<div class="feat"><b>' + r.tr + '</b><span>Patch: ' + r.fx + '</span></div>';
+          return '<div class="feat"><b>' + esc(r.tr) + '</b><span>Patch: ' + esc(r.fx) + '</span></div>';
         }).join('');
       }
       function toggleM(d) {
@@ -931,10 +956,10 @@ function renderCreatorVault(): string {
         document.getElementById('crRevBar').style.width = pct + '%';
         document.getElementById('dealList').innerHTML = deals.map(function(d) {
           return '<div class="feat" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
-            '<div><b>' + d.b + ' — ₹' + d.a.toLocaleString('en-IN') + '</b><span>Status: ' + d.s + '</span></div>' +
+            '<div><b>' + esc(d.b) + ' — ₹' + Number(d.a).toLocaleString('en-IN') + '</b><span>Status: ' + esc(d.s) + '</span></div>' +
             '<div style="display:flex;gap:6px;" class="no-print">' +
-              (d.s !== 'Paid' ? '<button class="btn-sec" style="padding:4px 10px;font-size:12px;border-color:#4ADE80;color:#4ADE80;" onclick="markPaid(' + d.id + ')">Mark Paid</button>' : '') +
-              '<button class="btn-sec" style="padding:4px 10px;font-size:12px;" onclick="delDeal(' + d.id + ')">Delete</button>' +
+              (d.s !== 'Paid' ? '<button class="btn-sec" style="padding:4px 10px;font-size:12px;border-color:#4ADE80;color:#4ADE80;" onclick="markPaid(' + Number(d.id) + ')">Mark Paid</button>' : '') +
+              '<button class="btn-sec" style="padding:4px 10px;font-size:12px;" onclick="delDeal(' + Number(d.id) + ')">Delete</button>' +
             '</div></div>';
         }).join('') || '<p style="color:#94A3B8;font-size:13px;">No deals added yet—log your pitches above to track progress toward ₹50,000/mo.</p>';
       }
@@ -950,11 +975,11 @@ function renderCreatorVault(): string {
       }
       function updInv() {
         document.getElementById('invPrev').innerHTML =
-          '<b>INVOICE &amp; PROPOSAL #' + document.getElementById('invNo').value + '</b><br/>' +
-          'From: ' + document.getElementById('invFrom').value + '<br/>' +
-          'Bill To: ' + document.getElementById('invTo').value + '<br/>' +
-          'Deliverables &amp; Fee: <b>' + document.getElementById('invAmt').value + '</b><br/>' +
-          'Pay via UPI / Bank: <b>' + document.getElementById('invUpi').value + '</b><br/>' +
+          '<b>INVOICE &amp; PROPOSAL #' + esc(document.getElementById('invNo').value) + '</b><br/>' +
+          'From: ' + esc(document.getElementById('invFrom').value) + '<br/>' +
+          'Bill To: ' + esc(document.getElementById('invTo').value) + '<br/>' +
+          'Deliverables &amp; Fee: <b>' + esc(document.getElementById('invAmt').value) + '</b><br/>' +
+          'Pay via UPI / Bank: <b>' + esc(document.getElementById('invUpi').value) + '</b><br/>' +
           'Terms: 50% Advance · 50% Before Final Delivery';
       }
       function copyC(id, btn) {
@@ -981,6 +1006,16 @@ function renderUnlockedKitPage(kit: KitMeta, orderId: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(kit.name)} — Unlocked Access</title>
   <style>${SHARED_CSS}</style>
+  <script>
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
 </head>
 <body>
   <header class="topbar no-print">
