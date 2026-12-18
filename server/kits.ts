@@ -169,7 +169,16 @@ const FOOTER_HTML = `
   </footer>
 `;
 
-function renderKitsHub(req: Request): string {
+const DELIVERY_STRIP_HTML = `
+  <div class="feat-grid" style="margin:20px 0 32px;">
+    <div class="feat" style="border-color:rgba(74,222,128,0.35);"><b>1. Official A4 PDF Handbook</b><span>Opens natively in 1 tap on Android, iPhone, WhatsApp, Windows &amp; Mac—zero extra apps.</span></div>
+    <div class="feat" style="border-color:rgba(56,189,248,0.35);"><b>2. Offline Interactive HTML App</b><span>Self-contained file for your laptop—run timers, calculators &amp; search 100% offline forever.</span></div>
+    <div class="feat"><b>3. Raw CSV Data Pack</b><span>Clean spreadsheets ready to import into Excel, Google Sheets, Notion, or Anki.</span></div>
+    <div class="feat"><b>4. Permanent Interactive Web Vault</b><span>Bookmarkable browser vault with active-recall flashcards, CRM &amp; JSON backup sync.</span></div>
+  </div>
+`;
+
+export function renderKitsHub(req: Request): string {
   const kits = Object.values(KIT_CATALOG);
   const cards = kits
     .map((k) => {
@@ -180,54 +189,99 @@ function renderKitsHub(req: Request): string {
           <div>
             <span class="badge">${escapeHtml(k.badge)}</span>
             <h2 style="margin:12px 0 6px;font-size:21px;">${escapeHtml(k.name)}</h2>
-            <p style="color:#94A3B8;font-size:13.5px;margin:0 0 14px;">${escapeHtml(k.tagline)}</p>
-            <ul style="padding-left:18px;margin:0 0 18px;color:#CBD5E1;font-size:13.5px;">
-              ${k.features.slice(0, 5).map((f) => `<li style="margin-bottom:5px;"><b>${escapeHtml(f.title)}</b></li>`).join("")}
+            <p style="color:#94A3B8;font-size:13.5px;margin:0 0 12px;">${escapeHtml(k.tagline)}</p>
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#4ADE80;margin-bottom:8px;">EVERYTHING INCLUDED INSIDE:</div>
+            <ul style="padding-left:18px;margin:0 0 18px;color:#CBD5E1;font-size:13px;line-height:1.55;">
+              ${k.features.map((f) => `<li style="margin-bottom:5px;"><b>${escapeHtml(f.title)}:</b> <span style="color:#94A3B8;">${escapeHtml(f.desc)}</span></li>`).join("")}
             </ul>
           </div>
           <div>
             <div class="price-row">
               <span class="old">${p.sym}${p.anchor}</span>
               <span class="new" style="font-size:26px;">${p.sym}${p.price}</span>
-              <span class="save">SAVE ${pct}% · ONE-TIME</span>
+              <span class="save">SAVE ${pct}% · 4 FORMATS INCLUDED</span>
             </div>
             <p style="font-size:12px;color:#94A3B8;margin:0 0 14px;">${escapeHtml(k.roiNote)}</p>
-            <a href="/${k.slug}" class="btn" style="display:block;width:100%;">Explore &amp; Unlock for ${p.sym}${p.price} &rarr;</a>
+            <a href="/${k.slug}" class="btn" style="display:block;width:100%;">See Sample &amp; Unlock for ${p.sym}${p.price} &rarr;</a>
           </div>
         </div>`;
     })
     .join("");
+
+  const previewCountry = typeof req.query?.country === "string" ? req.query.country.trim().toUpperCase() : "";
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Problem-Solving Digital Toolkits (NEET, DSA, Focus &amp; Creator Deals) — Ascension</title>
-  <meta name="description" content="Practical, problem-first digital toolkits for NEET 650+ NCERT traps, DSA patterns &amp; placements, 30-day phone focus reset, and creator brand deals." />
+  <title>Ascension Store — Interactive PDF Kits &amp; Solo Leveling Notion OS Templates</title>
+  <meta name="description" content="Practical problem-first digital toolkits (NEET 650+ NCERT Traps, DSA Patterns, 30-Day Focus Reset, Creator Deal Kit) plus Solo Leveling Notion OS templates." />
   <link rel="canonical" href="https://ascensions.in/kits" />
   <style>${SHARED_CSS}</style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="/kits" class="brand"><span class="dot"></span> ASCENSION PRO KITS</a>
+      <a href="/kits" class="brand"><span class="dot"></span> ASCENSION DIGITAL STORE</a>
       <nav class="nav">
+        <a href="#kits-sec">Pro Kits (4)</a>
+        <a href="#notion-sec">Notion OS (6)</a>
         <a href="/neet-kit">NEET Kit</a>
         <a href="/dsa-kit">DSA Kit</a>
-        <a href="/focus-reset">Focus Reset</a>
-        <a href="/creator-deal-kit">Creator Kit</a>
-        <a href="/templates" class="keep">Notion OS</a>
+        <a href="/templates" class="keep">Full Notion Store &rarr;</a>
       </nav>
     </div>
   </header>
   <main class="wrap">
-    <span class="badge">SOLVE REAL PROBLEMS · ZERO SUBSCRIPTIONS</span>
-    <h1>Practical Digital Kits Built to Fix High-Stakes Bottlenecks.</h1>
-    <p class="lead">Not empty planners. Each kit gives you interactive diagnostic tools, copy-paste scripts, curated trap banks, printable A4 cheat sheets, and personal trackers unlocked immediately after checkout.</p>
-    <div class="grid">${cards}</div>
+    <span class="badge">SOLVE REAL PROBLEMS · OWN OFFLINE FOREVER</span>
+    <h1>Practical Digital Kits &amp; Notion Systems Built for Measurable Results.</h1>
+    <p class="lead">Choose <b>Problem-First Kits</b> (instant A4 PDF + Offline HTML + CSV + Interactive Tools with zero Notion needed) or <b>Solo Leveling Notion OS</b> dashboards—all on one page.</p>
+    ${DELIVERY_STRIP_HTML}
+
+    <div id="kits-sec" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin:10px 0 18px;">
+      <div>
+        <span class="badge" style="color:#4ADE80;border-color:rgba(74,222,128,0.4);">CATEGORY B · ZERO NOTION REQUIRED</span>
+        <h2 style="margin:8px 0 4px;font-size:26px;">Problem-First Interactive Kits + PDF Handbooks</h2>
+        <p style="margin:0;color:#94A3B8;font-size:14px;">Every feature included is listed below. Tap any kit to see real sample traps, scripts, and unlock instantly.</p>
+      </div>
+      <a href="#notion-sec" class="btn-sec">Jump to Notion OS Templates &darr;</a>
+    </div>
+    <div class="grid" style="margin-bottom:48px;">${cards}</div>
+
+    <div id="notion-sec" style="padding-top:24px;border-top:1px solid rgba(255,255,255,0.08);">
+      <span class="badge">CATEGORY A · 100% NATIVE NOTION OS</span>
+      <h2 style="margin:8px 0 4px;font-size:26px;">Solo Leveling Rank-S Notion OS Templates (6 Editions)</h2>
+      <p style="margin:0 0 20px;color:#94A3B8;font-size:14px;">Works on Free Notion forever. Click any edition to inspect screenshots &amp; unlock on <a href="/templates">ascensions.in/templates</a>.</p>
+      <div class="grid" id="hubNotionGrid"></div>
+    </div>
     ${FOOTER_HTML}
   </main>
+  <script>
+    var pc = ${JSON.stringify(previewCountry)};
+    fetch("/api/templates/catalog" + (pc ? ("?country=" + encodeURIComponent(pc)) : ""))
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        var sym = data.symbol || "\u20B9";
+        var grid = document.getElementById("hubNotionGrid");
+        (data.templates || []).forEach(function(t){
+          var price = t.price || t.priceInr;
+          var anchor = t.anchorPrice || t.anchorPriceInr;
+          var div = document.createElement("div");
+          div.className = "card";
+          div.innerHTML =
+            '<div><span class="badge">' + (t.tag || 'NOTION OS') + '</span>' +
+            '<h3 style="margin:10px 0 4px;font-size:19px;">' + t.name + '</h3>' +
+            '<p style="color:#94A3B8;font-size:13px;margin:0 0 10px;">' + t.subtitle + '</p>' +
+            '<ul style="padding-left:18px;margin:0 0 14px;color:#CBD5E1;font-size:13px;">' +
+              (t.highlights || []).map(function(h){ return '<li style="margin-bottom:4px;">' + h + '</li>'; }).join('') +
+            '</ul></div>' +
+            '<div><div class="price-row"><span class="old">' + sym + anchor + '</span><span class="new" style="font-size:24px;">' + sym + price + '</span><span class="save">FREE NOTION</span></div>' +
+            '<a href="/templates#systems" class="btn-sec" style="display:block;width:100%;margin-top:8px;">See Inside &amp; Unlock (' + sym + price + ') &rarr;</a></div>';
+          grid.appendChild(div);
+        });
+      });
+  </script>
 </body>
 </html>`;
 }
@@ -284,9 +338,50 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
       </ul>
     </div>
 
+    <h2 style="margin:28px 0 10px;font-size:24px;">Peek Inside — Real Sample From This Kit</h2>
+    <div class="grid" style="margin-bottom:28px;">
+      <div class="card" style="border-color:rgba(56,189,248,0.35);">
+        <div>
+          <span class="badge">${escapeHtml(kit.samplePreview.leftTag)}</span>
+          <h3 style="margin:10px 0 6px;font-size:16px;color:#FCA5A5;">${escapeHtml(kit.samplePreview.leftTitle)}</h3>
+          <p style="margin:0;font-size:13.5px;color:#BBF7D0;">${escapeHtml(kit.samplePreview.leftBody)}</p>
+        </div>
+      </div>
+      <div class="card" style="border-color:rgba(74,222,128,0.35);">
+        <div>
+          <span class="badge" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">${escapeHtml(kit.samplePreview.rightTag)}</span>
+          <h3 style="margin:10px 0 6px;font-size:16px;color:#7DD3FC;">${escapeHtml(kit.samplePreview.rightTitle)}</h3>
+          <p style="margin:0;font-size:13.5px;color:#CBD5E1;">${escapeHtml(kit.samplePreview.rightBody)}</p>
+        </div>
+      </div>
+    </div>
+
     <h2 style="margin:28px 0 10px;font-size:24px;">Everything Unlocked Immediately Inside This Kit</h2>
     <div class="feat-grid">
       ${kit.features.map((f) => `<div class="feat"><b>${escapeHtml(f.title)}</b><span>${escapeHtml(f.desc)}</span></div>`).join("")}
+    </div>
+
+    <h2 style="margin:28px 0 10px;font-size:22px;">Why This Is Worth 10x What You Pay Once</h2>
+    <div class="grid" style="margin-bottom:28px;">
+      <div class="card" style="border-color:rgba(239,68,68,0.28);background:rgba(239,68,68,0.05);">
+        <div>
+          <span class="badge" style="color:#FCA5A5;border-color:rgba(239,68,68,0.35);">WITHOUT THIS KIT</span>
+          <p style="margin:10px 0 0;font-size:14px;color:#E2E8F0;">${escapeHtml(kit.beforeAfter.before)}</p>
+        </div>
+      </div>
+      <div class="card" style="border-color:rgba(74,222,128,0.35);background:rgba(74,222,128,0.05);">
+        <div>
+          <span class="badge" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">WITH THIS KIT (${p.sym}${p.price} ONCE)</span>
+          <p style="margin:10px 0 0;font-size:14px;color:#E2E8F0;">${escapeHtml(kit.beforeAfter.after)}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:22px;border-color:rgba(74,222,128,0.35);background:#081612;">
+      <div>
+        <span class="badge" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">4-FORMAT OFFLINE DELIVERY INCLUDED</span>
+        <p style="margin:8px 0 0;font-size:13.5px;color:#CBD5E1;">Immediately after checkout (and via email from <b>support@ascensions.in</b>), you receive: <b>1. Official A4 PDF Handbook</b> (Android/iPhone/Laptop) &middot; <b>2. Offline Interactive HTML App</b> &middot; <b>3. Raw CSV Data Pack</b> &middot; <b>4. Permanent Interactive Web Vault</b>.</p>
+      </div>
     </div>
 
     <div class="checkout-box" id="checkout">
@@ -1329,6 +1424,26 @@ function renderUnlockedKitPage(kit: KitMeta, orderId: string, sig: string, isOff
 }
 
 export function registerKitRoutes(app: Express) {
+  app.get("/api/kits/catalog", (req, res) => {
+    const kits = Object.values(KIT_CATALOG).map((k) => {
+      const p = getDisplayPricing(req, k);
+      return {
+        id: k.id,
+        slug: k.slug,
+        name: k.name,
+        shortName: k.shortName,
+        tagline: k.tagline,
+        badge: k.badge,
+        price: p.price,
+        anchorPrice: p.anchor,
+        symbol: p.sym === "$" ? "$" : "₹",
+        roiNote: k.roiNote,
+        features: k.features,
+      };
+    });
+    res.json({ kits });
+  });
+
   app.get("/kits", (req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(renderKitsHub(req));

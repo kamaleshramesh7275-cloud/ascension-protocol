@@ -978,6 +978,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     </div>
     <div class="grid" id="grid"></div>
 
+    <div class="section-head" id="kits" style="padding-top:18px;border-top:1px solid rgba(255,255,255,0.08);">
+      <div class="tag" style="margin-bottom:10px;border-color:rgba(74,222,128,0.4);color:#4ADE80;background:rgba(74,222,128,0.1);">CATEGORY B · ZERO NOTION REQUIRED · PDF + OFFLINE APP</div>
+      <h2>Problem-First Interactive Kits + Printable PDF Handbooks</h2>
+      <p>Don't want to set up Notion? Every kit below unlocks an <b>Official A4 PDF Handbook</b> (Android/iPhone/Laptop), <b>Offline Interactive HTML</b>, <b>Raw CSV</b> &amp; <b>Permanent Web Vault</b> immediately.</p>
+    </div>
+    <div class="grid" id="kitsGrid"></div>
+
     <div class="section-head" id="worth">
       <div class="tag" style="margin-bottom:10px;border-color:rgba(74,222,128,0.35);color:#4ADE80;background:rgba(74,222,128,0.08);">PRICE VS. VALUE BREAKDOWN</div>
       <h2>Why This Is Worth 10x What You Pay Once</h2>
@@ -1416,6 +1423,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         btn.textContent = origText;
       }
     });
+
+    fetch("/api/kits/catalog" + (PREVIEW_COUNTRY ? ("?country=" + encodeURIComponent(PREVIEW_COUNTRY)) : ""))
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var kGrid = document.getElementById("kitsGrid");
+        if (!kGrid) return;
+        (data.kits || []).forEach(function(k) {
+          var sym = k.symbol || "\u20B9";
+          var pctOff = Math.round((1 - (k.price / (k.anchorPrice || 1999))) * 100);
+          var card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML =
+            '<div class="card-body" style="padding-top:22px;">' +
+              '<div>' +
+                '<div class="card-top-badges" style="margin-bottom:10px;">' +
+                  '<span class="badge">' + (k.badge || 'PRO KIT') + '</span>' +
+                  '<span class="db-chip" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">4 FORMATS · PDF + WEB</span>' +
+                '</div>' +
+                '<h2 class="card-title"><a href="/' + k.slug + '" style="color:#F8FAFC;text-decoration:none;">' + k.name + '</a></h2>' +
+                '<p class="desc">' + k.tagline + '</p>' +
+                '<div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#4ADE80;margin-bottom:6px;">EVERYTHING INCLUDED INSIDE:</div>' +
+                '<ul>' + (k.features || []).map(function(f) { return '<li><b>' + f.title + ':</b> <span style="color:#94A3B8;">' + f.desc + '</span></li>'; }).join('') + '</ul>' +
+              '</div>' +
+              '<div>' +
+                '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+                  '<div class="price-row"><span class="old">' + sym + k.anchorPrice + '</span><span class="new" style="font-size:24px;">' + sym + k.price + '</span></div>' +
+                  '<span class="save-tag">SAVE ' + pctOff + '% · ONE-TIME</span>' +
+                '</div>' +
+                '<div style="font-size:11.5px;color:#94A3B8;margin-bottom:12px;">' + k.roiNote + '</div>' +
+                '<div class="btn-row">' +
+                  '<a class="btn-outline" href="/' + k.slug + '" style="text-align:center;text-decoration:none;">See Sample &amp; Details</a>' +
+                  '<a class="btn" href="/' + k.slug + '#checkout" style="text-align:center;text-decoration:none;">Unlock for ' + sym + k.price + '</a>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          kGrid.appendChild(card);
+        });
+      });
 
     fetch("/api/templates/catalog" + (PREVIEW_COUNTRY ? ("?country=" + encodeURIComponent(PREVIEW_COUNTRY)) : ""))
       .then(function(r) { return r.json(); })

@@ -18,6 +18,8 @@ export interface KitMeta {
   features: { title: string; desc: string }[];
   faqs: { q: string; a: string }[];
   roiNote: string;
+  beforeAfter: { before: string; after: string };
+  samplePreview: { leftTag: string; leftTitle: string; leftBody: string; rightTag: string; rightTitle: string; rightBody: string };
 }
 
 export const KIT_CATALOG: Record<string, KitMeta> = {
@@ -43,13 +45,27 @@ export const KIT_CATALOG: Record<string, KitMeta> = {
       "Taking Sunday 720-mark mocks, feeling stressed, and repeating the exact same negative-mark mistakes next week.",
     ],
     features: [
-      { title: "60+ Searchable NCERT Line-Trap Bank", desc: "Side-by-side 'Common Trap' vs. 'Exact NCERT Fact' across Botany, Zoology, Chemistry & Physics with Weak Flagging." },
-      { title: "Assertion-Reason & Statement Decoder", desc: "8 exact NTA wording rules ('only', 'always', 'direct vs indirect') that flip Statement I/II answers." },
-      { title: "Printable Physics & Organic Cheat Sheets", desc: "1-click Print / Save-PDF tables for High-Yield Physics Formulas & Organic Named Reactions/Reagents." },
-      { title: "Interactive Personal Mistake Logger", desc: "Log your own Sunday mock traps by chapter + export/import backups cleanly across phone & laptop." },
-      { title: "98-Chapter ROI Weightage Checklist", desc: "Check off Tier-A/B chapters with live completion % alongside Values, Scientists & Years." },
-      { title: "720-Mark Post-Mortem + 90-Day Sprint Calc", desc: "Diagnoses Concept Gaps vs. Silly Mistakes, calculates Recoverable Marks, and sets daily chapter quotas." },
+      { title: "102 Searchable NCERT Line-Trap Bank", desc: "Side-by-side 'Common Trap' vs. 'Exact NCERT Fact' across Botany, Zoology, Chemistry & Physics with Weak Flagging." },
+      { title: "Active-Recall Flashcard Drill Mode", desc: "Tests you on NCERT traps one by one—tap Reveal NCERT Fact and track how many you've mastered." },
+      { title: "650+ Subject Marks Target Splitter", desc: "Interactive Biology (/360), Chemistry (/180) & Physics (/180) target planner showing exact accuracy & questions needed." },
+      { title: "Assertion-Reason & Statement Decoder", desc: "6 exact NTA wording rules ('only', 'always', 'direct vs indirect') that flip Statement I/II answers." },
+      { title: "Physics Formulas & Organic Reagents Sheet", desc: "Clean 1-click Print / Save-PDF tables for High-Yield Physics Formulas, Named Reactions & Reducing/Oxidizing Agents." },
+      { title: "Hormones, Enzymes & Values Master Vault", desc: "Every endocrine source/deficiency, restriction enzyme, cardiac/respiratory value, scientist & ecology year." },
+      { title: "720-Mark Post-Mortem + 90-Day Sprint Calc", desc: "Diagnoses Concept Gaps vs. Silly Traps, calculates Recoverable Marks & daily chapter quotas." },
+      { title: "4-Format Downloadable Ownership", desc: "Includes Multi-Page A4 PDF Handbook (Phone + Laptop), Offline HTML App, Raw CSV & Personal Mistake Logger." },
     ],
+    beforeAfter: {
+      before: "Reading NCERT 5 times yet losing 50–80 marks every Sunday to statement flips, forgotten values, and unreviewed mock traps.",
+      after: "102 exact NCERT line traps, active-recall flashcards, 650+ marks splitter & A4 PDF handbook ready on phone & laptop.",
+    },
+    samplePreview: {
+      leftTag: "SAMPLE TRAP #05 · BOTANY",
+      leftTitle: "Common Trap: RuBisCO is present in mesophyll cells of C4 plants.",
+      leftBody: "Exact NCERT Fact: In C4 plants, PEPcase is in mesophyll cells (lacks RuBisCO), while RuBisCO is localized in bundle sheath cells.",
+      rightTag: "SAMPLE TRAP #54 · ORGANIC CHEM",
+      rightTitle: "Common Trap: Aqueous methylamine basicity is 3° > 2° > 1°.",
+      rightBody: "Exact NCERT Fact: In aqueous solution: (CH3)2NH > CH3NH2 > (CH3)3N > NH3 (2° > 1° > 3°); ethylamines are 2° > 3° > 1°.",
+    },
     faqs: [
       { q: "How do I use this kit on my phone?", a: "Right after payment, your private web vault opens instantly in Chrome or Safari—search traps, log Sunday test errors, export printable PDF sheets, and transfer backups anytime." },
       { q: "Does it cover Class 11 and Class 12 NCERT?", a: "Yes, all high-yield units across Class 11 and Class 12 Biology, Chemistry, and Physics formulas are covered." },
@@ -80,13 +96,27 @@ export const KIT_CATALOG: Record<string, KitMeta> = {
       "Freezing on CS Core & System Design rounds (Deadlocks, B+ Trees, Indexing, Caching, Load Balancing).",
     ],
     features: [
-      { title: "16-Pattern DSA Decision Engine", desc: "Filter by problem clue across 16 core patterns with Big-O, code skeletons & live Problems Solved % bar." },
-      { title: "20 CS Core & System Design Q&As", desc: "Crisp 30-second interview answers for OS, DBMS, CN, OOPS, Redis Caching, Load Balancing & Sharding." },
-      { title: "Interactive ATS Resume Scorer (/100)", desc: "12-point audit + live [Action] + [Tech] + [Metric] Bullet Rewriter for freshers & experienced devs." },
-      { title: "Job & OA Application CRM", desc: "Track companies across Applied -> OA -> Interview -> Offer directly in your vault." },
-      { title: "Cold Referral & Recruiter Scripts (1-Click Copy)", desc: "Proven LinkedIn connection notes, alumni referral asks, cold emails & after-OA follow-ups." },
-      { title: "STAR Behavioral Answer Builder", desc: "Pre-structured templates for 'Tell me about yourself' and 'Hardest bug fixed'." },
+      { title: "16-Pattern DSA Decision Engine (74+ Problems)", desc: "Filter by problem clue across 16 core patterns with Big-O, full code skeletons & live Problems Mastery % bar." },
+      { title: "Name-That-Pattern Flashcard Quiz", desc: "Active-recall drill showing a problem title—test if you can pick the right pattern & complexity in 15 seconds." },
+      { title: "45-Min Mock Interview Timer & Rubric", desc: "Live countdown + guided 3-step interview rubric (Constraints -> Brute/Optimal Big-O -> Dry Run)." },
+      { title: "4 System Design Mini Case Studies", desc: "Ready-to-explain architectures for URL Shortener, API Rate Limiter, Real-Time Chat & Notification Fan-Out." },
+      { title: "18 CS Core Rapid-Fire Q&As", desc: "Crisp 30-second interview answers for OS, DBMS, CN, OOPS, Redis Caching, Sharding & CAP Theorem." },
+      { title: "Interactive ATS Resume Scorer (/100) + Rewriter", desc: "10-point ATS audit + live [Action] + [Tech] + [Metric] Bullet Rewriter for freshers & devs." },
+      { title: "Job CRM + STAR Answers + Cold Referral Scripts", desc: "Track Applied -> OA -> Interview -> Offer + 6 copy-paste LinkedIn DMs, Cold Emails & Salary Negotiation scripts." },
+      { title: "4-Format Downloadable Ownership", desc: "Includes Multi-Page A4 PDF Handbook (Phone + Laptop), Offline HTML App & Raw CSV." },
     ],
+    beforeAfter: {
+      before: "Grinding 400 random LeetCode questions, getting ghosted on portals, and blanking on OA patterns or CS Core rounds.",
+      after: "16 pattern skeletons, 45m interview timer, System Design cases, ATS scorer & cold referral scripts ready to copy.",
+    },
+    samplePreview: {
+      leftTag: "SAMPLE PATTERN #01 · O(n)",
+      leftTitle: "Clue: Contiguous subarray/substring (longest/shortest)",
+      leftBody: "Use Sliding Window: expand right pointer, shrink left while invalid. Covers Min Window Substring, Fruit Into Baskets & more.",
+      rightTag: "SAMPLE SCRIPT · ALUMNI REFERRAL",
+      rightTitle: "Highest Reply-Rate Referral DM (1-Click Copy)",
+      rightBody: "\"Hi [Name], fellow [College] alum here! Seeing your journey at [Company] is inspiring. I built [Project + Metric] and solved 250+ DSA...\"",
+    },
     faqs: [
       { q: "Which programming languages are supported?", a: "Patterns focus on language-agnostic mental models with clean C++/Python/JS skeletons you can adapt immediately." },
       { q: "Does it help if I have zero prior internships?", a: "Yes—the ATS Resume Scorer & Bullet Rewriter include templates built specifically for college & solo projects." },
@@ -117,12 +147,25 @@ export const KIT_CATALOG: Record<string, KitMeta> = {
       "Going to sleep at 1 AM hating yourself for another wasted day despite knowing your exams/goals matter.",
     ],
     features: [
-      { title: "Full 30-Day Guided Missions (D1–D30)", desc: "Every single day from Day 1 to Day 30 mapped with live Completion % & printable Streak Card." },
-      { title: "Audio Focus Timer + Session Counter", desc: "25m/50m/90m timer with completion chime, deep-work counter & 90-second 'About to Scroll' Urge Rescue." },
-      { title: "Android & iPhone Lockout Checklist", desc: "Step-by-step phone friction steps (Grayscale triggers, App Timers, Notification purge)." },
-      { title: "Relapse Logger & Top Trigger Analytics", desc: "Log slip-ups cleanly to spot your #1 trigger (Boredom/Stress/Night) + Zero-Scroll Replacement Menu." },
-      { title: "Screen-Time Opportunity-Cost Audit", desc: "Calculates exact full waking days lost per year so the cost stays crystal clear." },
+      { title: "Full 30-Day Guided Missions (D1–D30)", desc: "Every day from Day 1 to Day 30 mapped across Friction Setup, Focus Rewiring & Consistency Lock-In." },
+      { title: "Audio Focus Timer + 90s Urge-Surf Rescue", desc: "25m/50m/90m timer with completion chime, session counter & 90-second 'About to Scroll' craving breaker." },
+      { title: "Automated Daily Study Block Planner", desc: "Enter your wake-up & coaching/college hours to generate a realistic 4x 50/10 deep-focus schedule." },
+      { title: "Screenshot-Ready Lockscreen Rule Card", desc: "Customize your 3 non-negotiable phone rules into a dark lockscreen card." },
+      { title: "Daily Focus & Sleep Scorecard + Relapse Analytics", desc: "Log Study Hours, Phone Mins & Sleep to spot your #1 scroll trigger (Boredom/Stress/Night)." },
+      { title: "Android & iPhone Lockout Checklist + PDF Workbook", desc: "Exact Grayscale & App Limit setup + Zero-Scroll Replacement Menu + Printable 30-Day PDF Workbook." },
     ],
+    beforeAfter: {
+      before: "Losing 3–5 hours daily to 'just 5 minutes' of Reels, deleting Instagram on Sunday and reinstalling by Tuesday.",
+      after: "Phone friction locked in, 90s urge-surf timer, automated 50/10 study blocks & 30-day printable PDF workbook.",
+    },
+    samplePreview: {
+      leftTag: "SAMPLE MISSION · DAY 04",
+      leftTitle: "Friction Engineering: Night Grayscale + Bedroom Charger Ban",
+      leftBody: "Enable Grayscale at 9:30 PM & charge your phone outside the bedroom—removes 60+ mins of late-night & morning doomscrolling.",
+      rightTag: "SAMPLE TOOL · 90s URGE RESCUE",
+      rightTitle: "Cravings Peak & Fade Inside 90 Seconds",
+      rightBody: "Tap 'About to Scroll (90s)' -> triggers a 90s breathing countdown + 15-min Zero-Scroll Replacement Menu.",
+    },
     faqs: [
       { q: "Do I need willpower or a dumbphone?", a: "No—this kit uses friction engineering so the default path on your normal smartphone protects your focus automatically." },
       { q: "Can I use it right on my phone?", a: "Yes, open your unlocked kit in Chrome/Safari to run the audio timer, Urge Rescue, and daily checkboxes directly." },
@@ -152,12 +195,25 @@ export const KIT_CATALOG: Record<string, KitMeta> = {
       "Not having a clean professional A4 Proposal or PDF Invoice when a brand or client says yes.",
     ],
     features: [
-      { title: "Client & Brand CRM + ₹50k/mo Goal Bar", desc: "Track Pitched -> Negotiating -> Paid deals with an automatic Paid Revenue vs ₹50,000 meter." },
-      { title: "15+ Copy-Paste Outreach & Closing Scripts", desc: "Includes Cold DMs, Sponsorship Emails, Loom Audits, Payment Reminders & Rate Objection Handlers." },
-      { title: "Printable A4 Proposal & Invoice Generator", desc: "Includes Invoice #, Date, GST/Tax %, UPI/Bank details box & Print/Save-PDF layout." },
-      { title: "Interactive Rate-Card & Package Calculator", desc: "Computes Base Reel, Retainer Bundle, and Usage Rights pricing so you never undercharge." },
-      { title: "28+ Viral Hook Formulas + Retention Checklist", desc: "Filterable hooks across Pain Point, Curiosity, Contrarian & Proof + 8-point edit checklist." },
+      { title: "Client & Brand CRM + ₹50,000/mo Goal Bar", desc: "Track Pitched -> Negotiating -> Paid deals with an automatic Paid Revenue vs ₹50,000 progress meter." },
+      { title: "13 Copy-Paste Pitch, Objection & Negotiation Scripts", desc: "Cold Brand DMs, UGC pitches, Loom Audits, Rate Objections, Barter Replies, +35% Usage Rights & Overdue Reminders." },
+      { title: "1-Page Brand Media Kit + A4 Invoice Generator", desc: "Generate a polished Creator Media Kit and printable A4 Client Proposal & Invoice (with UPI & deliverables)." },
+      { title: "Interactive Rate-Card & Package Calculator", desc: "Computes Base Reel Rate, 3-Reel Retainer Bundle & Paid Ads Usage Rights so you stop undercharging." },
+      { title: "6 Video Script Frameworks + 23 Viral Hooks", desc: "Complete Hook -> Agitate -> Proof -> CTA frameworks + 23 fill-in-the-blank hooks + 7-Point Retention Checklist." },
+      { title: "Daily 10-Pitch Tracker + Multi-Page PDF Playbook", desc: "Track daily outreach consistency + download the complete PDF Playbook, Offline HTML & Raw CSV." },
     ],
+    beforeAfter: {
+      before: "Undercharging ₹500 per edit, sending awkward DMs left on Read, and lacking a proper rate card, media kit, or invoice.",
+      after: "13 proven pitch/closing scripts, live rate calculator, A4 PDF invoice & media kit generator + ₹50k/mo CRM.",
+    },
+    samplePreview: {
+      leftTag: "SAMPLE SCRIPT · RATE OBJECTION",
+      leftTitle: "Reply to 'Your Rate Is Too High / Budget Is Tight'",
+      leftBody: "\"Instead of lowering my base rate, we can adjust scope: 1 Reel + Story Link at ₹[Lower], OR a 3-Reel retainer saving 20% per video...\"",
+      rightTag: "SAMPLE FRAMEWORK · REEL SCRIPT",
+      rightTitle: "The Pain-to-System Reel (High Saves)",
+      rightBody: "0–2s Hook ('Stop doing [Pain]') -> 2–10s Agitate messy before-state -> 10–35s Demo 3 exact steps -> CTA ('Comment KIT').",
+    },
     faqs: [
       { q: "Does this work if I have under 5,000 followers or zero agency experience?", a: "Yes—it includes specific UGC/portfolio outreach scripts and retainer bundling strategies that work even with small audiences." },
       { q: "Can I generate real PDF invoices for Indian & international clients?", a: "Yes, fill your invoice number, UPI details, deliverables, and GST/Tax inside the A4 Invoice Builder and click Print / Save PDF." },
