@@ -407,6 +407,16 @@ function Router() {
       <Route path="/privacy" component={withSeo(PrivacyPolicyPage, { title: "Privacy Policy", description: "Ascension Protocol Privacy Policy & User Data Protocol", url: "/privacy" })} />
       <Route path="/terms" component={withSeo(TermsOfServicePage, { title: "Terms of Service", description: "Ascension Protocol Terms of Service & Operator Compliance Charter", url: "/terms" })} />
 
+      {/* Server-rendered storefront & kit routes: force full server navigation instead of SPA redirect */}
+      <Route path="/templates">{() => { window.location.replace(window.location.href); return null; }}</Route>
+      <Route path="/kits">{() => { window.location.replace(window.location.href); return null; }}</Route>
+      <Route path="/kit/:rest*">{() => { window.location.replace(window.location.href); return null; }}</Route>
+      <Route path="/neet-kit">{() => { window.location.replace(window.location.href); return null; }}</Route>
+      <Route path="/dsa-kit">{() => { window.location.replace(window.location.href); return null; }}</Route>
+      <Route path="/focus-reset">{() => { window.location.replace(window.location.href); return null; }}</Route>
+      <Route path="/creator-deal-kit">{() => { window.location.replace(window.location.href); return null; }}</Route>
+      <Route path="/refund">{() => { window.location.replace(window.location.href); return null; }}</Route>
+
       {/* Catch-all: Redirect to home */}
       <Route component={() => <Redirect to="/" />} />
     </Switch>

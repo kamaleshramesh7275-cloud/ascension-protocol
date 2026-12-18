@@ -1,5 +1,22 @@
 // Ascensions PWA Service Worker
-const CACHE_NAME = 'ascensions-v1';
+const CACHE_NAME = 'ascensions-v2';
+
+const SERVER_HTML_PREFIXES = [
+  '/templates',
+  '/kits',
+  '/kit/',
+  '/neet-kit',
+  '/dsa-kit',
+  '/focus-reset',
+  '/creator-deal-kit',
+  '/refund',
+  '/neet-score-calculator',
+  '/jee-score-calculator',
+  '/gate-score-calculator',
+  '/placement-readiness-calculator',
+  '/creator-income-calculator',
+  '/solo-leveling-notion-template',
+];
 
 // Files to cache on install
 const STATIC_ASSETS = [
@@ -38,10 +55,12 @@ self.addEventListener('activate', (event) => {
 
 // Fetch event — network first, fallback to cache
 self.addEventListener('fetch', (event) => {
-  // Skip non-GET requests and API calls
+  const url = new URL(event.request.url);
+  // Skip non-GET requests, API calls, and server-rendered storefront/kit/SEO routes
   if (
     event.request.method !== 'GET' ||
-    event.request.url.includes('/api/')
+    url.pathname.startsWith('/api/') ||
+    SERVER_HTML_PREFIXES.some((p) => url.pathname === p || url.pathname.startsWith(p))
   ) {
     return;
   }
