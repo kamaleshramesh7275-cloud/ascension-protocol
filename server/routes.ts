@@ -976,6 +976,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     </div>
     <div class="grid" id="grid"></div>
 
+    <div class="section-head" id="worth">
+      <div class="tag" style="margin-bottom:10px;border-color:rgba(74,222,128,0.35);color:#4ADE80;background:rgba(74,222,128,0.08);">PRICE VS. VALUE BREAKDOWN</div>
+      <h2>Why This Is Worth 10x What You Pay Once</h2>
+      <p>Less than <b>&#8377;0.50/day</b> across a full year—cheaper than one movie ticket or takeout order, with zero monthly fees.</p>
+    </div>
+    <div class="cmp-grid" style="margin-bottom:48px;">
+      <div class="cmp-box cmp-bad">
+        <div>
+          <div class="mode-head">
+            <h3 style="color:#FCA5A5;margin:0;">Buying Separate Apps</h3>
+            <span class="mode-pill red">&#8377;4,600+ / YEAR</span>
+          </div>
+          <ul>
+            <li>Habit Tracker Pro App: <b>&#8377;300/mo</b> (&#8377;3,600/yr)</li>
+            <li>Exam / DSA / Content Tracker: <b>&#8377;499+</b></li>
+            <li>Finance &amp; Goal Planner: <b>&#8377;499+</b></li>
+            <li>10+ hours wasted wiring Notion formulas yourself</li>
+          </ul>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-box"><b style="color:#FCA5A5;">&#8377;4,600+</b><span>Recurring yearly cost</span></div>
+          <div class="stat-box"><b style="color:#FCA5A5;">4 Apps</b><span>Disconnected data</span></div>
+        </div>
+      </div>
+      <div class="cmp-box cmp-good">
+        <div>
+          <div class="mode-head">
+            <h3 style="color:#4ADE80;margin:0;">Ascension Rank-S OS</h3>
+            <span class="mode-pill blue" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);background:rgba(74,222,128,0.12);">&#8377;99 – &#8377;199 ONCE</span>
+          </div>
+          <ul>
+            <li>All trackers, rollups &amp; habit XP unified in <b>1 Dark OS</b></li>
+            <li>Runs 100% natively on <b>Free Notion</b> (zero subscriptions)</li>
+            <li><b>1 saved mock trap, DSA pattern, or brand deal</b> pays it back 50x–100x</li>
+            <li>Instant 1-click duplicate + lifetime updates included</li>
+          </ul>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-box"><b style="color:#4ADE80;">&lt; &#8377;0.50/day</b><span>One-time investment</span></div>
+          <div class="stat-box"><b style="color:#7DD3FC;">Lifetime</b><span>100% yours forever</span></div>
+        </div>
+      </div>
+    </div>
+
     <div class="section-head">
       <h2>Built Like a Flagship Productivity System</h2>
       <p>Every formula, filter, and layout detail is pre-wired so you start executing on Day 1.</p>
@@ -1063,9 +1107,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           <div style="font-size:13px;color:#E2E8F0;line-height:1.55;" id="cEmoBody"></div>
         </div>
         <div class="price-row" style="margin-bottom:10px;">
-          <span class="old">&#8377;1000</span>
-          <span class="new" id="cPriceNew">&#8377;100</span>
-          <span class="save-tag">LESS THAN A MOVIE</span>
+          <span class="old" id="cPriceOld">&#8377;1299</span>
+          <span class="new" id="cPriceNew">&#8377;149</span>
+          <span class="save-tag">ONE-TIME · LIFETIME</span>
         </div>
         <label id="cBundleWrap" style="display:none;align-items:flex-start;gap:10px;background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.3);border-radius:12px;padding:10px 12px;margin-bottom:12px;cursor:pointer;">
           <input type="checkbox" id="cBundleCheck" style="width:16px;height:16px;margin:2px 0 0;accent-color:#4ADE80;" onchange="updateCheckoutPrice()" />
@@ -1218,11 +1262,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     function updateCheckoutPrice() {
       var t = CATALOG[activeCheckoutId];
       if (!t) return;
+      var base = t.priceInr || 149;
+      var anchor = t.anchorPriceInr || 1299;
       var checked = document.getElementById("cBundleCheck").checked && activeCheckoutId !== "sl_system_os";
-      document.getElementById("cPriceNew").textContent = checked ? "\u20B9179" : "\u20B9100";
+      var total = checked ? (base + 79) : base;
+      document.getElementById("cPriceOld").textContent = "\u20B9" + (checked ? (anchor + 999) : anchor);
+      document.getElementById("cPriceNew").textContent = "\u20B9" + total;
       document.getElementById("cPayBtn").textContent = checked
-        ? "Cross the Bridge — Unlock Bundle for \u20B9179 \u2192"
-        : ((t.emotionalPitch && t.emotionalPitch.cta) || "Cross the Bridge — Unlock for \u20B9100 \u2192");
+        ? "Cross the Bridge — Unlock Bundle for \u20B9" + total + " \u2192"
+        : ((t.emotionalPitch && t.emotionalPitch.cta) || ("Cross the Bridge — Unlock for \u20B9" + base + " \u2192"));
     }
 
     function openCheckout(productId) {
@@ -1356,6 +1404,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           var card = document.createElement("div");
           card.className = "card";
           card.setAttribute("data-cat", st.cat || "all");
+          var pctOff = Math.round((1 - (t.priceInr / (t.anchorPriceInr || 1299))) * 100);
           card.innerHTML =
             '<div class="card-cover" onclick="openDetail(\\'' + t.id + '\\')">' +
               '<div class="card-top-badges">' +
@@ -1371,9 +1420,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 '<ul>' + t.highlights.map(function(h) { return '<li>' + h + '</li>'; }).join('') + '</ul>' +
               '</div>' +
               '<div>' +
+                '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+                  '<div class="price-row"><span class="old">\u20B9' + t.anchorPriceInr + '</span><span class="new" style="font-size:24px;">\u20B9' + t.priceInr + '</span></div>' +
+                  '<span class="save-tag">SAVE ' + pctOff + '% · ONE-TIME</span>' +
+                '</div>' +
+                '<div style="font-size:11.5px;color:#94A3B8;margin-bottom:12px;">Less than \u20B90.50/day &middot; Lifetime ownership on Free Notion</div>' +
                 '<div class="btn-row">' +
                   '<button class="btn-outline" onclick="openDetail(\\'' + t.id + '\\')">See Inside</button>' +
-                  '<button class="btn" onclick="openCheckout(\\'' + t.id + '\\')">Get Instant Access</button>' +
+                  '<button class="btn" onclick="openCheckout(\\'' + t.id + '\\')">Unlock for \u20B9' + t.priceInr + '</button>' +
                 '</div>' +
               '</div>' +
             '</div>';

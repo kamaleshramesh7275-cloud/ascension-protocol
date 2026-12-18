@@ -444,9 +444,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     previews: ["/previews/system-1.png", "/previews/system-2.png"],
     airBadge: "MONARCH TOP 1% PROTOCOL",
     uniqueHook: "Designed for the top 1% of builders and athletes who track every rep, deep-work hour, habit XP, and rupee in one dark dashboard.",
-    anchorPriceInr: 1000,
-    priceInr: 100,
-    amountPaise: 10000,
+    anchorPriceInr: 999,
+    priceInr: 99,
+    amountPaise: 9900,
     envUrlKey: "NOTION_SYSTEM_OS_URL",
     fallbackUrl: "https://fuschia-molybdenum-314.notion.site/4336d8036bd880778ee4d5ccdea95d78?source=copy_link",
     highlights: [
@@ -468,9 +468,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       after: "One clean Dark Executive Notion page where every checked task, meal, workout, and rupee updates automatically.",
     },
     emotionalPitch: {
-      headline: "Your dream life is at a ₹100 bridge — less than a movie ticket.",
-      body: "People spend ₹300 on a movie or ₹250 on fast food without thinking twice—then hesitate when it comes to their own physique, focus, and daily discipline. Are you really going to give up on becoming your strongest self for less than a movie? Cross the bridge today.",
-      cta: "Cross the Bridge — Unlock for ₹100 →",
+      headline: "Your dream life is at a ₹99 bridge — less than a movie ticket.",
+      body: "People spend ₹300 on a movie or ₹250 on fast food without thinking twice—then hesitate when it comes to their own physique, focus, and daily discipline. Are you really going to give up on becoming your strongest self for ₹99? Cross the bridge today.",
+      cta: "Cross the Bridge — Unlock for ₹99 →",
     },
   },
   sl_neet_os: {
@@ -484,9 +484,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     previews: ["/previews/neet-1.png", "/previews/neet-2.png"],
     airBadge: "AIR-1 / AIIMS DELHI PROTOCOL",
     uniqueHook: "Engineered for 700+ / AIIMS Delhi dreamers: 98 NCERT Chapter Bosses, 4C-W negative-mark eliminator, and 3-stage spaced revision.",
-    anchorPriceInr: 1000,
-    priceInr: 100,
-    amountPaise: 10000,
+    anchorPriceInr: 1299,
+    priceInr: 149,
+    amountPaise: 14900,
     envUrlKey: "NOTION_NEET_OS_URL",
     fallbackUrl: "https://fuschia-molybdenum-314.notion.site/4336d8036bd880d1ac9ae4062720fc8c?source=copy_link",
     highlights: [
@@ -508,9 +508,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       after: "Every chapter's Mastery %, mock accuracy, and unfixed mistakes tracked live in one Rank-S dashboard.",
     },
     emotionalPitch: {
-      headline: "Your white coat & 650+ score are at a ₹100 bridge — less than a movie.",
-      body: "One single MCQ saved from your Error Vault can decide your medical college seat. You wouldn't blink spending ₹200 on a movie or snacks—so don't hold back on your MBBS dream for ₹100. Organize your 98 NCERT chapters today.",
-      cta: "Claim My NEET OS for ₹100 →",
+      headline: "Your white coat & 650+ score are at a ₹149 bridge — less than ₹0.50/day.",
+      body: "One single MCQ saved from your Error Vault can decide your medical college seat. You wouldn't blink spending ₹250 on a movie or snacks—so don't hold back on your MBBS dream for ₹149 once. Organize your 98 NCERT chapters today.",
+      cta: "Claim My NEET OS for ₹149 →",
     },
   },
   sl_jee_os: {
@@ -524,9 +524,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     previews: ["/previews/jee-1.png", "/previews/jee-2.png"],
     airBadge: "AIR-1 / IIT BOMBAY PROTOCOL",
     uniqueHook: "Engineered for 99.9+ %ile & IIT Bombay dreamers: PCM Concept + Main/Adv PYQ tracking, 300-mark mock analyzer, and 3-round paper strategy.",
-    anchorPriceInr: 1000,
-    priceInr: 100,
-    amountPaise: 10000,
+    anchorPriceInr: 1299,
+    priceInr: 149,
+    amountPaise: 14900,
     envUrlKey: "NOTION_JEE_OS_URL",
     fallbackUrl: "https://fuschia-molybdenum-314.notion.site/4336d8036bd88010a8abc1110f4c76ac?source=copy_link",
     highlights: [
@@ -548,9 +548,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       after: "Structured PCM mastery %, automated mock accuracy diagnostics, and a daily Rank-S study routine.",
     },
     emotionalPitch: {
-      headline: "Your IIT / NIT rank is at a ₹100 bridge — less than a movie ticket.",
-      body: "One clean PCM revision cycle and mock accuracy fix can shift your JEE percentile by thousands. People waste ₹300 on a weekend movie and forget it in two hours—invest ₹100 once into the system that keeps you sharp until exam day.",
-      cta: "Claim My JEE OS for ₹100 →",
+      headline: "Your IIT / NIT rank is at a ₹149 bridge — less than ₹0.50/day.",
+      body: "One clean PCM revision cycle and mock accuracy fix can shift your JEE percentile by thousands. People waste ₹300 on a weekend movie and forget it in two hours—invest ₹149 once into the system that keeps you sharp until exam day.",
+      cta: "Claim My JEE OS for ₹149 →",
     },
   },
   sl_coder_os: {
@@ -564,9 +564,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     previews: ["/previews/system-1.png", "/previews/system-2.png"],
     airBadge: "RANK-S SWE PROTOCOL",
     uniqueHook: "Built for developers escaping tutorial hell: track 300+ DSA problems with 7-day re-solves, ship full-stack projects, and manage job referrals in one dark OS.",
-    anchorPriceInr: 1000,
-    priceInr: 100,
-    amountPaise: 10000,
+    anchorPriceInr: 1499,
+    priceInr: 149,
+    amountPaise: 14900,
     envUrlKey: "NOTION_CODER_OS_URL",
     fallbackUrl: "https://fuschia-molybdenum-314.notion.site/Solo-Leveling-Coder-Rank-S-OS-4376d8036bd88042aacdf50fa1b14852?source=copy_link",
     highlights: [
@@ -588,9 +588,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       after: "Daily coding quests, 7-day DSA re-solve tracking, deployed projects, and a structured placement pipeline.",
     },
     emotionalPitch: {
-      headline: "Your dream SDE offer is at a ₹100 bridge — less than a movie ticket.",
+      headline: "Your dream SDE offer is at a ₹149 bridge — less than one takeout meal.",
       body: "One remembered DSA pattern or shipped portfolio project can unlock a ₹15L+ offer or internship. Don't stay disorganized for less than the price of fast food—upgrade your coding workflow today.",
-      cta: "Claim My Coder OS for ₹100 →",
+      cta: "Claim My Coder OS for ₹149 →",
     },
   },
   sl_gate_os: {
@@ -604,9 +604,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     previews: ["/previews/system-1.png", "/previews/system-2.png"],
     airBadge: "UNDER-100 AIR PROTOCOL",
     uniqueHook: "Engineered for GATE rankers: Subject Weightage Bosses, 20-year PYQ 3-stage revision, and an automatic +1/-0.33 & +2/-0.66 100-mark mock analyzer.",
-    anchorPriceInr: 1000,
-    priceInr: 100,
-    amountPaise: 10000,
+    anchorPriceInr: 1499,
+    priceInr: 149,
+    amountPaise: 14900,
     envUrlKey: "NOTION_GATE_OS_URL",
     fallbackUrl: "https://fuschia-molybdenum-314.notion.site/Solo-Leveling-GATE-Rank-S-OS-4376d8036bd880a2b10bd67633ef01e0?source=copy_link",
     highlights: [
@@ -628,9 +628,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       after: "Every subject's PYQ & revision status plus exact 100-mark mock diagnostics in one dark screen.",
     },
     emotionalPitch: {
-      headline: "Your IIT M.Tech / PSU seat is at a ₹100 bridge — less than a movie.",
+      headline: "Your IIT M.Tech / PSU seat is at a ₹149 bridge — less than ₹0.50/day.",
       body: "In GATE, 3 to 5 marks separate a top-100 rank from missing the cutoff. Stop losing marks to unrevised formulas and negative-marking errors—lock in your system today.",
-      cta: "Claim My GATE OS for ₹100 →",
+      cta: "Claim My GATE OS for ₹149 →",
     },
   },
   sl_creator_os: {
@@ -644,9 +644,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
     previews: ["/previews/system-1.png", "/previews/system-2.png"],
     airBadge: "MONARCH CREATOR PROTOCOL",
     uniqueHook: "Turn content into predictable income: manage Idea-to-Published pipelines, winning viral hooks, brand sponsorships, and creator cashflow in one dark hub.",
-    anchorPriceInr: 1000,
-    priceInr: 100,
-    amountPaise: 10000,
+    anchorPriceInr: 1999,
+    priceInr: 199,
+    amountPaise: 19900,
     envUrlKey: "NOTION_CREATOR_OS_URL",
     fallbackUrl: "https://fuschia-molybdenum-314.notion.site/Solo-Leveling-Creator-Rank-S-OS-4376d8036bd8801db46fe1d58cd40c16?source=copy_link",
     highlights: [
@@ -668,9 +668,9 @@ export const NOTION_TEMPLATE_CATALOG: Record<
       after: "A repeatable creator studio tracking every script, published video, viral hook, and rupee earned.",
     },
     emotionalPitch: {
-      headline: "Your full-time creator engine is at a ₹100 bridge — less than a coffee & snack.",
-      body: "One consistent 30-day upload streak or one closed brand deal pays this back 150x over. Run your content like a studio instead of random notes.",
-      cta: "Claim My Creator OS for ₹100 →",
+      headline: "Your full-time creator engine is at a ₹199 bridge — paid back 100x by 1 deal.",
+      body: "One consistent 30-day upload streak or one closed brand deal pays this back 100x over. Run your content like a studio instead of random notes.",
+      cta: "Claim My Creator OS for ₹199 →",
     },
   },
 };
