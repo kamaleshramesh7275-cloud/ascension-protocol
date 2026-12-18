@@ -675,29 +675,77 @@ export const NOTION_TEMPLATE_CATALOG: Record<
   },
 };
 
-paymentsRouter.get("/api/templates/catalog", (_req, res) => {
+const INTL_USD_PRICING: Record<string, { priceUsd: number; anchorUsd: number }> = {
+  sl_system_os:  { priceUsd: 9,  anchorUsd: 49 },
+  sl_neet_os:    { priceUsd: 12, anchorUsd: 59 },
+  sl_jee_os:     { priceUsd: 12, anchorUsd: 59 },
+  sl_gate_os:    { priceUsd: 12, anchorUsd: 59 },
+  sl_coder_os:   { priceUsd: 12, anchorUsd: 59 },
+  sl_creator_os: { priceUsd: 15, anchorUsd: 79 },
+};
+const INTL_BUNDLE_ADDON_USD = 5;
+const INDIA_BUNDLE_ADDON_INR = 79;
+
+async function resolveAudienceCurrency(req: any): Promise<{ isIntlUsd: boolean; countryCode: string }> {
+  const intlEnabled = (process.env.ENABLE_INTL_USD || "").trim().toLowerCase() === "true";
+  const previewCountry = typeof req.query?.country === "string"
+    ? req.query.country.trim().toUpperCase()
+    : (typeof req.body?.previewCountry === "string" ? req.body.previewCountry.trim().toUpperCase() : "");
+  const { countryCode } = previewCountry
+    ? { countryCode: previewCountry }
+    : await resolveCountry(req);
+  const isForeign = countryCode.length === 2 && countryCode !== "IN" && countryCode !== "LO" && countryCode !== "XX";
+  return { isIntlUsd: intlEnabled && isForeign, countryCode };
+}
+
+paymentsRouter.get("/api/templates/catalog", async (req, res) => {
   ensureEnvLoaded();
-  const items = Object.values(NOTION_TEMPLATE_CATALOG).map((t) => ({
-    id: t.id,
-    name: t.name,
-    subtitle: t.subtitle,
-    tag: t.tag,
-    dbCount: t.dbCount,
-    audience: t.audience,
-    coverUrl: t.coverUrl,
-    previews: t.previews,
-    airBadge: t.airBadge,
-    uniqueHook: t.uniqueHook,
-    anchorPriceInr: t.anchorPriceInr,
-    priceInr: t.priceInr,
-    amountPaise: t.amountPaise,
-    highlights: t.highlights,
-    modules: t.modules,
-    beforeAfter: t.beforeAfter,
-    emotionalPitch: t.emotionalPitch,
-  }));
+  const { isIntlUsd, countryCode } = await resolveAudienceCurrency(req);
+  const currency = isIntlUsd ? "USD" : "INR";
+  const symbol = isIntlUsd ? "$" : "₹";
+  const bundleAddonPrice = isIntlUsd ? INTL_BUNDLE_ADDON_USD : INDIA_BUNDLE_ADDON_INR;
+
+  const items = Object.values(NOTION_TEMPLATE_CATALOG).map((t) => {
+    const usd = INTL_USD_PRICING[t.id] || { priceUsd: 12, anchorUsd: 59 };
+    const price = isIntlUsd ? usd.priceUsd : t.priceInr;
+    const anchorPrice = isIntlUsd ? usd.anchorUsd : t.anchorPriceInr;
+    return {
+      id: t.id,
+      name: t.name,
+      subtitle: t.subtitle,
+      tag: t.tag,
+      dbCount: t.dbCount,
+      audience: t.audience,
+      coverUrl: t.coverUrl,
+      previews: t.previews,
+      airBadge: t.airBadge,
+      uniqueHook: t.uniqueHook,
+      currency,
+      symbol,
+      price,
+      anchorPrice,
+      bundleAddonPrice,
+      anchorPriceInr: t.anchorPriceInr,
+      priceInr: t.priceInr,
+      amountPaise: price * 100,
+      highlights: t.highlights,
+      modules: t.modules,
+      beforeAfter: t.beforeAfter,
+      emotionalPitch: isIntlUsd
+        ? {
+            headline: `Your Rank-S upgrade is just $${price} — less than one coffee & lunch.`,
+            body: t.emotionalPitch.body,
+            cta: `Cross the Bridge — Unlock for $${price} →`,
+          }
+        : t.emotionalPitch,
+    };
+  });
   res.json({
     keyId: process.env.RAZORPAY_KEY_ID || "",
+    currency,
+    symbol,
+    countryCode,
+    bundleAddonPrice,
     templates: items,
   });
 });
@@ -722,14 +770,26 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
       return res.status(400).json({ error: "Valid email is required for delivery" });
     }
 
-    const finalAmountPaise = includeSystemBundle ? product.amountPaise + 7900 : product.amountPaise;
+    const { isIntlUsd, countryCode } = await resolveAudienceCurrency(req);
+    const usd = INTL_USD_PRICING[product.id] || { priceUsd: 12, anchorUsd: 59 };
+    const orderCurrency = isIntlUsd ? "USD" : "INR";
+    const unitPrice = isIntlUsd ? usd.priceUsd : product.priceInr;
+    const bundleAddon = isIntlUsd ? INTL_BUNDLE_ADDON_USD : INDIA_BUNDLE_ADDON_INR;
+    const displayTotal = includeSystemBundle ? unitPrice + bundleAddon : unitPrice;
+    const finalAmountSmallest = displayTotal * 100;
+
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     const receipt = `tpl_${productId}_${Date.now()}`.slice(0, 40);
     const order = await razorpay.orders.create({
-      amount: finalAmountPaise,
-      currency: "INR",
+      amount: finalAmountSmallest,
+      currency: orderCurrency,
       receipt,
-      notes: { productId, buyerEmail, includeSystemBundle: includeSystemBundle ? "1" : "0" },
+      notes: {
+        productId,
+        buyerEmail,
+        countryCode,
+        includeSystemBundle: includeSystemBundle ? "1" : "0",
+      },
     });
 
     if (db) {
@@ -739,7 +799,7 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
           await db.insert(templateOrders).values({
             buyerEmail,
             productId: includeSystemBundle ? `${productId}+system` : productId,
-            amountPaise: finalAmountPaise,
+            amountPaise: finalAmountSmallest,
             razorpayOrderId: order.id,
             status: "created",
           });
@@ -759,7 +819,7 @@ paymentsRouter.post("/api/templates/create-order", async (req, res) => {
       product: {
         id: product.id,
         name: includeSystemBundle ? `${product.name} + System OS Bundle` : product.name,
-        priceInr: includeSystemBundle ? product.priceInr + 79 : product.priceInr,
+        priceInr: displayTotal,
       },
     });
   } catch (error: any) {

@@ -1048,6 +1048,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <b>100% Instant Ownership · Zero Recurring Fees</b>
       <p>Works on Free Notion forever across mobile and laptop. Duplicate in 1 click, customize everything, and start executing today.</p>
     </div>
+
+    <footer style="margin-top:42px;padding-top:22px;border-top:1px solid rgba(255,255,255,0.08);text-align:center;font-size:13px;color:#94A3B8;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;">
+      <span>&copy; 2026 Ascension Protocol</span>
+      <span>&middot;</span>
+      <a href="/contact" style="color:#CBD5E1;text-decoration:none;">Contact Us</a>
+      <span>&middot;</span>
+      <a href="/privacy" style="color:#CBD5E1;text-decoration:none;">Privacy Policy</a>
+      <span>&middot;</span>
+      <a href="/terms" style="color:#CBD5E1;text-decoration:none;">Terms of Service</a>
+      <span>&middot;</span>
+      <a href="/refund" style="color:#CBD5E1;text-decoration:none;">Cancellation &amp; Refund Policy</a>
+    </footer>
   </div>
 
   <!-- Full Product Detail Modal -->
@@ -1259,18 +1271,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       openModal("detailModal");
     }
 
+    var PREVIEW_COUNTRY = new URLSearchParams(window.location.search).get("country") || "";
+    var ACTIVE_SYMBOL = "\u20B9";
+    var ACTIVE_BUNDLE_ADDON = 79;
+
     function updateCheckoutPrice() {
       var t = CATALOG[activeCheckoutId];
       if (!t) return;
-      var base = t.priceInr || 149;
-      var anchor = t.anchorPriceInr || 1299;
+      var sym = t.symbol || ACTIVE_SYMBOL || "\u20B9";
+      var base = t.price || t.priceInr || 149;
+      var anchor = t.anchorPrice || t.anchorPriceInr || 1299;
+      var addon = t.bundleAddonPrice || ACTIVE_BUNDLE_ADDON || 79;
+      var sysAnchor = (sym === "$") ? 49 : 999;
       var checked = document.getElementById("cBundleCheck").checked && activeCheckoutId !== "sl_system_os";
-      var total = checked ? (base + 79) : base;
-      document.getElementById("cPriceOld").textContent = "\u20B9" + (checked ? (anchor + 999) : anchor);
-      document.getElementById("cPriceNew").textContent = "\u20B9" + total;
+      var total = checked ? (base + addon) : base;
+      document.getElementById("cPriceOld").textContent = sym + (checked ? (anchor + sysAnchor) : anchor);
+      document.getElementById("cPriceNew").textContent = sym + total;
       document.getElementById("cPayBtn").textContent = checked
-        ? "Cross the Bridge — Unlock Bundle for \u20B9" + total + " \u2192"
-        : ((t.emotionalPitch && t.emotionalPitch.cta) || ("Cross the Bridge — Unlock for \u20B9" + base + " \u2192"));
+        ? "Cross the Bridge — Unlock Bundle for " + sym + total + " \u2192"
+        : ((t.emotionalPitch && t.emotionalPitch.cta) || ("Cross the Bridge — Unlock for " + sym + base + " \u2192"));
     }
 
     function openCheckout(productId) {
@@ -1336,7 +1355,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         var res = await fetch("/api/templates/create-order", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ productId: activeCheckoutId, buyerEmail: email, includeSystemBundle: includeBundle }),
+          body: JSON.stringify({ productId: activeCheckoutId, buyerEmail: email, includeSystemBundle: includeBundle, previewCountry: PREVIEW_COUNTRY }),
           signal: controller.signal
         });
         clearTimeout(timer);
@@ -1394,17 +1413,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     });
 
-    fetch("/api/templates/catalog")
+    fetch("/api/templates/catalog" + (PREVIEW_COUNTRY ? ("?country=" + encodeURIComponent(PREVIEW_COUNTRY)) : ""))
       .then(function(r) { return r.json(); })
       .then(function(data) {
+        ACTIVE_SYMBOL = data.symbol || "\u20B9";
+        ACTIVE_BUNDLE_ADDON = data.bundleAddonPrice || 79;
+        var bSpan = document.querySelector("#cBundleWrap span");
+        if (bSpan) {
+          bSpan.innerHTML = '<b>Add Solo Leveling System OS</b> (Life, Fitness, Meals &amp; Finance) for <b>+' + ACTIVE_SYMBOL + ACTIVE_BUNDLE_ADDON + '</b> <span style="color:#4ADE80;font-weight:700;">(Bundle Discount)</span>';
+        }
         var grid = document.getElementById("grid");
         (data.templates || []).forEach(function(t) {
           CATALOG[t.id] = t;
+          var sym = t.symbol || ACTIVE_SYMBOL;
+          var price = t.price || t.priceInr;
+          var anchor = t.anchorPrice || t.anchorPriceInr || 1299;
           var st = CARD_STATS[t.id] || { rating: "4.9", buyers: "300+ unlocked", cat: "all" };
           var card = document.createElement("div");
           card.className = "card";
           card.setAttribute("data-cat", st.cat || "all");
-          var pctOff = Math.round((1 - (t.priceInr / (t.anchorPriceInr || 1299))) * 100);
+          var pctOff = Math.round((1 - (price / anchor)) * 100);
+          var perDay = (sym === "$") ? "One-time purchase" : "Less than \u20B90.50/day";
           card.innerHTML =
             '<div class="card-cover" onclick="openDetail(\\'' + t.id + '\\')">' +
               '<div class="card-top-badges">' +
@@ -1421,13 +1450,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               '</div>' +
               '<div>' +
                 '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
-                  '<div class="price-row"><span class="old">\u20B9' + t.anchorPriceInr + '</span><span class="new" style="font-size:24px;">\u20B9' + t.priceInr + '</span></div>' +
+                  '<div class="price-row"><span class="old">' + sym + anchor + '</span><span class="new" style="font-size:24px;">' + sym + price + '</span></div>' +
                   '<span class="save-tag">SAVE ' + pctOff + '% · ONE-TIME</span>' +
                 '</div>' +
-                '<div style="font-size:11.5px;color:#94A3B8;margin-bottom:12px;">Less than \u20B90.50/day &middot; Lifetime ownership on Free Notion</div>' +
+                '<div style="font-size:11.5px;color:#94A3B8;margin-bottom:12px;">' + perDay + ' &middot; Lifetime ownership on Free Notion</div>' +
                 '<div class="btn-row">' +
                   '<button class="btn-outline" onclick="openDetail(\\'' + t.id + '\\')">See Inside</button>' +
-                  '<button class="btn" onclick="openCheckout(\\'' + t.id + '\\')">Unlock for \u20B9' + t.priceInr + '</button>' +
+                  '<button class="btn" onclick="openCheckout(\\'' + t.id + '\\')">Unlock for ' + sym + price + '</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -2079,6 +2108,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
 </body>
 </html>`);
   });
+  // Cancellation & Refund Policy (Required for Razorpay International / Storefront Compliance)
+  app.get("/refund", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cancellation &amp; Refund Policy — Ascension Protocol</title>
+  <meta name="description" content="Cancellation and Refund Policy for Ascension Protocol digital Notion OS templates and productivity products." />
+  <link rel="canonical" href="https://ascensions.in/refund" />
+  <style>
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#050811; color:#E2E8F0; line-height:1.65; }
+    .wrap { max-width:780px; margin:0 auto; padding:42px 20px 80px; }
+    h1 { color:#F8FAFC; font-size:30px; margin:0 0 8px; }
+    h2 { color:#7DD3FC; font-size:18px; margin:26px 0 8px; }
+    a { color:#38BDF8; }
+    .card { background:#0B1220; border:1px solid #1E293B; border-radius:16px; padding:24px; margin-top:20px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p><a href="/templates">&larr; Back to Ascension Notion OS</a></p>
+    <h1>Cancellation &amp; Refund Policy</h1>
+    <p style="color:#94A3B8;font-size:14px;">Last updated: December 18, 2026</p>
+    <div class="card">
+      <h2>1. Instant Digital Delivery</h2>
+      <p>All Notion OS templates sold on <strong>ascensions.in</strong> are instant-access digital products. Immediately upon successful payment via Razorpay, your private Notion duplicate link is unlocked on screen and tied to your checkout email.</p>
+      <h2>2. Cancellations &amp; Refunds</h2>
+      <p>Because digital templates are delivered instantaneously and cannot be returned once accessed/duplicated, purchases are generally <strong>final and non-refundable</strong>.</p>
+      <h2>3. Exceptions &amp; 24-Hour Support Guarantee</h2>
+      <p>We gladly issue a full resolution or refund within <strong>7 days</strong> if:</p>
+      <ul>
+        <li>You were charged twice (duplicate payment) for the same order.</li>
+        <li>A technical issue prevented your Notion template link from unlocking and our support team cannot resolve it within 24 hours.</li>
+      </ul>
+      <h2>4. How to Request Help</h2>
+      <p>Reach out via <a href="/contact">ascensions.in/contact</a> with your checkout email and Razorpay Order/Payment ID. Verified duplicate or technical-failure refunds are processed back to the original payment method within 5–7 business days.</p>
+    </div>
+  </main>
+</body>
+</html>`);
+  });
+
   app.use("/api/citadel", citadelRouter);
   app.use("/api/gangs", gangsRouter);
   app.use("/api/covenants", covenantsRouter);

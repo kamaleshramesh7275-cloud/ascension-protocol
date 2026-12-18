@@ -41,6 +41,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://ascensions.in/refund</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://ascensions.in/login</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
