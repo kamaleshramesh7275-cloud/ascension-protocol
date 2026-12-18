@@ -700,18 +700,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     .step-card h3 { margin:0 0 6px; font-size:16px; }
     .step-card p { margin:0; font-size:13.5px; color:#94A3B8; line-height:1.55; }
     .cmp-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:18px; margin-bottom:56px; }
-    .cmp-box { border-radius:18px; padding:22px; }
+    .cmp-box { border-radius:18px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; }
     .cmp-bad { background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.22); }
     .cmp-good { background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.28); }
     .cmp-box h3 { margin:0 0 12px; font-size:17px; }
     .cmp-box ul { margin:0; font-size:13.5px; line-height:1.8; }
-    .pain-timeline { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; margin-bottom:22px; }
-    .pain-card { background:linear-gradient(180deg, rgba(239,68,68,0.09) 0%, rgba(11,18,32,0.95) 100%); border:1px solid rgba(239,68,68,0.24); border-radius:16px; padding:18px; position:relative; transition:transform 0.18s, border-color 0.18s; }
+    .pain-timeline { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:22px; }
+    .pain-card { background:linear-gradient(180deg, rgba(239,68,68,0.09) 0%, rgba(11,18,32,0.95) 100%); border:1px solid rgba(239,68,68,0.24); border-radius:16px; padding:18px; position:relative; transition:transform 0.18s, border-color 0.18s; text-align:left; }
     .pain-card:hover { transform:translateY(-2px); border-color:rgba(248,113,113,0.55); }
     .pain-time { font-family:"JetBrains Mono", monospace; font-size:11px; font-weight:700; color:#F87171; letter-spacing:1px; margin-bottom:6px; }
     .pain-card h3 { margin:0 0 6px; font-size:15.5px; color:#FEE2E2; }
     .pain-card p { margin:0; font-size:13px; color:#CBD5E1; line-height:1.55; font-style:italic; }
-    .mode-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .mode-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
     .mode-pill { font-family:"JetBrains Mono", monospace; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:999px; display:inline-flex; align-items:center; gap:6px; }
     .mode-pill.red { background:rgba(239,68,68,0.16); color:#FCA5A5; border:1px solid rgba(239,68,68,0.35); }
     .mode-pill.blue { background:rgba(56,189,248,0.16); color:#7DD3FC; border:1px solid rgba(56,189,248,0.35); }
@@ -771,6 +771,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #263B5E; background:#050811; color:#fff; font-size:16px; outline:none; margin:12px 0 8px; }
     input[type=email]:focus { border-color:#38BDF8; }
     .err { color:#EF4444; font-size:13px; min-height:18px; margin-bottom:10px; }
+    .simplicity-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin:0 0 42px; }
+    @media (max-width:960px) {
+      .pain-timeline, .simplicity-grid { grid-template-columns:repeat(2, 1fr); }
+    }
     @media (max-width:640px) {
       body { padding-bottom:96px; }
       .nav-links a:not(.nav-cta) { display:none; }
@@ -782,23 +786,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       .sub { font-size:14.5px; margin-bottom:18px; }
       .social-proof { border-radius:14px; padding:8px 12px; gap:8px; font-size:12px; margin-bottom:16px; }
       .pill { font-size:11.5px; padding:6px 11px; }
-      .grid { grid-template-columns:1fr; gap:16px; margin-bottom:36px; }
+      .grid, .pain-timeline, .simplicity-grid, .cmp-grid, .steps-grid, .value-grid { grid-template-columns:1fr; gap:14px; margin-bottom:32px; }
       .card-cover { height:146px; padding:12px 14px; }
+      .card-top-badges { flex-wrap:wrap; }
       .card-body { padding:16px 16px 18px; }
       .card-title { font-size:19px; }
-      .btn, .btn-outline { min-height:44px; font-size:13px; padding:11px 12px; }
+      .btn, .btn-outline { min-height:44px; font-size:13px; padding:10px 12px; }
       .cmp-box, .step-card, .val-card, .pain-card { padding:16px; }
+      .mid-cta { margin-bottom:36px; }
       .mid-cta a { width:100%; padding:13px 18px; font-size:14px; }
       .modal-backdrop { padding:10px; align-items:flex-end; }
       .modal { max-height:90dvh; border-radius:20px 20px 16px 16px; }
       .modal-sm { padding:20px 18px; }
       .modal-hero { height:128px; padding:14px 16px; }
       .modal-body { padding:16px; }
-      .modal-footer { padding:12px 16px; }
+      .modal-footer { padding:12px 16px; flex-direction:column; align-items:stretch; text-align:center; }
+      .modal-footer .btn { width:100%; }
       .preview-thumb { width:88px; height:52px; }
-      #chaosBar, #catBar { justify-content:flex-start !important; flex-wrap:nowrap !important; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
-      #chaosBar::-webkit-scrollbar, #catBar::-webkit-scrollbar { display:none; }
-      #chaosBar button, #catBar button { flex:0 0 auto; white-space:nowrap; }
+      #chaosBar, #catBar { display:grid !important; grid-template-columns:repeat(2, 1fr); gap:8px; width:100%; max-width:540px; }
+      #chaosBar button, #catBar button { width:100%; white-space:normal; text-align:center; line-height:1.25; }
     }
     @media (max-width:380px) {
       .btn-row { grid-template-columns:1fr; }
@@ -940,7 +946,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <p>Zero technical setup. Zero monthly subscriptions. Works on your free Notion account forever.</p>
     </div>
     <div class="steps-grid">
-      <div class="step-card"><div class="step-num">STEP 01 · PICK</div><h3>Choose Your OS</h3><p>Select System OS (Life &amp; Fitness), NEET Rank-S OS (720), or JEE Rank-S OS (300) below and inspect every module.</p></div>
+      <div class="step-card"><div class="step-num">STEP 01 · PICK</div><h3>Choose Your OS</h3><p>Select System, NEET, JEE, GATE, Coder, or Creator OS below and inspect every module.</p></div>
       <div class="step-card"><div class="step-num">STEP 02 · UNLOCK</div><h3>Instant Access</h3><p>Enter your email for backup delivery and complete 1-tap UPI/Card checkout in seconds.</p></div>
       <div class="step-card"><div class="step-num">STEP 03 · DUPLICATE</div><h3>1-Click Into Notion</h3><p>Click "Duplicate" in Notion and your entire command center runs live across phone &amp; laptop.</p></div>
     </div>
@@ -950,7 +956,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <h2>Built Simple for Day 1 — Powerful When You Grow</h2>
       <p>Zero setup headaches. Every template includes a built-in 5-minute <b>START HERE</b> guide so you execute immediately.</p>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 36px;">
+    <div class="simplicity-grid">
       <div class="val-card"><h3>5-Minute Built-In Guide</h3><p>Collapsible START HERE instructions live right at the top of every template.</p></div>
       <div class="val-card"><h3>Works on Free Notion</h3><p>Zero paid Notion subscriptions or third-party tools required—ever.</p></div>
       <div class="val-card"><h3>Phone + Laptop Sync</h3><p>Tick habits on mobile in 10 seconds; analyze mocks &amp; goals on desktop.</p></div>
