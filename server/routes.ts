@@ -768,10 +768,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     .old { color:#64748B; text-decoration:line-through; font-size:16px; font-weight:700; }
     .new { color:#4ADE80; font-size:28px; font-weight:900; }
     .save-tag { font-size:11px; font-weight:800; color:#4ADE80; background:rgba(74,222,128,0.12); padding:3px 8px; border-radius:6px; }
-    input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #263B5E; background:#050811; color:#fff; font-size:15px; outline:none; margin:12px 0 8px; }
+    input[type=email] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid #263B5E; background:#050811; color:#fff; font-size:16px; outline:none; margin:12px 0 8px; }
     input[type=email]:focus { border-color:#38BDF8; }
     .err { color:#EF4444; font-size:13px; min-height:18px; margin-bottom:10px; }
-    @media (max-width:640px) { .nav-links a:not(.nav-cta) { display:none; } }
+    @media (max-width:640px) {
+      body { padding-bottom:96px; }
+      .nav-links a:not(.nav-cta) { display:none; }
+      .topbar-inner { padding:10px 14px; }
+      .brand { font-size:13.5px; }
+      .nav-cta { padding:7px 13px; font-size:12px; }
+      .wrap { padding:0 14px; }
+      .hero { padding:34px 14px 28px; margin-bottom:28px; }
+      .sub { font-size:14.5px; margin-bottom:18px; }
+      .social-proof { border-radius:14px; padding:8px 12px; gap:8px; font-size:12px; margin-bottom:16px; }
+      .pill { font-size:11.5px; padding:6px 11px; }
+      .grid { grid-template-columns:1fr; gap:16px; margin-bottom:36px; }
+      .card-cover { height:146px; padding:12px 14px; }
+      .card-body { padding:16px 16px 18px; }
+      .card-title { font-size:19px; }
+      .btn, .btn-outline { min-height:44px; font-size:13px; padding:11px 12px; }
+      .cmp-box, .step-card, .val-card, .pain-card { padding:16px; }
+      .mid-cta a { width:100%; padding:13px 18px; font-size:14px; }
+      .modal-backdrop { padding:10px; align-items:flex-end; }
+      .modal { max-height:90dvh; border-radius:20px 20px 16px 16px; }
+      .modal-sm { padding:20px 18px; }
+      .modal-hero { height:128px; padding:14px 16px; }
+      .modal-body { padding:16px; }
+      .modal-footer { padding:12px 16px; }
+      .preview-thumb { width:88px; height:52px; }
+      #chaosBar, #catBar { justify-content:flex-start !important; flex-wrap:nowrap !important; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+      #chaosBar::-webkit-scrollbar, #catBar::-webkit-scrollbar { display:none; }
+      #chaosBar button, #catBar button { flex:0 0 auto; white-space:nowrap; }
+    }
+    @media (max-width:380px) {
+      .btn-row { grid-template-columns:1fr; }
+    }
   </style>
 </head>
 <body>
@@ -1044,7 +1075,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     </div>
   </div>
 
-  <div id="mobileStickyCta" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:80;background:rgba(5,8,17,0.94);backdrop-filter:blur(12px);border-top:1px solid rgba(56,189,248,0.28);padding:10px 16px;">
+  <div id="mobileStickyCta" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:80;background:rgba(5,8,17,0.94);backdrop-filter:blur(12px);border-top:1px solid rgba(56,189,248,0.28);padding:10px 16px max(10px, env(safe-area-inset-bottom));">
     <a href="#systems" class="btn" style="display:block;width:100%;text-align:center;text-decoration:none;padding:12px;">Choose Your Rank-S OS &rarr;</a>
   </div>
   <style>
