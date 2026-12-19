@@ -5,12 +5,7 @@ import type { Express, Request } from "express";
 import {
   KIT_CATALOG,
   type KitMeta,
-  NEET_TRAPS,
   NEET_ASSERTION_RULES,
-  NEET_FORMULA_REAGENTS,
-  NEET_HORMONES_ENZYMES,
-  NEET_VALUES,
-  NEET_CHAPTER_ROI,
   DSA_PATTERNS,
   CS_CORE_QA,
   ATS_CHECKLIST_ITEMS,
@@ -25,6 +20,15 @@ import {
   VIRAL_HOOKS,
   RETENTION_CHECKLIST,
 } from "./kitsData";
+import {
+  NEET_TRAPS_FULL,
+  NEET_HORMONES_ENZYMES_FULL,
+  NEET_AR_DRILLS,
+  NEET_FORMULA_REAGENTS_FULL,
+  NEET_VALUES_FULL,
+  NEET_ALL_CHAPTERS_ROI,
+} from "./neetVaultData";
+import { NEET_DIAGRAMS_HTML } from "./neetDiagrams";
 import { generateKitCsv, generateKitPdfBuffer } from "./kitsPdf";
 
 function getSigningSecret(): string {
@@ -510,7 +514,7 @@ function renderNeetVault(): string {
 
     <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;" class="no-print">
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button class="btn-sec" onclick="filterTraps('all')">All Traps (${NEET_TRAPS.length})</button>
+        <button class="btn-sec" onclick="filterTraps('all')">All Traps (${NEET_TRAPS_FULL.length})</button>
         <button class="btn-sec" onclick="filterTraps('Botany')">Botany</button>
         <button class="btn-sec" onclick="filterTraps('Zoology')">Zoology</button>
         <button class="btn-sec" onclick="filterTraps('Organic Chem')">Organic</button>
@@ -522,7 +526,7 @@ function renderNeetVault(): string {
       <button class="btn" onclick="window.print()">Print / Save PDF</button>
     </div>
 
-    <input id="trapSearch" placeholder="Search ${NEET_TRAPS.length}+ NCERT traps (e.g., RuBisCO, EcoRI, SAN, pO2, sucrose, Cu2+)..." oninput="renderTraps()" class="no-print" />
+    <input id="trapSearch" placeholder="Search ${NEET_TRAPS_FULL.length} NCERT traps (e.g., RuBisCO, EcoRI, SAN, pO2, sucrose, Cu2+)..." oninput="renderTraps()" class="no-print" />
     <div id="trapsContainer" style="display:grid;gap:12px;margin-bottom:32px;"></div>
 
     <div class="grid" style="margin-bottom:32px;">
@@ -570,34 +574,65 @@ function renderNeetVault(): string {
       ${NEET_ASSERTION_RULES.map((r) => `<div class="feat"><b>${escapeHtml(r.title)}</b><span>${escapeHtml(r.rule)}</span></div>`).join("")}
     </div>
 
-    <h2 style="margin:24px 0 10px;">Printable High-Yield Physics Formulas &amp; Organic Reagents Sheet</h2>
+    <h2 style="margin:24px 0 10px;">Solved Assertion-Reason Drills (${NEET_AR_DRILLS.length} High-Frequency Traps)</h2>
+    <div style="display:grid;gap:12px;margin-bottom:28px;">
+      ${NEET_AR_DRILLS.map((d, idx) => `
+        <div class="feat">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="badge">DRILL #${idx + 1} · ${escapeHtml(d.subj)}</span>
+            <button class="btn-sec no-print" style="padding:4px 10px;font-size:12px;" onclick="var el=document.getElementById('ar_${escapeHtml(d.id)}');el.style.display=el.style.display==='none'?'block':'none';">Reveal Answer</button>
+          </div>
+          <div style="color:#F8FAFC;font-size:13.5px;margin-bottom:4px;"><b>Assertion (A):</b> ${escapeHtml(d.assertion)}</div>
+          <div style="color:#CBD5E1;font-size:13.5px;margin-bottom:6px;"><b>Reason (R):</b> ${escapeHtml(d.reason)}</div>
+          <div id="ar_${escapeHtml(d.id)}" style="display:none;background:#050811;border:1px solid #4ADE80;border-radius:8px;padding:10px;color:#BBF7D0;font-size:13px;">
+            <b>Answer:</b> ${escapeHtml(d.answer)}<br/><b>Why:</b> ${escapeHtml(d.why)}
+          </div>
+        </div>
+      `).join("")}
+    </div>
+
+    <h2 style="margin:24px 0 10px;">High-Yield Visual Diagrams (${NEET_DIAGRAMS_HTML.length} Core NCERT Mechanisms)</h2>
+    <div style="display:grid;gap:16px;margin-bottom:28px;">
+      ${NEET_DIAGRAMS_HTML.map((dg) => `
+        <div class="feat" style="padding:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <b style="font-size:15px;color:#38BDF8;">${escapeHtml(dg.title)}</b>
+            <span class="badge">${escapeHtml(dg.subject)}</span>
+          </div>
+          <div style="margin:8px 0;">${dg.svg}</div>
+          <span style="display:block;color:#CBD5E1;font-size:13px;margin-top:6px;">${escapeHtml(dg.caption)}</span>
+        </div>
+      `).join("")}
+    </div>
+
+    <h2 style="margin:24px 0 10px;">Printable High-Yield Physics Formulas &amp; Organic Reagents Sheet (${NEET_FORMULA_REAGENTS_FULL.length})</h2>
     <table>
       <thead><tr><th>Topic</th><th>Rule / Formula / Reagent</th><th>Key Exam Details</th></tr></thead>
       <tbody>
-        ${NEET_FORMULA_REAGENTS.map((f) => `<tr><td><b>${escapeHtml(f.cat)}</b></td><td>${escapeHtml(f.name)}</td><td>${escapeHtml(f.detail)}</td></tr>`).join("")}
+        ${NEET_FORMULA_REAGENTS_FULL.map((f) => `<tr><td><b>${escapeHtml(f.cat)}</b></td><td>${escapeHtml(f.name)}</td><td>${escapeHtml(f.detail)}</td></tr>`).join("")}
       </tbody>
     </table>
 
-    <h2 style="margin:24px 0 10px;">98-Chapter High-ROI Mastery Tracker (<span id="roiPct">0%</span> Done)</h2>
+    <h2 style="margin:24px 0 10px;">Complete 30-Unit Chapter ROI Mastery Tracker (<span id="roiPct">0%</span> Done)</h2>
     <div class="prog-track"><div class="prog-fill" id="roiBar"></div></div>
     <div class="feat-grid" id="roiGrid"></div>
 
-    <h2 style="margin:24px 0 12px;">Hormones &amp; Enzymes Rapid Exam Table</h2>
+    <h2 style="margin:24px 0 12px;">Hormones &amp; Enzymes Rapid Exam Table (${NEET_HORMONES_ENZYMES_FULL.length} Entries)</h2>
     <table>
-      <thead><tr><th>Hormone / Enzyme</th><th>Source</th><th>Exam Action &amp; Deficiency</th></tr></thead>
+      <thead><tr><th>Category</th><th>Hormone / Enzyme</th><th>Source</th><th>Exam Action &amp; Deficiency</th></tr></thead>
       <tbody>
-        ${NEET_HORMONES_ENZYMES.map((h) => `<tr><td><b>${escapeHtml(h.name)}</b></td><td>${escapeHtml(h.source)}</td><td>${escapeHtml(h.action)}</td></tr>`).join("")}
+        ${NEET_HORMONES_ENZYMES_FULL.map((h) => `<tr><td><span class="badge">${escapeHtml(h.cat)}</span></td><td><b>${escapeHtml(h.name)}</b></td><td>${escapeHtml(h.source)}</td><td>${escapeHtml(h.action)}</td></tr>`).join("")}
       </tbody>
     </table>
 
-    <h2 style="margin:24px 0 12px;">NCERT Values, Scientists &amp; Ecology Years Vault</h2>
+    <h2 style="margin:24px 0 12px;">NCERT Values, Scientists &amp; Ecology Years Vault (${NEET_VALUES_FULL.length})</h2>
     <div class="feat-grid">
-      ${NEET_VALUES.map((v) => `<div class="feat"><b>${escapeHtml(v.cat)} · ${escapeHtml(v.item)}</b><span>${escapeHtml(v.value)}</span></div>`).join("")}
+      ${NEET_VALUES_FULL.map((v) => `<div class="feat"><b>${escapeHtml(v.cat)} · ${escapeHtml(v.item)}</b><span>${escapeHtml(v.value)}</span></div>`).join("")}
     </div>
 
     <script>
-      var TRAPS = ${JSON.stringify(NEET_TRAPS)};
-      var ROIS = ${JSON.stringify(NEET_CHAPTER_ROI)};
+      var TRAPS = ${JSON.stringify(NEET_TRAPS_FULL)};
+      var ROIS = ${JSON.stringify(NEET_ALL_CHAPTERS_ROI)};
       var activeFilter = 'all';
       var weakSet = JSON.parse(localStorage.getItem('neet_weak_traps') || '{}');
       var roiDone = JSON.parse(localStorage.getItem('neet_roi_done') || '{}');
