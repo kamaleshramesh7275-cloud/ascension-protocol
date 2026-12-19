@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
-import type { Express, Request } from "express";
+import express, { type Express, type Request } from "express";
 import {
   KIT_CATALOG,
   type KitMeta,
@@ -28,7 +28,29 @@ import {
   NEET_VALUES_FULL,
   NEET_ALL_CHAPTERS_ROI,
 } from "./neetVaultData";
-import { NEET_DIAGRAMS_HTML } from "./neetDiagrams";
+import {
+  DSA_PATTERNS_FULL,
+  CS_CORE_QA_FULL,
+  SQL_PATTERNS_FULL,
+  DSA_SYS_DESIGN_FULL,
+  DSA_STAR_FULL,
+  ATS_CHECKLIST_FULL,
+  DSA_REFERRAL_FULL,
+} from "./dsaVaultData";
+import {
+  FOCUS_MISSIONS_FULL,
+  PHONE_LOCKOUT_FULL,
+  REPLACEMENT_MENU_FULL,
+  ANTI_DISTRACTION_SCIENCE,
+} from "./focusVaultData";
+import {
+  VIRAL_HOOKS_FULL,
+  CREATOR_FRAMEWORKS_FULL,
+  CREATOR_SCRIPTS_FULL,
+  CREATOR_RETENTION_FULL,
+  CREATOR_30DAY_CALENDAR,
+} from "./creatorVaultData";
+import { getKitAssets, getAssetSrc, KIT_ASSETS_DIR } from "./kitAssets";
 import { generateKitCsv, generateKitPdfBuffer } from "./kitsPdf";
 
 function getSigningSecret(): string {
@@ -587,20 +609,6 @@ function renderNeetVault(): string {
           <div id="ar_${escapeHtml(d.id)}" style="display:none;background:#050811;border:1px solid #4ADE80;border-radius:8px;padding:10px;color:#BBF7D0;font-size:13px;">
             <b>Answer:</b> ${escapeHtml(d.answer)}<br/><b>Why:</b> ${escapeHtml(d.why)}
           </div>
-        </div>
-      `).join("")}
-    </div>
-
-    <h2 style="margin:24px 0 10px;">High-Yield Visual Diagrams (${NEET_DIAGRAMS_HTML.length} Core NCERT Mechanisms)</h2>
-    <div style="display:grid;gap:16px;margin-bottom:28px;">
-      ${NEET_DIAGRAMS_HTML.map((dg) => `
-        <div class="feat" style="padding:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <b style="font-size:15px;color:#38BDF8;">${escapeHtml(dg.title)}</b>
-            <span class="badge">${escapeHtml(dg.subject)}</span>
-          </div>
-          <div style="margin:8px 0;">${dg.svg}</div>
-          <span style="display:block;color:#CBD5E1;font-size:13px;margin-top:6px;">${escapeHtml(dg.caption)}</span>
         </div>
       `).join("")}
     </div>
@@ -1358,12 +1366,98 @@ function renderCreatorVault(): string {
   `;
 }
 
+function renderVisualGallery(kitSlug: string, inlineBase64: boolean): string {
+  const assets = getKitAssets(kitSlug);
+  if (!assets.length) return "";
+  return `
+    <section style="margin:34px 0 28px;">
+      <h2 style="margin:0 0 8px;">High-Resolution Reference Diagrams (${assets.length} Plates)</h2>
+      <p style="color:#94A3B8;font-size:13.5px;margin:0 0 16px;">Click any diagram to zoom full-screen. Real textbook diagrams (CC/Public Domain) + crisp 300-DPI analytical plots.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
+        ${assets.map((a) => {
+          const src = getAssetSrc(a, inlineBase64);
+          return `
+            <div class="feat" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <b style="font-size:14px;color:#38BDF8;">${escapeHtml(a.title)}</b>
+                <span class="badge" style="white-space:nowrap;">${escapeHtml(a.category)}</span>
+              </div>
+              <div style="background:#FFFFFF;border-radius:10px;padding:8px;cursor:zoom-in;" onclick="openKitZoom(this.querySelector('img').src, ${JSON.stringify(a.title)})">
+                <img src="${src}" alt="${escapeHtml(a.title)}" loading="lazy" style="width:100%;height:auto;max-height:320px;object-fit:contain;display:block;border-radius:6px;" />
+              </div>
+              <span style="display:block;color:#E2E8F0;font-size:12.8px;line-height:1.45;">${escapeHtml(a.caption)}</span>
+              <span style="display:block;color:#64748B;font-size:11px;font-style:italic;">${escapeHtml(a.credit)}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function renderExpandedBonusSections(kitSlug: string): string {
+  if (kitSlug === "dsa-kit") {
+    return `
+      <section style="margin:30px 0;">
+        <h2 style="margin:0 0 10px;">Expanded DSA &amp; Placement Vault (${DSA_PATTERNS_FULL.length} Patterns · ${CS_CORE_QA_FULL.length} CS Q&amp;As · ${SQL_PATTERNS_FULL.length} SQL Patterns)</h2>
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">SQL Interview Query Patterns</h3>
+        <table><thead><tr><th>Pattern</th><th>Use Case</th><th>SQL Template</th></tr></thead>
+        <tbody>${SQL_PATTERNS_FULL.map((s) => `<tr><td><b>${escapeHtml(s.pattern)}</b></td><td>${escapeHtml(s.use)}</td><td style="font-family:monospace;font-size:12px;">${escapeHtml(s.example)}</td></tr>`).join("")}</tbody></table>
+
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">All ${DSA_SYS_DESIGN_FULL.length} System Design Blueprints</h3>
+        <table><thead><tr><th>System</th><th>Scale / Target</th><th>Architecture Flow</th></tr></thead>
+        <tbody>${DSA_SYS_DESIGN_FULL.map((d) => `<tr><td><b>${escapeHtml(d.title)}</b></td><td>${escapeHtml(d.scale)}</td><td>${escapeHtml(d.flow)}</td></tr>`).join("")}</tbody></table>
+
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">${DSA_STAR_FULL.length} Ready-to-Speak STAR Behavioural Answers</h3>
+        <div class="feat-grid">${DSA_STAR_FULL.map((s) => `<div class="feat"><b>${escapeHtml(s.q)}</b><span>${escapeHtml(s.star)}</span></div>`).join("")}</div>
+
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">${ATS_CHECKLIST_FULL.length}-Point ATS Resume Audit &amp; ${DSA_REFERRAL_FULL.length} Referral Scripts</h3>
+        <div class="feat-grid">${DSA_REFERRAL_FULL.map((r) => `<div class="feat"><b>${escapeHtml(r.title)}</b><span style="white-space:pre-line;">${escapeHtml(r.body)}</span></div>`).join("")}</div>
+      </section>
+    `;
+  }
+  if (kitSlug === "focus-reset") {
+    return `
+      <section style="margin:30px 0;">
+        <h2 style="margin:0 0 10px;">4-Platform Lockout Playbook &amp; Focus Neuroscience (${ANTI_DISTRACTION_SCIENCE.length} Principles)</h2>
+        <div class="feat-grid" style="margin-bottom:20px;">
+          ${PHONE_LOCKOUT_FULL.map((p) => `<div class="feat"><b>${escapeHtml(p.platform)}</b><ol style="margin:6px 0 0 18px;padding:0;color:#CBD5E1;font-size:13px;line-height:1.5;">${p.steps.map((st) => `<li>${escapeHtml(st)}</li>`).join("")}</ol></div>`).join("")}
+        </div>
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">Complete Trigger-Based Urge Replacement Menu</h3>
+        <table><thead><tr><th>Trigger</th><th>Duration</th><th>Zero-Scroll Swaps</th></tr></thead>
+        <tbody>${REPLACEMENT_MENU_FULL.map((r) => `<tr><td><b>${escapeHtml(r.trigger)}</b></td><td>${escapeHtml(r.duration)}</td><td>${escapeHtml(r.swaps.join(" · "))}</td></tr>`).join("")}</tbody></table>
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">Science Behind Deep Focus</h3>
+        <div class="feat-grid">${ANTI_DISTRACTION_SCIENCE.map((s) => `<div class="feat"><b>${escapeHtml(s.principle)}</b><span>${escapeHtml(s.action)}</span></div>`).join("")}</div>
+      </section>
+    `;
+  }
+  if (kitSlug === "creator-deal-kit") {
+    return `
+      <section style="margin:30px 0;">
+        <h2 style="margin:0 0 10px;">Expanded Viral Vault (${VIRAL_HOOKS_FULL.length} Hooks · ${CREATOR_FRAMEWORKS_FULL.length} Frameworks · 30-Day Calendar)</h2>
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">${VIRAL_HOOKS_FULL.length} Viral Opening Hooks by Psychology Angle</h3>
+        <table><thead><tr><th>#</th><th>Angle</th><th>Fill-in-the-Blank Hook</th></tr></thead>
+        <tbody>${VIRAL_HOOKS_FULL.map((h, i) => `<tr><td>${i + 1}</td><td><span class="badge">${escapeHtml(h.angle)}</span></td><td>${escapeHtml(h.hook)}</td></tr>`).join("")}</tbody></table>
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">30-Day Content-Pillar Posting Calendar</h3>
+        <table><thead><tr><th>Schedule</th><th>Pillar</th><th>Format</th><th>Primary Goal</th></tr></thead>
+        <tbody>${CREATOR_30DAY_CALENDAR.map((c) => `<tr><td><b>${escapeHtml(c.week)}</b></td><td>${escapeHtml(c.pillar)}</td><td>${escapeHtml(c.format)}</td><td>${escapeHtml(c.goal)}</td></tr>`).join("")}</tbody></table>
+        <h3 style="margin:18px 0 8px;color:#38BDF8;">${CREATOR_RETENTION_FULL.length}-Point Pre-Publish Retention Audit</h3>
+        <div class="feat-grid">${CREATOR_RETENTION_FULL.map((c, i) => `<div class="feat"><b>Check #${i + 1}</b><span>${escapeHtml(c)}</span></div>`).join("")}</div>
+      </section>
+    `;
+  }
+  return "";
+}
+
 function renderUnlockedKitPage(kit: KitMeta, orderId: string, sig: string, isOfflineExport = false): string {
   let body = "";
   if (kit.id === "kit_neet_650") body = renderNeetVault();
   else if (kit.id === "kit_dsa_150") body = renderDsaVault();
   else if (kit.id === "kit_focus_30") body = renderFocusVault();
   else body = renderCreatorVault();
+
+  body += renderExpandedBonusSections(kit.slug);
+  body += renderVisualGallery(kit.slug, isOfflineExport);
 
   const pdfHref = `/kit/${kit.slug}/pdf?order=${encodeURIComponent(orderId)}&sig=${encodeURIComponent(sig)}`;
   const htmlHref = `/kit/${kit.slug}/download?order=${encodeURIComponent(orderId)}&sig=${encodeURIComponent(sig)}`;
@@ -1423,7 +1517,17 @@ function renderUnlockedKitPage(kit: KitMeta, orderId: string, sig: string, isOff
     ${body}
     ${FOOTER_HTML}
   </main>
+  <div id="kitZoomModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.92);z-index:9999;align-items:center;justify-content:center;padding:18px;flex-direction:column;gap:12px;" onclick="this.style.display='none'">
+    <div id="kitZoomTitle" style="color:#F8FAFC;font-weight:700;font-size:15px;text-align:center;"></div>
+    <img id="kitZoomImg" src="" alt="" style="max-width:96vw;max-height:84vh;background:#fff;border-radius:10px;padding:8px;" />
+    <span style="color:#94A3B8;font-size:12px;">Click anywhere to close</span>
+  </div>
   <script>
+    function openKitZoom(src, title) {
+      document.getElementById('kitZoomImg').src = src;
+      document.getElementById('kitZoomTitle').textContent = title || '';
+      document.getElementById('kitZoomModal').style.display = 'flex';
+    }
     function exportKitBackup() {
       var data = {};
       for (var i = 0; i < localStorage.length; i++) {
@@ -1459,6 +1563,7 @@ function renderUnlockedKitPage(kit: KitMeta, orderId: string, sig: string, isOff
 }
 
 export function registerKitRoutes(app: Express) {
+  app.use("/kit-assets", express.static(KIT_ASSETS_DIR));
   app.get("/api/kits/catalog", (req, res) => {
     const kits = Object.values(KIT_CATALOG).map((k) => {
       const p = getDisplayPricing(req, k);

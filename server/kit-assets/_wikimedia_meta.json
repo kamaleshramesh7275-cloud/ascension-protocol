@@ -1,0 +1,37 @@
+[
+  {
+    "folder": "neet",
+    "file": "nephron.png",
+    "source": "File:Kidney_Nephron.png",
+    "license": "CC BY 3.0",
+    "bytes": 558188
+  },
+  {
+    "folder": "neet",
+    "file": "heart.png",
+    "source": "File:Diagram_of_the_human_heart_(cropped).svg",
+    "license": "CC BY-SA 3.0",
+    "bytes": 481730
+  },
+  {
+    "folder": "neet",
+    "file": "sarcomere.png",
+    "source": "File:Sarcomere.svg",
+    "license": "CC BY-SA 3.0",
+    "bytes": 405106
+  },
+  {
+    "folder": "neet",
+    "file": "ecg.png",
+    "source": "File:SinusRhythmLabels.svg",
+    "license": "Public domain",
+    "bytes": 88743
+  },
+  {
+    "folder": "dsa",
+    "file": "btree.png",
+    "source": "File:B-tree.svg",
+    "license": "CC BY-SA 3.0",
+    "bytes": 36721
+  }
+]
