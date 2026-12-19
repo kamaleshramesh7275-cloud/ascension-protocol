@@ -320,6 +320,8 @@ function getKitGalleryShots(slug: string): { src: string; label: string }[] {
       { src: "/previews/kits/neet-kit/3.png", label: "Nephron & Heart Plate" },
       { src: "/previews/kits/neet-kit/4.png", label: "Hormones & Enzymes" },
       { src: "/previews/kits/neet-kit/5.png", label: "O2 & Enzyme Plots" },
+      { src: "/previews/kits/neet-kit/web.png", label: "Interactive Web Vault" },
+      { src: "/previews/kits/neet-kit/csv.png", label: "Raw CSV (228 Rows)" },
     ],
     "dsa-kit": [
       { src: "/previews/kits/dsa-kit/1.png", label: "28-Page PDF Cover" },
@@ -327,6 +329,8 @@ function getKitGalleryShots(slug: string): { src: string; label: string }[] {
       { src: "/previews/kits/dsa-kit/3.png", label: "BFS/DFS & Hash Table" },
       { src: "/previews/kits/dsa-kit/4.png", label: "20 DSA Patterns Table" },
       { src: "/previews/kits/dsa-kit/5.png", label: "Sys Design & B-Tree" },
+      { src: "/previews/kits/dsa-kit/web.png", label: "Interactive Web Vault" },
+      { src: "/previews/kits/dsa-kit/csv.png", label: "Raw CSV (75 Rows)" },
     ],
     "focus-reset": [
       { src: "/previews/kits/focus-reset/1.png", label: "19-Page PDF Cover" },
@@ -334,6 +338,8 @@ function getKitGalleryShots(slug: string): { src: string; label: string }[] {
       { src: "/previews/kits/focus-reset/3.png", label: "Habit Loop & Sleep" },
       { src: "/previews/kits/focus-reset/4.png", label: "30-Day Missions Table" },
       { src: "/previews/kits/focus-reset/5.png", label: "Lockout Playbook" },
+      { src: "/previews/kits/focus-reset/web.png", label: "Interactive Web Vault" },
+      { src: "/previews/kits/focus-reset/csv.png", label: "Raw CSV (45 Rows)" },
     ],
     "creator-deal-kit": [
       { src: "/previews/kits/creator-deal-kit/1.png", label: "19-Page PDF Cover" },
@@ -341,6 +347,8 @@ function getKitGalleryShots(slug: string): { src: string; label: string }[] {
       { src: "/previews/kits/creator-deal-kit/3.png", label: "Safe Zones & Retention" },
       { src: "/previews/kits/creator-deal-kit/4.png", label: "60 Viral Hooks Table" },
       { src: "/previews/kits/creator-deal-kit/5.png", label: "Script Frameworks" },
+      { src: "/previews/kits/creator-deal-kit/web.png", label: "Interactive Web Vault" },
+      { src: "/previews/kits/creator-deal-kit/csv.png", label: "Raw CSV (89 Rows)" },
     ],
   };
   return map[slug] || [];
@@ -507,12 +515,28 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
       </ul>
     </div>
 
-    <h2 style="margin:28px 0 10px;font-size:22px;">What's in the Box (4 Deliverables Included)</h2>
+    <h2 style="margin:28px 0 10px;font-size:22px;">What's in the Box (4 Full Deliverables Included — Zero Extra Fees)</h2>
+    <div class="grid" style="margin-bottom:18px;">
+      <div class="card" style="padding:14px;border-color:rgba(56,189,248,0.35);">
+        <div>
+          <span class="badge" style="margin-bottom:8px;">DELIVERABLE 01 · INTERACTIVE WEB VAULT + OFFLINE HTML</span>
+          <img src="/previews/kits/${kit.slug}/web.png" alt="Interactive Web Vault" loading="lazy" style="width:100%;height:200px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #334155;cursor:zoom-in;margin-bottom:10px;" onclick="openPdpZoomSrc(this.src, 'Interactive Web Vault & Offline HTML App')" />
+          <p style="margin:0;font-size:13.2px;color:#CBD5E1;line-height:1.5;">Permanent bookmarked <b>Web App</b> + single-file <b>Offline .html download</b> (runs 100% without internet). Includes live search, instant filters, revealable flashcards/drills, calculators, and automatic browser progress saving + JSON backup sync.</p>
+        </div>
+      </div>
+      <div class="card" style="padding:14px;border-color:rgba(74,222,128,0.35);">
+        <div>
+          <span class="badge" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);margin-bottom:8px;">DELIVERABLE 02 · RAW CSV SPREADSHEET</span>
+          <img src="/previews/kits/${kit.slug}/csv.png" alt="Raw CSV Spreadsheet Preview" loading="lazy" style="width:100%;height:200px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #334155;cursor:zoom-in;margin-bottom:10px;" onclick="openPdpZoomSrc(this.src, 'Raw CSV Spreadsheet Pack (Excel / Notion / Anki)')" />
+          <p style="margin:0;font-size:13.2px;color:#CBD5E1;line-height:1.5;">Clean UTF-8 structured <b>.csv file</b> containing every single row of data inside this kit. Import in 1 click into <b>Microsoft Excel, Google Sheets, Notion databases, or Anki flashcards</b> for sorting, filtering, and custom study plans.</p>
+        </div>
+      </div>
+    </div>
     <div class="feat-grid" style="margin-bottom:28px;">
-      <div class="feat"><b>1. Styled A4 PDF Handbook</b><span>Cover page, TOC, color-coded cards, striped tables, real Wikimedia &amp; 300-DPI diagrams. Opens natively on Android, iPhone &amp; Laptop.</span></div>
-      <div class="feat"><b>2. Interactive Web Vault</b><span>Permanent bookmarked web app with live search, filters, flashcard drills, calculators &amp; localStorage progress tracking.</span></div>
-      <div class="feat"><b>3. Offline HTML App</b><span>Single-file interactive download that works 100% without internet on your laptop.</span></div>
-      <div class="feat"><b>4. Raw CSV Spreadsheet</b><span>Import straight into Excel, Google Sheets, Notion, or Anki for custom revision.</span></div>
+      <div class="feat"><b>1. Styled A4 PDF Handbook</b><span>Cover page, TOC, color-coded cards, striped tables, real Wikimedia &amp; 300-DPI diagrams. Opens natively on Android, iPhone &amp; Laptop — ready to print or annotate.</span></div>
+      <div class="feat"><b>2. Interactive Web Vault</b><span>Bookmark once for lifetime browser access. Live search, subject/topic filters, flashcards, timers, calculators &amp; personal mistake/progress logs.</span></div>
+      <div class="feat"><b>3. Offline HTML App</b><span>Download one self-contained .html file to your laptop or phone. Works 100% offline during flights, library sessions, or exam-hall prep.</span></div>
+      <div class="feat"><b>4. Raw CSV Spreadsheet</b><span>Open every entry in Excel, Google Sheets, Notion, or Anki so you own the raw structured knowledge base forever.</span></div>
     </div>
 
     <h2 style="margin:28px 0 10px;font-size:22px;">Why This Beats Free YouTube &amp; Random Notes</h2>

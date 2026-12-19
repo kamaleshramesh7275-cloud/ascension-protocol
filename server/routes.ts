@@ -978,6 +978,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <a class="btn-outline" style="padding:7px 14px;font-size:12.5px;text-decoration:none;" href="/creator-deal-kit">Creator Vault</a>
       <a class="btn-outline" style="padding:7px 14px;font-size:12.5px;text-decoration:none;border-color:#38BDF8;color:#38BDF8;" href="#notion-top">Notion Templates &darr;</a>
     </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:0 auto 24px;">
+      <div class="val-card" style="padding:14px;"><h3>1. Visual A4 PDF Handbook</h3><p style="font-size:12.5px;margin:4px 0 0;">Styled cover, TOC, color-coded cards, striped tables &amp; real diagrams. Print or read on phone &amp; laptop.</p></div>
+      <div class="val-card" style="padding:14px;"><h3>2. Interactive Web Vault</h3><p style="font-size:12.5px;margin:4px 0 0;">Live search, topic filters, flashcards, timers, calculators &amp; auto-saved browser progress forever.</p></div>
+      <div class="val-card" style="padding:14px;"><h3>3. Offline HTML App</h3><p style="font-size:12.5px;margin:4px 0 0;">Single-file download that runs 100% without internet — zero logins, zero subscriptions.</p></div>
+      <div class="val-card" style="padding:14px;"><h3>4. Raw CSV Spreadsheet</h3><p style="font-size:12.5px;margin:4px 0 0;">Every single row ready for 1-click import into Excel, Google Sheets, Notion, or Anki.</p></div>
+    </div>
     <div id="kitsGrid" style="display:grid;gap:22px;margin-bottom:44px;"></div>
 
     <div class="section-head" id="notion-top" style="padding-top:26px;border-top:1px solid rgba(255,255,255,0.08);">
@@ -1438,10 +1444,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         var kGrid = document.getElementById("kitsGrid");
         if (!kGrid) return;
         var SHOTS = {
-          "neet-kit": ["1.png","2.png","3.png","4.png","5.png"],
-          "dsa-kit": ["1.png","2.png","3.png","4.png","5.png"],
-          "focus-reset": ["1.png","2.png","3.png","4.png","5.png"],
-          "creator-deal-kit": ["1.png","2.png","3.png","4.png","5.png"]
+          "neet-kit": ["1.png","2.png","3.png","4.png","web.png","csv.png"],
+          "dsa-kit": ["1.png","2.png","3.png","4.png","web.png","csv.png"],
+          "focus-reset": ["1.png","2.png","3.png","4.png","web.png","csv.png"],
+          "creator-deal-kit": ["1.png","2.png","3.png","4.png","web.png","csv.png"]
+        };
+        var SPECS = {
+          "neet-kit": "91-Page PDF · 8 Real Diagrams · Interactive Flashcard Web App · Offline HTML · 228-Row CSV",
+          "dsa-kit": "28-Page PDF · 6 Architecture Diagrams · Pattern Filter Web App · Offline HTML · 75-Row CSV",
+          "focus-reset": "19-Page PDF · 4 Neuroscience Charts · Daily Tracker Web App · Offline HTML · 45-Row CSV",
+          "creator-deal-kit": "19-Page PDF · 4 Studio/Retention Guides · Script Bank Web App · Offline HTML · 89-Row CSV"
         };
         (data.kits || []).forEach(function(k, kIdx) {
           var sym = k.symbol || "\u20B9";
@@ -1452,8 +1464,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           card.className = "card";
           card.style.cssText = "padding:0;overflow:hidden;border-color:rgba(56,189,248,0.28);";
           var thumbsHtml = list.map(function(src, i) {
-            return '<button type="button" data-main="' + mainId + '" data-src="' + src + '" onclick="swapKitShot(this)" style="flex:1;min-width:48px;background:#fff;border:2px solid ' + (i === 0 ? '#38BDF8' : '#1E293B') + ';border-radius:7px;padding:2px;cursor:pointer;">' +
-              '<img src="' + src + '" alt="Preview ' + (i+1) + '" style="width:100%;height:50px;object-fit:cover;object-position:top;display:block;border-radius:4px;" />' +
+            var lbl = src.indexOf('web.png') !== -1 ? 'WEB' : (src.indexOf('csv.png') !== -1 ? 'CSV' : ('P' + (i+1)));
+            return '<button type="button" data-main="' + mainId + '" data-src="' + src + '" onclick="swapKitShot(this)" title="' + lbl + '" style="flex:1;min-width:44px;background:#fff;border:2px solid ' + (i === 0 ? '#38BDF8' : '#1E293B') + ';border-radius:7px;padding:2px;cursor:pointer;position:relative;">' +
+              '<img src="' + src + '" alt="' + lbl + '" style="width:100%;height:46px;object-fit:cover;object-position:top;display:block;border-radius:4px;" />' +
+              '<span style="position:absolute;bottom:2px;left:2px;right:2px;background:rgba(15,23,42,.82);color:#fff;font-size:9px;font-weight:800;border-radius:3px;line-height:1.25;">' + lbl + '</span>' +
             '</button>';
           }).join("");
           card.innerHTML =
@@ -1471,7 +1485,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     '<span class="db-chip" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">4 FORMATS · PDF + WEB + CSV</span>' +
                   '</div>' +
                   '<h2 style="margin:4px 0 6px;font-size:22px;line-height:1.25;"><a href="/' + k.slug + '" style="color:#F8FAFC;text-decoration:none;">' + k.name + '</a></h2>' +
-                  '<p class="desc" style="margin:0 0 10px;">' + k.tagline + '</p>' +
+                  '<p class="desc" style="margin:0 0 8px;">' + k.tagline + '</p>' +
+                  '<div style="font-size:11.5px;font-weight:700;color:#7DD3FC;background:#071324;border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:6px 10px;margin-bottom:10px;">' + (SPECS[k.slug] || 'PDF + Web Vault + Offline HTML + Raw CSV') + '</div>' +
                   '<div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#4ADE80;margin-bottom:6px;">ABOUT THIS KIT:</div>' +
                   '<ul style="margin:0;padding-left:18px;font-size:13.2px;line-height:1.5;">' + (k.features || []).slice(0, 5).map(function(f) { return '<li style="margin-bottom:4px;"><b>' + f.title + ':</b> <span style="color:#94A3B8;">' + f.desc + '</span></li>'; }).join('') + '</ul>' +
                 '</div>' +
