@@ -1457,7 +1457,8 @@ function renderUnlockedKitPage(kit: KitMeta, orderId: string, sig: string, isOff
   else body = renderCreatorVault();
 
   body += renderExpandedBonusSections(kit.slug);
-  body += renderVisualGallery(kit.slug, isOfflineExport);
+  // Note: High-resolution reference diagrams are embedded exclusively inside the downloadable PDF Handbook
+  // so the Web Vault & Offline HTML stay ultra-fast with zero broken images.
 
   const pdfHref = `/kit/${kit.slug}/pdf?order=${encodeURIComponent(orderId)}&sig=${encodeURIComponent(sig)}`;
   const htmlHref = `/kit/${kit.slug}/download?order=${encodeURIComponent(orderId)}&sig=${encodeURIComponent(sig)}`;
