@@ -312,10 +312,47 @@ export function renderKitsHub(req: Request): string {
 </html>`;
 }
 
+function getKitGalleryShots(slug: string): { src: string; label: string }[] {
+  const map: Record<string, { src: string; label: string }[]> = {
+    "neet-kit": [
+      { src: "/previews/kits/neet-kit/1.png", label: "91-Page PDF Cover" },
+      { src: "/previews/kits/neet-kit/2.png", label: "Trap vs Fact Cards" },
+      { src: "/previews/kits/neet-kit/3.png", label: "Nephron & Heart Plate" },
+      { src: "/previews/kits/neet-kit/4.png", label: "Hormones & Enzymes" },
+      { src: "/previews/kits/neet-kit/5.png", label: "O2 & Enzyme Plots" },
+    ],
+    "dsa-kit": [
+      { src: "/previews/kits/dsa-kit/1.png", label: "28-Page PDF Cover" },
+      { src: "/previews/kits/dsa-kit/2.png", label: "Big-O & Trees Plate" },
+      { src: "/previews/kits/dsa-kit/3.png", label: "BFS/DFS & Hash Table" },
+      { src: "/previews/kits/dsa-kit/4.png", label: "20 DSA Patterns Table" },
+      { src: "/previews/kits/dsa-kit/5.png", label: "Sys Design & B-Tree" },
+    ],
+    "focus-reset": [
+      { src: "/previews/kits/focus-reset/1.png", label: "19-Page PDF Cover" },
+      { src: "/previews/kits/focus-reset/2.png", label: "Dopamine & Ultradian" },
+      { src: "/previews/kits/focus-reset/3.png", label: "Habit Loop & Sleep" },
+      { src: "/previews/kits/focus-reset/4.png", label: "30-Day Missions Table" },
+      { src: "/previews/kits/focus-reset/5.png", label: "Lockout Playbook" },
+    ],
+    "creator-deal-kit": [
+      { src: "/previews/kits/creator-deal-kit/1.png", label: "19-Page PDF Cover" },
+      { src: "/previews/kits/creator-deal-kit/2.png", label: "Lighting & Thirds" },
+      { src: "/previews/kits/creator-deal-kit/3.png", label: "Safe Zones & Retention" },
+      { src: "/previews/kits/creator-deal-kit/4.png", label: "60 Viral Hooks Table" },
+      { src: "/previews/kits/creator-deal-kit/5.png", label: "Script Frameworks" },
+    ],
+  };
+  return map[slug] || [];
+}
+
 function renderKitLanding(req: Request, kit: KitMeta): string {
   const p = getDisplayPricing(req, kit);
   const pct = Math.round((1 - p.price / p.anchor) * 100);
   const previewCountry = typeof req.query?.country === "string" ? req.query.country.trim().toUpperCase() : "";
+  const shots = getKitGalleryShots(kit.slug);
+  const mainShot = shots[0]?.src || "";
+  const otherKits = Object.values(KIT_CATALOG).filter((k) => k.slug !== kit.slug);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -327,16 +364,53 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
   <meta name="keywords" content="${escapeHtml(kit.seoKeywords)}" />
   <link rel="canonical" href="https://ascensions.in/${kit.slug}" />
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <style>${SHARED_CSS}</style>
+  <style>
+    ${SHARED_CSS}
+    .pdp-crumbs { font-size: 12.5px; color: #94A3B8; margin: 4px 0 18px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .pdp-crumbs a { color: #7DD3FC; text-decoration:none; }
+    .pdp-crumbs a:hover { text-decoration:underline; }
+    .pdp-hero { display:grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.05fr) 330px; gap: 24px; align-items: start; margin-bottom: 34px; }
+    .pdp-gallery { display:grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items:start; }
+    .pdp-thumbs { display:flex; flex-direction:column; gap:10px; }
+    .pdp-thumb { background:#fff; border:2px solid #1E293B; border-radius:8px; padding:3px; cursor:pointer; overflow:hidden; transition:border-color .15s, transform .15s; }
+    .pdp-thumb img { width:100%; height:72px; object-fit:cover; object-position:top; display:block; border-radius:4px; }
+    .pdp-thumb.active, .pdp-thumb:hover { border-color:#38BDF8; transform:translateY(-1px); }
+    .pdp-stage { background:#FFFFFF; border:1px solid #334155; border-radius:14px; padding:10px; cursor:zoom-in; position:relative; }
+    .pdp-stage img { width:100%; max-height:540px; object-fit:contain; display:block; border-radius:8px; }
+    .pdp-stage-cap { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,.86); color:#F8FAFC; font-size:11.5px; font-weight:700; padding:4px 12px; border-radius:999px; white-space:nowrap; }
+    .pdp-buybox { position:sticky; top:76px; background:#0B1220; border:1px solid #334155; border-radius:16px; padding:20px; box-shadow:0 16px 40px rgba(0,0,0,.35); }
+    .pdp-meta-strip { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 16px; }
+    .pdp-meta-pill { font-size:11.5px; font-weight:700; color:#E2E8F0; background:#1E293B; border:1px solid #334155; padding:5px 10px; border-radius:8px; }
+    .pdp-bullets { margin:0; padding-left:18px; color:#E2E8F0; font-size:14px; line-height:1.58; }
+    .pdp-bullets li { margin-bottom:7px; }
+    .look-inside-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin:14px 0 32px; }
+    .look-card { background:#0B1220; border:1px solid #1E293B; border-radius:12px; padding:10px; cursor:zoom-in; }
+    .look-card img { width:100%; height:230px; object-fit:cover; object-position:top; background:#fff; border-radius:8px; display:block; }
+    .look-card b { display:block; margin-top:8px; font-size:12.5px; color:#7DD3FC; text-align:center; }
+    .mobile-buybar { display:none; }
+    @media (max-width: 1024px) {
+      .pdp-hero { grid-template-columns: 1fr; }
+      .pdp-buybox { position:static; }
+      .pdp-gallery { grid-template-columns: 1fr; }
+      .pdp-thumbs { flex-direction:row; overflow-x:auto; order:2; }
+      .pdp-thumb { min-width:68px; flex:0 0 68px; }
+      .pdp-thumb img { height:62px; }
+      .pdp-stage { order:1; }
+    }
+    @media (max-width: 680px) {
+      body { padding-bottom: 76px; }
+      .mobile-buybar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:999; background:#0B1220; border-top:1px solid #334155; padding:10px 14px; align-items:center; justify-content:space-between; gap:12px; }
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="/kits" class="brand"><span class="dot"></span> ASCENSION PRO KITS</a>
+      <a href="/templates" class="brand"><span class="dot"></span> ASCENSION STORE</a>
       <nav class="nav">
-        <a href="/kits">All Kits</a>
-        <a href="/templates">Notion OS</a>
-        <a href="#checkout" class="keep" style="color:#4ADE80;font-weight:800;">Unlock ${p.sym}${p.price}</a>
+        <a href="/templates">All Kits &amp; Store</a>
+        <a href="/kits">Compare Kits</a>
+        <a href="#checkout" class="keep" style="color:#4ADE80;font-weight:800;">Buy ${p.sym}${p.price}</a>
       </nav>
     </div>
   </header>
@@ -352,10 +426,79 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
       </div>
     </div>
 
-    <span class="badge">${escapeHtml(kit.badge)}</span>
-    <h1>${escapeHtml(kit.problemHeadline)}</h1>
-    <p class="lead">${escapeHtml(kit.name)} — ${escapeHtml(kit.tagline)}.</p>
-    <p style="font-size:13.5px;color:#94A3B8;margin-top:-10px;">${escapeHtml(kit.audience)}</p>
+    <div class="pdp-crumbs">
+      <a href="/templates">Store</a> <span>/</span>
+      <a href="/templates#kits-top">Problem-First Kits</a> <span>/</span>
+      <span style="color:#CBD5E1;">${escapeHtml(kit.shortName)}</span>
+    </div>
+
+    <section class="pdp-hero">
+      <div class="pdp-gallery">
+        <div class="pdp-thumbs">
+          ${shots.map((s, idx) => `
+            <button type="button" class="pdp-thumb ${idx === 0 ? "active" : ""}" onclick="setPdpMain(${idx}, this)" title="${escapeHtml(s.label)}">
+              <img src="${s.src}" alt="${escapeHtml(s.label)}" />
+            </button>
+          `).join("")}
+        </div>
+        <div class="pdp-stage" onclick="openPdpZoom()">
+          <img id="pdpMainImg" src="${mainShot}" alt="${escapeHtml(kit.name)}" />
+          <div class="pdp-stage-cap" id="pdpMainCap">${escapeHtml(shots[0]?.label || "Click to zoom")} · Click to zoom</div>
+        </div>
+      </div>
+
+      <div>
+        <span class="badge">${escapeHtml(kit.badge)}</span>
+        <h1 style="font-size:28px;line-height:1.22;margin:10px 0 8px;">${escapeHtml(kit.name)}</h1>
+        <p style="font-size:15px;color:#7DD3FC;font-weight:600;margin:0 0 6px;">${escapeHtml(kit.problemHeadline)}</p>
+        <p style="font-size:13.5px;color:#94A3B8;margin:0 0 12px;">${escapeHtml(kit.tagline)} · ${escapeHtml(kit.audience)}</p>
+
+        <div class="pdp-meta-strip">
+          <span class="pdp-meta-pill">4-in-1 Bundle</span>
+          <span class="pdp-meta-pill">A4 Print-Ready PDF</span>
+          <span class="pdp-meta-pill">Interactive Web Vault</span>
+          <span class="pdp-meta-pill">Offline HTML + CSV</span>
+        </div>
+
+        <h3 style="font-size:15px;margin:14px 0 8px;color:#F8FAFC;">About this kit</h3>
+        <ul class="pdp-bullets">
+          ${kit.features.slice(0, 5).map((f) => `<li><b>${escapeHtml(f.title)}:</b> ${escapeHtml(f.desc)}</li>`).join("")}
+        </ul>
+      </div>
+
+      <aside class="pdp-buybox" id="checkout">
+        <span class="badge" style="color:#4ADE80;border-color:rgba(74,222,128,0.4);margin-bottom:8px;">INSTANT ACCESS · ONE-TIME</span>
+        <div class="price-row" style="margin:6px 0 4px;">
+          <span class="old">${p.sym}${p.anchor}</span>
+          <span class="new">${p.sym}${p.price}</span>
+          <span class="save">-${pct}%</span>
+        </div>
+        <p style="font-size:12.5px;color:#94A3B8;margin:0 0 14px;">${escapeHtml(kit.roiNote)}</p>
+
+        <label for="buyerEmail" style="font-size:12px;font-weight:700;color:#CBD5E1;display:block;margin-bottom:6px;">Delivery email (instant link + backup):</label>
+        <input id="buyerEmail" type="email" placeholder="you@gmail.com" style="margin-bottom:10px;" />
+        <div class="err" id="errMsg"></div>
+        <button id="payBtn" class="btn" style="width:100%;font-size:14.5px;padding:13px;">Buy Now — ${p.sym}${p.price} &rarr;</button>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid #1E293B;font-size:12px;color:#CBD5E1;display:grid;gap:6px;">
+          <div>&#10003; Instant UPI / Card via Razorpay</div>
+          <div>&#10003; Emailed from <b>support@ascensions.in</b></div>
+          <div>&#10003; Works on Android, iPhone &amp; Laptop</div>
+          <div>&#10003; Lifetime ownership &amp; offline PDF</div>
+        </div>
+      </aside>
+    </section>
+
+    <h2 style="margin:12px 0 6px;font-size:24px;">Look Inside — Real Deliverable Screenshots</h2>
+    <p style="margin:0 0 8px;color:#94A3B8;font-size:13.5px;">Click any page to inspect the actual PDF handbook pages you receive immediately after checkout.</p>
+    <div class="look-inside-row">
+      ${shots.map((s) => `
+        <div class="look-card" onclick="openPdpZoomSrc('${s.src}', ${JSON.stringify(s.label)})">
+          <img src="${s.src}" alt="${escapeHtml(s.label)}" loading="lazy" />
+          <b>${escapeHtml(s.label)}</b>
+        </div>
+      `).join("")}
+    </div>
 
     <div class="pain-box">
       <h3>If This Sounds Familiar, You Need This System:</h3>
@@ -364,30 +507,15 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
       </ul>
     </div>
 
-    <h2 style="margin:28px 0 10px;font-size:24px;">Peek Inside — Real Sample From This Kit</h2>
-    <div class="grid" style="margin-bottom:28px;">
-      <div class="card" style="border-color:rgba(56,189,248,0.35);">
-        <div>
-          <span class="badge">${escapeHtml(kit.samplePreview.leftTag)}</span>
-          <h3 style="margin:10px 0 6px;font-size:16px;color:#FCA5A5;">${escapeHtml(kit.samplePreview.leftTitle)}</h3>
-          <p style="margin:0;font-size:13.5px;color:#BBF7D0;">${escapeHtml(kit.samplePreview.leftBody)}</p>
-        </div>
-      </div>
-      <div class="card" style="border-color:rgba(74,222,128,0.35);">
-        <div>
-          <span class="badge" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">${escapeHtml(kit.samplePreview.rightTag)}</span>
-          <h3 style="margin:10px 0 6px;font-size:16px;color:#7DD3FC;">${escapeHtml(kit.samplePreview.rightTitle)}</h3>
-          <p style="margin:0;font-size:13.5px;color:#CBD5E1;">${escapeHtml(kit.samplePreview.rightBody)}</p>
-        </div>
-      </div>
+    <h2 style="margin:28px 0 10px;font-size:22px;">What's in the Box (4 Deliverables Included)</h2>
+    <div class="feat-grid" style="margin-bottom:28px;">
+      <div class="feat"><b>1. Styled A4 PDF Handbook</b><span>Cover page, TOC, color-coded cards, striped tables, real Wikimedia &amp; 300-DPI diagrams. Opens natively on Android, iPhone &amp; Laptop.</span></div>
+      <div class="feat"><b>2. Interactive Web Vault</b><span>Permanent bookmarked web app with live search, filters, flashcard drills, calculators &amp; localStorage progress tracking.</span></div>
+      <div class="feat"><b>3. Offline HTML App</b><span>Single-file interactive download that works 100% without internet on your laptop.</span></div>
+      <div class="feat"><b>4. Raw CSV Spreadsheet</b><span>Import straight into Excel, Google Sheets, Notion, or Anki for custom revision.</span></div>
     </div>
 
-    <h2 style="margin:28px 0 10px;font-size:24px;">Everything Unlocked Immediately Inside This Kit</h2>
-    <div class="feat-grid">
-      ${kit.features.map((f) => `<div class="feat"><b>${escapeHtml(f.title)}</b><span>${escapeHtml(f.desc)}</span></div>`).join("")}
-    </div>
-
-    <h2 style="margin:28px 0 10px;font-size:22px;">Why This Is Worth 10x What You Pay Once</h2>
+    <h2 style="margin:28px 0 10px;font-size:22px;">Why This Beats Free YouTube &amp; Random Notes</h2>
     <div class="grid" style="margin-bottom:28px;">
       <div class="card" style="border-color:rgba(239,68,68,0.28);background:rgba(239,68,68,0.05);">
         <div>
@@ -403,35 +531,67 @@ function renderKitLanding(req: Request, kit: KitMeta): string {
       </div>
     </div>
 
-    <div class="card" style="margin-bottom:22px;border-color:rgba(74,222,128,0.35);background:#081612;">
-      <div>
-        <span class="badge" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">4-FORMAT OFFLINE DELIVERY INCLUDED</span>
-        <p style="margin:8px 0 0;font-size:13.5px;color:#CBD5E1;">Immediately after checkout (and via email from <b>support@ascensions.in</b>), you receive: <b>1. Official A4 PDF Handbook</b> (Android/iPhone/Laptop) &middot; <b>2. Offline Interactive HTML App</b> &middot; <b>3. Raw CSV Data Pack</b> &middot; <b>4. Permanent Interactive Web Vault</b>.</p>
-      </div>
+    <h2 style="margin:28px 0 10px;font-size:22px;">Everything Unlocked Inside This Kit</h2>
+    <div class="feat-grid">
+      ${kit.features.map((f) => `<div class="feat"><b>${escapeHtml(f.title)}</b><span>${escapeHtml(f.desc)}</span></div>`).join("")}
     </div>
 
-    <div class="checkout-box" id="checkout">
-      <span class="badge" style="margin-bottom:8px;">INSTANT ACCESS · LIFETIME OWNERSHIP</span>
-      <h2 style="margin:4px 0 6px;font-size:22px;">${escapeHtml(kit.name)}</h2>
-      <div class="price-row">
-        <span class="old">${p.sym}${p.anchor}</span>
-        <span class="new">${p.sym}${p.price}</span>
-        <span class="save">SAVE ${pct}% · ONE-TIME</span>
-      </div>
-      <p style="font-size:13px;color:#94A3B8;margin:0 0 14px;">${escapeHtml(kit.roiNote)}</p>
-      <label style="font-size:12.5px;font-weight:700;color:#CBD5E1;display:block;margin-bottom:6px;">Enter your email for instant delivery + backup link:</label>
-      <input id="buyerEmail" type="email" placeholder="you@gmail.com" />
-      <div class="err" id="errMsg"></div>
-      <button id="payBtn" class="btn" style="width:100%;font-size:15px;padding:14px;">Unlock Complete Kit Now (${p.sym}${p.price}) &rarr;</button>
-      <p style="font-size:12px;color:#94A3B8;margin:10px 0 0;text-align:center;">Instant UPI / Card via Razorpay &middot; Opens on phone &amp; laptop immediately</p>
-    </div>
-
-    <h2 style="margin:36px 0 14px;font-size:22px;">Frequently Asked Questions</h2>
+    <h2 style="margin:34px 0 12px;font-size:22px;">Frequently Asked Questions</h2>
     ${kit.faqs.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p style="margin:8px 0 0;color:#94A3B8;font-size:14px;">${escapeHtml(f.a)}</p></details>`).join("")}
+
+    <h2 style="margin:34px 0 12px;font-size:22px;">Compare Other Problem-First Kits</h2>
+    <div class="feat-grid" style="margin-bottom:24px;">
+      ${otherKits.map((ok) => {
+        const op = getDisplayPricing(req, ok);
+        const oshot = getKitGalleryShots(ok.slug)[0]?.src || "";
+        return `
+          <a href="/${ok.slug}" class="feat" style="text-decoration:none;display:flex;flex-direction:column;gap:8px;">
+            ${oshot ? `<img src="${oshot}" alt="${escapeHtml(ok.shortName)}" loading="lazy" style="width:100%;height:170px;object-fit:cover;object-position:top;background:#fff;border-radius:8px;" />` : ""}
+            <b>${escapeHtml(ok.shortName)} — ${op.sym}${op.price}</b>
+            <span style="font-size:12.5px;">${escapeHtml(ok.tagline)}</span>
+          </a>
+        `;
+      }).join("")}
+    </div>
+
     ${FOOTER_HTML}
   </main>
 
+  <div class="mobile-buybar">
+    <div>
+      <div style="font-size:11px;color:#94A3B8;text-decoration:line-through;">${p.sym}${p.anchor}</div>
+      <div style="font-size:18px;font-weight:900;color:#4ADE80;line-height:1;">${p.sym}${p.price} <span style="font-size:11px;color:#FBBF24;">(-${pct}%)</span></div>
+    </div>
+    <a href="#checkout" class="btn" style="padding:10px 18px;font-size:13.5px;">Buy Now &rarr;</a>
+  </div>
+
+  <div id="pdpZoom" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.94);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:18px;" onclick="this.style.display='none'">
+    <div id="pdpZoomCap" style="color:#F8FAFC;font-weight:700;font-size:15px;"></div>
+    <img id="pdpZoomImg" src="" alt="" style="max-width:96vw;max-height:84vh;background:#fff;border-radius:10px;padding:6px;" />
+    <span style="color:#94A3B8;font-size:12px;">Click anywhere to close</span>
+  </div>
+
   <script>
+    var PDP_SHOTS = ${JSON.stringify(shots)};
+    var PDP_CUR = 0;
+    function setPdpMain(idx, el) {
+      PDP_CUR = idx;
+      var s = PDP_SHOTS[idx];
+      if (!s) return;
+      document.getElementById('pdpMainImg').src = s.src;
+      document.getElementById('pdpMainCap').textContent = s.label + ' · Click to zoom';
+      document.querySelectorAll('.pdp-thumb').forEach(function(b){ b.classList.remove('active'); });
+      if (el) el.classList.add('active');
+    }
+    function openPdpZoom() {
+      var s = PDP_SHOTS[PDP_CUR];
+      if (s) openPdpZoomSrc(s.src, s.label);
+    }
+    function openPdpZoomSrc(src, cap) {
+      document.getElementById('pdpZoomImg').src = src;
+      document.getElementById('pdpZoomCap').textContent = cap || '';
+      document.getElementById('pdpZoom').style.display = 'flex';
+    }
     var KIT_ID = ${JSON.stringify(kit.id)};
     var PREVIEW_COUNTRY = ${JSON.stringify(previewCountry)};
     document.getElementById("payBtn").addEventListener("click", async function() {

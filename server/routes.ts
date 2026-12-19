@@ -965,8 +965,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <div class="val-card"><h3>Replaces &#8377;1,800/mo Apps</h3><p>Unifies Habit Tracker, Planner, Error Vault &amp; Cashflow in 1 lifetime OS.</p></div>
     </div>
 
-    <div class="section-head">
-      <div class="tag" style="margin-bottom:10px;">THE SOLUTION · CHOOSE YOUR SYSTEM</div>
+    <div class="section-head" id="kits-top" style="padding-top:10px;">
+      <div class="tag" style="margin-bottom:10px;border-color:rgba(74,222,128,0.4);color:#4ADE80;background:rgba(74,222,128,0.1);">FEATURED BESTSELLERS · ZERO NOTION REQUIRED · PDF + WEB APP</div>
+      <h2>Problem-First Interactive Kits + Visual PDF Handbooks</h2>
+      <p>Real screenshots from inside every deliverable. Click any thumbnail to preview, or open the full Amazon-style product page for complete details.</p>
+    </div>
+    <div id="kitJumpBar" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 auto 22px;">
+      <a class="btn-outline" style="padding:7px 14px;font-size:12.5px;border-color:#4ADE80;color:#4ADE80;text-decoration:none;" href="#kits-top">All 4 Kits</a>
+      <a class="btn-outline" style="padding:7px 14px;font-size:12.5px;text-decoration:none;" href="/neet-kit">NEET 650+</a>
+      <a class="btn-outline" style="padding:7px 14px;font-size:12.5px;text-decoration:none;" href="/dsa-kit">DSA &amp; SDE</a>
+      <a class="btn-outline" style="padding:7px 14px;font-size:12.5px;text-decoration:none;" href="/focus-reset">Focus Reset</a>
+      <a class="btn-outline" style="padding:7px 14px;font-size:12.5px;text-decoration:none;" href="/creator-deal-kit">Creator Vault</a>
+      <a class="btn-outline" style="padding:7px 14px;font-size:12.5px;text-decoration:none;border-color:#38BDF8;color:#38BDF8;" href="#notion-top">Notion Templates &darr;</a>
+    </div>
+    <div id="kitsGrid" style="display:grid;gap:22px;margin-bottom:44px;"></div>
+
+    <div class="section-head" id="notion-top" style="padding-top:26px;border-top:1px solid rgba(255,255,255,0.08);">
+      <div class="tag" style="margin-bottom:10px;">CATEGORY A · SOLO LEVELING NOTION OS</div>
       <h2>Choose Your Rank-S Operating System</h2>
       <p>Click <b>See Inside</b> on any card to inspect real screenshots and every database module before unlocking.</p>
     </div>
@@ -977,13 +992,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       <button class="btn-outline" style="padding:8px 16px;font-size:13px;" onclick="filterTemplates('life', this)">Life &amp; Creators</button>
     </div>
     <div class="grid" id="grid"></div>
-
-    <div class="section-head" id="kits" style="padding-top:18px;border-top:1px solid rgba(255,255,255,0.08);">
-      <div class="tag" style="margin-bottom:10px;border-color:rgba(74,222,128,0.4);color:#4ADE80;background:rgba(74,222,128,0.1);">CATEGORY B · ZERO NOTION REQUIRED · PDF + OFFLINE APP</div>
-      <h2>Problem-First Interactive Kits + Printable PDF Handbooks</h2>
-      <p>Don't want to set up Notion? Every kit below unlocks an <b>Official A4 PDF Handbook</b> (Android/iPhone/Laptop), <b>Offline Interactive HTML</b>, <b>Raw CSV</b> &amp; <b>Permanent Web Vault</b> immediately.</p>
-    </div>
-    <div class="grid" id="kitsGrid"></div>
 
     <div class="section-head" id="worth">
       <div class="tag" style="margin-bottom:10px;border-color:rgba(74,222,128,0.35);color:#4ADE80;background:rgba(74,222,128,0.08);">PRICE VS. VALUE BREAKDOWN</div>
@@ -1429,38 +1437,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
       .then(function(data) {
         var kGrid = document.getElementById("kitsGrid");
         if (!kGrid) return;
-        (data.kits || []).forEach(function(k) {
+        var SHOTS = {
+          "neet-kit": ["1.png","2.png","3.png","4.png","5.png"],
+          "dsa-kit": ["1.png","2.png","3.png","4.png","5.png"],
+          "focus-reset": ["1.png","2.png","3.png","4.png","5.png"],
+          "creator-deal-kit": ["1.png","2.png","3.png","4.png","5.png"]
+        };
+        (data.kits || []).forEach(function(k, kIdx) {
           var sym = k.symbol || "\u20B9";
           var pctOff = Math.round((1 - (k.price / (k.anchorPrice || 1999))) * 100);
+          var list = (SHOTS[k.slug] || []).map(function(f) { return "/previews/kits/" + k.slug + "/" + f; });
+          var mainId = "amzMain_" + kIdx;
           var card = document.createElement("div");
           card.className = "card";
+          card.style.cssText = "padding:0;overflow:hidden;border-color:rgba(56,189,248,0.28);";
+          var thumbsHtml = list.map(function(src, i) {
+            return '<button type="button" data-main="' + mainId + '" data-src="' + src + '" onclick="swapKitShot(this)" style="flex:1;min-width:48px;background:#fff;border:2px solid ' + (i === 0 ? '#38BDF8' : '#1E293B') + ';border-radius:7px;padding:2px;cursor:pointer;">' +
+              '<img src="' + src + '" alt="Preview ' + (i+1) + '" style="width:100%;height:50px;object-fit:cover;object-position:top;display:block;border-radius:4px;" />' +
+            '</button>';
+          }).join("");
           card.innerHTML =
-            '<div class="card-body" style="padding-top:22px;">' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px;padding:20px;align-items:start;">' +
               '<div>' +
-                '<div class="card-top-badges" style="margin-bottom:10px;">' +
-                  '<span class="badge">' + (k.badge || 'PRO KIT') + '</span>' +
-                  '<span class="db-chip" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">4 FORMATS · PDF + WEB</span>' +
-                '</div>' +
-                '<h2 class="card-title"><a href="/' + k.slug + '" style="color:#F8FAFC;text-decoration:none;">' + k.name + '</a></h2>' +
-                '<p class="desc">' + k.tagline + '</p>' +
-                '<div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#4ADE80;margin-bottom:6px;">EVERYTHING INCLUDED INSIDE:</div>' +
-                '<ul>' + (k.features || []).map(function(f) { return '<li><b>' + f.title + ':</b> <span style="color:#94A3B8;">' + f.desc + '</span></li>'; }).join('') + '</ul>' +
+                '<a href="/' + k.slug + '" style="display:block;background:#fff;border-radius:12px;padding:8px;border:1px solid #334155;">' +
+                  '<img id="' + mainId + '" src="' + (list[0] || '') + '" alt="' + k.name + '" style="width:100%;height:300px;object-fit:contain;display:block;border-radius:6px;" />' +
+                '</a>' +
+                '<div style="display:flex;gap:8px;margin-top:10px;overflow-x:auto;">' + thumbsHtml + '</div>' +
               '</div>' +
-              '<div>' +
-                '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
-                  '<div class="price-row"><span class="old">' + sym + k.anchorPrice + '</span><span class="new" style="font-size:24px;">' + sym + k.price + '</span></div>' +
-                  '<span class="save-tag">SAVE ' + pctOff + '% · ONE-TIME</span>' +
+              '<div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">' +
+                '<div>' +
+                  '<div class="card-top-badges" style="margin-bottom:8px;">' +
+                    '<span class="badge">' + (k.badge || 'PRO KIT') + '</span>' +
+                    '<span class="db-chip" style="color:#4ADE80;border-color:rgba(74,222,128,0.35);">4 FORMATS · PDF + WEB + CSV</span>' +
+                  '</div>' +
+                  '<h2 style="margin:4px 0 6px;font-size:22px;line-height:1.25;"><a href="/' + k.slug + '" style="color:#F8FAFC;text-decoration:none;">' + k.name + '</a></h2>' +
+                  '<p class="desc" style="margin:0 0 10px;">' + k.tagline + '</p>' +
+                  '<div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#4ADE80;margin-bottom:6px;">ABOUT THIS KIT:</div>' +
+                  '<ul style="margin:0;padding-left:18px;font-size:13.2px;line-height:1.5;">' + (k.features || []).slice(0, 5).map(function(f) { return '<li style="margin-bottom:4px;"><b>' + f.title + ':</b> <span style="color:#94A3B8;">' + f.desc + '</span></li>'; }).join('') + '</ul>' +
                 '</div>' +
-                '<div style="font-size:11.5px;color:#94A3B8;margin-bottom:12px;">' + k.roiNote + '</div>' +
-                '<div class="btn-row">' +
-                  '<a class="btn-outline" href="/' + k.slug + '" style="text-align:center;text-decoration:none;">See Sample &amp; Details</a>' +
-                  '<a class="btn" href="/' + k.slug + '#checkout" style="text-align:center;text-decoration:none;">Unlock for ' + sym + k.price + '</a>' +
+                '<div style="background:#050B16;border:1px solid #1E293B;border-radius:12px;padding:14px;">' +
+                  '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px;flex-wrap:wrap;">' +
+                    '<div class="price-row"><span class="old">' + sym + k.anchorPrice + '</span><span class="new" style="font-size:26px;">' + sym + k.price + '</span></div>' +
+                    '<span class="save-tag">SAVE ' + pctOff + '% · ONE-TIME</span>' +
+                  '</div>' +
+                  '<div style="font-size:11.8px;color:#94A3B8;margin-bottom:12px;">' + k.roiNote + '</div>' +
+                  '<div class="btn-row">' +
+                    '<a class="btn-outline" href="/' + k.slug + '" style="text-align:center;text-decoration:none;">Full Product Page &rarr;</a>' +
+                    '<a class="btn" href="/' + k.slug + '#checkout" style="text-align:center;text-decoration:none;">Buy Now · ' + sym + k.price + '</a>' +
+                  '</div>' +
                 '</div>' +
               '</div>' +
             '</div>';
           kGrid.appendChild(card);
         });
       });
+
+    window.swapKitShot = function(btn) {
+      var mid = btn.getAttribute("data-main");
+      var src = btn.getAttribute("data-src");
+      var img = document.getElementById(mid);
+      if (img && src) img.src = src;
+      if (btn.parentElement) {
+        Array.prototype.forEach.call(btn.parentElement.children, function(b) { b.style.borderColor = "#1E293B"; });
+      }
+      btn.style.borderColor = "#38BDF8";
+    };
 
     fetch("/api/templates/catalog" + (PREVIEW_COUNTRY ? ("?country=" + encodeURIComponent(PREVIEW_COUNTRY)) : ""))
       .then(function(r) { return r.json(); })

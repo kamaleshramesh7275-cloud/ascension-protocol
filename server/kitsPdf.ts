@@ -687,13 +687,13 @@ export function generateKitPdfBuffer(kit: KitMeta, orderId: string): Promise<Buf
         pdfSafe(`${kit.name} — Ascension Protocol`),
         margin,
         24,
-        { width: contentW / 2 }
+        { width: contentW * 0.72, lineBreak: false }
       );
       doc.fillColor('#64748B').font('Helvetica').fontSize(8).text(
         pdfSafe(`Order: ${orderId}`),
-        margin + contentW / 2,
+        margin + contentW * 0.72,
         24,
-        { width: contentW / 2, align: 'right' }
+        { width: contentW * 0.28, align: 'right', lineBreak: false }
       );
       doc.moveTo(margin, 38).lineTo(pageW - margin, 38).lineWidth(0.5).stroke('#CBD5E1');
 
