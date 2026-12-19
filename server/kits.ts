@@ -1378,9 +1378,9 @@ function renderVisualGallery(kitSlug: string, inlineBase64: boolean): string {
           const src = getAssetSrc(a, inlineBase64);
           return `
             <div class="feat" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <b style="font-size:14px;color:#38BDF8;">${escapeHtml(a.title)}</b>
+              <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;">
                 <span class="badge" style="white-space:nowrap;">${escapeHtml(a.category)}</span>
+                <b style="font-size:14.5px;color:#38BDF8;line-height:1.35;">${escapeHtml(a.title)}</b>
               </div>
               <div style="background:#FFFFFF;border-radius:10px;padding:8px;cursor:zoom-in;" onclick="openKitZoom(this.querySelector('img').src, ${JSON.stringify(a.title)})">
                 <img src="${src}" alt="${escapeHtml(a.title)}" loading="lazy" style="width:100%;height:auto;max-height:320px;object-fit:contain;display:block;border-radius:6px;" />
