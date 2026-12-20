@@ -110,7 +110,10 @@ class PersonalSystemState {
     this.leisureCreditsMin = 0,
     this.focusLogs = const [],
     this.aiCallsToday = 0,
+    this.tutorialSeen = false,
   });
+
+  final bool tutorialSeen;
 
   static const int dailyAiLimit = 15;
   final int aiCallsToday;
@@ -168,6 +171,7 @@ class PersonalSystemState {
     int? leisureCreditsMin,
     List<Map<String, dynamic>>? focusLogs,
     int? aiCallsToday,
+    bool? tutorialSeen,
   }) =>
       PersonalSystemState(
         initialized: initialized ?? this.initialized,
@@ -211,6 +215,7 @@ class PersonalSystemState {
         leisureCreditsMin: leisureCreditsMin ?? this.leisureCreditsMin,
         focusLogs: focusLogs ?? this.focusLogs,
         aiCallsToday: aiCallsToday ?? this.aiCallsToday,
+        tutorialSeen: tutorialSeen ?? this.tutorialSeen,
       );
 
   /// Strict real-calendar day lock: unlocks ONLY 1 new day per calendar day since startDateIso.
@@ -378,6 +383,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     List<Map<String, String>> chat = [];
     List<Map<String, String>> jLog = [];
     int fMinToday = 0, fMinTotal = 0, fSessions = 0, fZeroBreach = 0, fLeisure = 0, aiToday = 0;
+    bool tutSeen = false;
     List<Map<String, dynamic>> fLogs = [];
 
     if (rawProg != null && rawProg.isNotEmpty) {
@@ -441,6 +447,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
             .toList();
         final aiDate = (m['aiDateIso'] ?? '').toString();
         aiToday = aiDate == _todayIso() && m['aiCallsToday'] is num ? (m['aiCallsToday'] as num).toInt() : 0;
+        tutSeen = m['tutorialSeen'] == true;
       } catch (_) {}
     }
 
@@ -490,6 +497,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
       leisureCreditsMin: fLeisure,
       focusLogs: fLogs,
       aiCallsToday: aiToday,
+      tutorialSeen: tutSeen,
     );
   }
 
@@ -525,6 +533,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         'focusLogs': state.focusLogs,
         'aiDateIso': _todayIso(),
         'aiCallsToday': state.aiCallsToday,
+        'tutorialSeen': state.tutorialSeen,
         'maxPlankSec': state.maxPlankSec,
         'chestCm': state.chestCm,
         'armCm': state.armCm,
@@ -906,6 +915,12 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     await _persistProgress();
   }
 
+  Future<void> markTutorialSeen() async {
+    if (state.tutorialSeen) return;
+    state = state.copyWith(tutorialSeen: true);
+    await _persistProgress();
+  }
+
   static const String _pradeepGeminiKey = String.fromEnvironment('PRADEEP_GEMINI_KEY');
 
   /// Pradeep-only daily-limited Gemini AI coach (English or Telugu) with graceful offline fallback.
@@ -993,6 +1008,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         'focusLogs': state.focusLogs,
         'aiDateIso': _todayIso(),
         'aiCallsToday': state.aiCallsToday,
+        'tutorialSeen': state.tutorialSeen,
         'maxPlankSec': state.maxPlankSec,
         'weightLog': state.weightLog.map((e) => e.toJson()).toList(),
         'coachLogs': state.coachLogs.map((e) => e.toJson()).toList(),

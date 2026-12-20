@@ -55,6 +55,20 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
   final _askCtrl = TextEditingController();
   final _journalCtrl = TextEditingController();
   CoachLogEntry? _latestAdvice;
+  bool _tutorialChecked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _tutorialChecked) return;
+      _tutorialChecked = true;
+      final ps = ref.read(personalSystemProvider);
+      if (ps.initialized && !ps.tutorialSeen) {
+        _openStepByStepTutorial();
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -142,6 +156,181 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             child: const Text('CONFIRM', style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
+      ),
+    );
+  }
+
+  void _openStepByStepTutorial() {
+    const steps = <Map<String, dynamic>>[
+      {
+        'tab': 0,
+        'icon': Icons.home_rounded,
+        'title': 'Welcome to Your Personal OS',
+        'sub': 'Track your 40 kg → 55 kg weight & 159 → 170 cm height transformation.',
+        'bullets': [
+          '1. Tap Log Weight anytime to auto-update your daily calorie & protein targets.',
+          '2. Watch your 4 Execution Rings & 7-Stat Spider Radar grow every day.',
+          '3. Use Today\'s Command Center to jump straight into Workout or Study Focus.',
+        ],
+      },
+      {
+        'tab': 1,
+        'icon': Icons.fitness_center_rounded,
+        'title': 'Pro Workout Engine',
+        'sub': 'Guided 30-minute home workouts built for beginners.',
+        'bullets': [
+          '1. Tap Complete Next Set + Rest to log your set and auto-start the rest ring.',
+          '2. Tap the tune icon on any exercise to Swap or Level Up (L1–L5) variations.',
+          '3. Busy with school exams? Toggle 10m Exam/Bad-Day Mode or use Streak Shield.',
+        ],
+      },
+      {
+        'tab': 1,
+        'icon': Icons.record_voice_over_rounded,
+        'title': 'Voice Assistant & Gemini AI',
+        'sub': 'Hands-free workout control + 15/day AI Coach.',
+        'bullets': [
+          '1. Tap Speak Command: say "Start", "Log set", "12 reps", "Next", "Form cue", or "Finish".',
+          '2. Use Tempo (1–10 rep pacer), Plank (30s hold), 1.0x speed, and EN/TE audio toggle.',
+          '3. Tap Ask Gemini Voice (15/day) for custom fatigue, diet, or form advice.',
+        ],
+      },
+      {
+        'tab': 2,
+        'icon': Icons.timer_rounded,
+        'title': 'Student Focus Sanctum',
+        'sub': 'Study without phone distraction and earn guilt-free breaks.',
+        'bullets': [
+          '1. Pick a subject (Maths, Science, Coding, Exam Prep) and set a study goal.',
+          '2. Stay inside the app during the timer for a +15 XP Clean Sprint bonus.',
+          '3. Every 2 min of focused study earns 1 min of Guilt-Free Break time.',
+        ],
+      },
+      {
+        'tab': 3,
+        'icon': Icons.restaurant_rounded,
+        'title': 'Daily Coach & Dynamic Fuel',
+        'sub': 'Hit your calorie surplus and sleep recovery every night.',
+        'bullets': [
+          '1. Coach Tab: Complete Nightly Check-In (0–100 Day Score) for +40 XP.',
+          '2. Fuel Tab: Switch Veg / Egg / Non-Veg, tick meals, and tap +250ml Water.',
+          '3. Use Quick Food presets (Banana, Eggs, Mass Shake) to hit your daily target.',
+        ],
+      },
+      {
+        'tab': 5,
+        'icon': Icons.military_tech_rounded,
+        'title': 'Shadows, Ranks & 13 VIP Themes',
+        'sub': 'Level up from E-Rank Recruit to S-Rank Monarch.',
+        'bullets': [
+          '1. Unlock Shadows (Igris, Tank, Iron, Beru) at 14, 30, 60, and 90 days.',
+          '2. Open the Palette icon at the top right anytime to switch between all 13 VIP Themes.',
+          '3. Need this guide again? Tap the (?) icon at the top right anytime!',
+        ],
+      },
+    ];
+
+    int idx = 0;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) {
+          final s = steps[idx];
+          final bullets = s['bullets'] as List<String>;
+          return AlertDialog(
+            backgroundColor: HunterTheme.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: HunterTheme.cyan, width: 1.5),
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(18, 14, 10, 4),
+            title: Row(
+              children: [
+                Text(
+                  'GUIDE · STEP ${idx + 1} OF ${steps.length}',
+                  style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 0.8),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () {
+                    ref.read(personalSystemProvider.notifier).markTutorialSeen();
+                    Navigator.of(ctx).pop();
+                  },
+                  child: Text('Skip', style: TextStyle(color: HunterTheme.textMuted, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: (idx + 1) / steps.length,
+                    minHeight: 5,
+                    backgroundColor: HunterTheme.abyss,
+                    color: HunterTheme.cyan,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: HunterTheme.cyan.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(s['icon'] as IconData, color: HunterTheme.cyanLight, size: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s['title'] as String, style: TextStyle(color: HunterTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 2),
+                          Text(s['sub'] as String, style: TextStyle(color: HunterTheme.textMuted, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ...bullets.map((b) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(b, style: TextStyle(color: HunterTheme.textPrimary, fontSize: 12.8, height: 1.38)),
+                    )),
+              ],
+            ),
+            actions: [
+              if (idx > 0)
+                TextButton(
+                  onPressed: () {
+                    setDlgState(() => idx--);
+                    setState(() => _tab = steps[idx]['tab'] as int);
+                  },
+                  child: const Text('Back'),
+                ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
+                onPressed: () {
+                  if (idx < steps.length - 1) {
+                    setDlgState(() => idx++);
+                    setState(() => _tab = steps[idx]['tab'] as int);
+                  } else {
+                    setState(() => _tab = 0);
+                    ref.read(personalSystemProvider.notifier).markTutorialSeen();
+                    Navigator.of(ctx).pop();
+                  }
+                },
+                child: Text(idx < steps.length - 1 ? 'Next →' : 'Start Leveling Up!', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -392,6 +581,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
           actions: [
+            IconButton(tooltip: 'App Tutorial', icon: Icon(Icons.help_outline_rounded, color: HunterTheme.cyanLight), onPressed: _openStepByStepTutorial),
             IconButton(tooltip: 'VIP All Themes & Fonts', icon: Icon(Icons.palette_outlined, color: HunterTheme.gold), onPressed: _openThemePicker),
             IconButton(tooltip: 'Switch to Normal System', icon: Icon(Icons.swap_horiz, color: HunterTheme.cyanLight), onPressed: () => ref.read(personalSystemProvider.notifier).selectNormalMode()),
           ],
