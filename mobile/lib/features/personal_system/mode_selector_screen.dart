@@ -35,7 +35,7 @@ class _ModeSelectorScreenState extends ConsumerState<ModeSelectorScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Enter your code ONCE (e.g. PRD-2034-8X9K). You will never need to re-enter it unless you explicitly Log Out.',
+                  'Enter your code ONCE (e.g. ABC-1234-XXXX). You will never need to re-enter it unless you explicitly Log Out.',
                   style: TextStyle(color: HunterTheme.textMuted, fontSize: 13),
                 ),
                 const SizedBox(height: 14),
@@ -44,7 +44,7 @@ class _ModeSelectorScreenState extends ConsumerState<ModeSelectorScreen> {
                   textCapitalization: TextCapitalization.characters,
                   style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w700, letterSpacing: 1.2),
                   decoration: InputDecoration(
-                    hintText: 'PRD-XXXX-XXXX',
+                    hintText: 'XXX-XXXX-XXXX',
                     hintStyle: TextStyle(color: HunterTheme.textMuted),
                     filled: true,
                     fillColor: HunterTheme.abyss,
@@ -145,11 +145,11 @@ class _ModeSelectorScreenState extends ConsumerState<ModeSelectorScreen> {
               ),
               const SizedBox(height: 16),
               _buildCard(
-                badge: 'VIP · ALL 10 THEMES UNLOCKED',
+                badge: 'VIP · ALL 13 THEMES UNLOCKED',
                 title: hasCachedBundle ? '${ps.bundle!.profile.clientName}\'s Personal System' : 'Personal System',
                 desc: hasCachedBundle
                     ? 'Your Personal System is already unlocked on this device — tap below to enter instantly (no code needed).'
-                    : 'Enter your private Access Code once to unlock your custom 120-day workouts, Offline Daily Coach, Indian nutrition, Focus Sanctum, Shadows & ALL 10 Themes.',
+                    : 'Enter your private Access Code once to unlock your custom 120-day workouts, Offline Daily Coach, Indian nutrition, Focus Sanctum, Shadows & ALL 13 Themes.',
                 buttonText: hasCachedBundle ? 'Resume Personal System →' : 'Enter Access Code →',
                 color: HunterTheme.cyan,
                 filled: true,

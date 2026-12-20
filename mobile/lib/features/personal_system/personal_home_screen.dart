@@ -781,7 +781,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('PERSONAL HUNTER LICENSE', style: TextStyle(color: HunterTheme.gold, fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                  Text('ALL 10 THEMES VIP', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 10, fontWeight: FontWeight.w800)),
+                  Text('ALL 13 THEMES VIP', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 10, fontWeight: FontWeight.w800)),
                 ],
               ),
               const SizedBox(height: 8),
