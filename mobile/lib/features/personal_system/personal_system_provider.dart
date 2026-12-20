@@ -4,26 +4,66 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api/api_client.dart';
 import 'personal_system_models.dart';
 
+class QuickFoodPreset {
+  final String name;
+  final int kcal;
+  final int protein;
+  const QuickFoodPreset(this.name, this.kcal, this.protein);
+}
+
+const kQuickFoods = <QuickFoodPreset>[
+  QuickFoodPreset('1 Banana', 105, 1),
+  QuickFoodPreset('1 Boiled Egg', 75, 6),
+  QuickFoodPreset('1 Glass Milk', 150, 8),
+  QuickFoodPreset('2 Tbsp Peanuts', 170, 7),
+  QuickFoodPreset('1 Roti / Chapati', 110, 3),
+  QuickFoodPreset('Mass Shake', 520, 18),
+  QuickFoodPreset('1 Cup Dal', 160, 9),
+  QuickFoodPreset('50g Paneer', 145, 9),
+];
+
+const kProteinSwaps = <Map<String, String>>[
+  {'food': 'Soya Chunks (50g dry)', 'protein': '26g', 'cost': '~₹10', 'type': 'Pure Veg'},
+  {'food': 'Boiled Eggs (3 whole)', 'protein': '18g', 'cost': '~₹21', 'type': 'Egg'},
+  {'food': 'Paneer (80g)', 'protein': '15g', 'cost': '~₹32', 'type': 'Pure Veg'},
+  {'food': 'Roasted Chana / Sattu (60g)', 'protein': '13g', 'cost': '~₹12', 'type': 'Pure Veg'},
+  {'food': 'Chicken Breast (100g)', 'protein': '27g', 'cost': '~₹35', 'type': 'Non-Veg'},
+  {'food': 'Thick Dal + Curd Bowl', 'protein': '14g', 'cost': '~₹20', 'type': 'Pure Veg'},
+];
+
 class PersonalSystemState {
   final bool initialized;
   final String? mode; // null | 'normal' | 'personal'
   final bool loading;
   final String? error;
   final PersonalSystemBundle? bundle;
+  final String? startDateIso; // YYYY-MM-DD anchor for strict 1-day/day unlock
   final Set<int> completedDays;
+  final Set<int> shieldedDays;
   final Set<String> tickedMealsToday;
   final Set<String> tickedGrowthToday;
   final Set<String> tickedGroceries;
+  final Set<String> completedSets; // "day:exName:setIdx"
+  final Set<String> tickedWarmups; // "day:idx"
+  final Set<String> tickedCooldowns; // "day:idx"
+  final Map<int, String> dayDifficulty; // 'easy' | 'right' | 'hard'
+  final int waterMlToday;
+  final List<Map<String, dynamic>> extraFoodsToday;
   final String dietPref; // 'veg' | 'egg' | 'nonVeg'
   final int currentDay; // 1..120
   final int freezeShieldsLeft;
   final int maxPushups;
   final int maxSquats;
   final int maxPlankSec;
+  final double? chestCm;
+  final double? armCm;
+  final double? waistCm;
+  final int? measuredHeightCm;
   final int bonusXp;
   final bool vipAllThemesUnlocked;
   final List<WeightEntry> weightLog;
   final List<CoachLogEntry> coachLogs;
+  final List<Map<String, String>> coachChat; // {'role':'user'|'coach','text':...}
   final List<Map<String, String>> journalEntries;
 
   const PersonalSystemState({
@@ -32,20 +72,33 @@ class PersonalSystemState {
     this.loading = false,
     this.error,
     this.bundle,
+    this.startDateIso,
     this.completedDays = const {},
+    this.shieldedDays = const {},
     this.tickedMealsToday = const {},
     this.tickedGrowthToday = const {},
     this.tickedGroceries = const {},
+    this.completedSets = const {},
+    this.tickedWarmups = const {},
+    this.tickedCooldowns = const {},
+    this.dayDifficulty = const {},
+    this.waterMlToday = 0,
+    this.extraFoodsToday = const [],
     this.dietPref = 'egg',
     this.currentDay = 1,
     this.freezeShieldsLeft = 1,
     this.maxPushups = 0,
     this.maxSquats = 0,
     this.maxPlankSec = 0,
+    this.chestCm,
+    this.armCm,
+    this.waistCm,
+    this.measuredHeightCm,
     this.bonusXp = 0,
     this.vipAllThemesUnlocked = false,
     this.weightLog = const [],
     this.coachLogs = const [],
+    this.coachChat = const [],
     this.journalEntries = const [],
   });
 
@@ -58,20 +111,33 @@ class PersonalSystemState {
     bool clearError = false,
     PersonalSystemBundle? bundle,
     bool clearBundle = false,
+    String? startDateIso,
     Set<int>? completedDays,
+    Set<int>? shieldedDays,
     Set<String>? tickedMealsToday,
     Set<String>? tickedGrowthToday,
     Set<String>? tickedGroceries,
+    Set<String>? completedSets,
+    Set<String>? tickedWarmups,
+    Set<String>? tickedCooldowns,
+    Map<int, String>? dayDifficulty,
+    int? waterMlToday,
+    List<Map<String, dynamic>>? extraFoodsToday,
     String? dietPref,
     int? currentDay,
     int? freezeShieldsLeft,
     int? maxPushups,
     int? maxSquats,
     int? maxPlankSec,
+    double? chestCm,
+    double? armCm,
+    double? waistCm,
+    int? measuredHeightCm,
     int? bonusXp,
     bool? vipAllThemesUnlocked,
     List<WeightEntry>? weightLog,
     List<CoachLogEntry>? coachLogs,
+    List<Map<String, String>>? coachChat,
     List<Map<String, String>>? journalEntries,
   }) =>
       PersonalSystemState(
@@ -80,26 +146,82 @@ class PersonalSystemState {
         loading: loading ?? this.loading,
         error: clearError ? null : (error ?? this.error),
         bundle: clearBundle ? null : (bundle ?? this.bundle),
+        startDateIso: startDateIso ?? this.startDateIso,
         completedDays: completedDays ?? this.completedDays,
+        shieldedDays: shieldedDays ?? this.shieldedDays,
         tickedMealsToday: tickedMealsToday ?? this.tickedMealsToday,
         tickedGrowthToday: tickedGrowthToday ?? this.tickedGrowthToday,
         tickedGroceries: tickedGroceries ?? this.tickedGroceries,
+        completedSets: completedSets ?? this.completedSets,
+        tickedWarmups: tickedWarmups ?? this.tickedWarmups,
+        tickedCooldowns: tickedCooldowns ?? this.tickedCooldowns,
+        dayDifficulty: dayDifficulty ?? this.dayDifficulty,
+        waterMlToday: waterMlToday ?? this.waterMlToday,
+        extraFoodsToday: extraFoodsToday ?? this.extraFoodsToday,
         dietPref: dietPref ?? this.dietPref,
         currentDay: currentDay ?? this.currentDay,
         freezeShieldsLeft: freezeShieldsLeft ?? this.freezeShieldsLeft,
         maxPushups: maxPushups ?? this.maxPushups,
         maxSquats: maxSquats ?? this.maxSquats,
         maxPlankSec: maxPlankSec ?? this.maxPlankSec,
+        chestCm: chestCm ?? this.chestCm,
+        armCm: armCm ?? this.armCm,
+        waistCm: waistCm ?? this.waistCm,
+        measuredHeightCm: measuredHeightCm ?? this.measuredHeightCm,
         bonusXp: bonusXp ?? this.bonusXp,
         vipAllThemesUnlocked: vipAllThemesUnlocked ?? this.vipAllThemesUnlocked,
         weightLog: weightLog ?? this.weightLog,
         coachLogs: coachLogs ?? this.coachLogs,
+        coachChat: coachChat ?? this.coachChat,
         journalEntries: journalEntries ?? this.journalEntries,
       );
+
+  /// Strict real-calendar day lock: unlocks ONLY 1 new day per calendar day since startDateIso.
+  int get maxUnlockedDay {
+    if (startDateIso == null || startDateIso!.isEmpty) return 1;
+    final parsed = DateTime.tryParse(startDateIso!);
+    if (parsed == null) return 1;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final start = DateTime(parsed.year, parsed.month, parsed.day);
+    final diff = today.difference(start).inDays;
+    return (diff + 1).clamp(1, 120);
+  }
+
+  bool isDayLocked(int day) => day > maxUnlockedDay;
 
   double get latestWeightKg {
     if (weightLog.isNotEmpty) return weightLog.first.kg;
     return bundle?.profile.currentWeightKg ?? 40.0;
+  }
+
+  double get weightGainedKg => latestWeightKg - (bundle?.profile.currentWeightKg ?? 40.0);
+
+  /// Dynamic weight-scaled daily calorie & protein targets (updates automatically as he gains!)
+  int get dynamicKcalTarget => (latestWeightKg * 48 + 380).round();
+  int get dynamicProteinTarget => (latestWeightKg * 1.85).round();
+  int get waterTargetMl => ((bundle?.profile.waterTargetLiters ?? 2.8) * 1000).round();
+
+  int get consumedKcal {
+    int sum = 0;
+    for (final m in bundle?.mealPlan ?? const <MealSlot>[]) {
+      if (tickedMealsToday.contains(m.time)) sum += m.kcal;
+    }
+    for (final f in extraFoodsToday) {
+      sum += (f['kcal'] is num) ? (f['kcal'] as num).toInt() : 0;
+    }
+    return sum;
+  }
+
+  int get consumedProtein {
+    int sum = 0;
+    for (final m in bundle?.mealPlan ?? const <MealSlot>[]) {
+      if (tickedMealsToday.contains(m.time)) sum += m.protein;
+    }
+    for (final f in extraFoodsToday) {
+      sum += (f['protein'] is num) ? (f['protein'] as num).toInt() : 0;
+    }
+    return sum;
   }
 
   int get totalXp =>
@@ -128,9 +250,25 @@ class PersonalSystemState {
     final d = completedDays.length;
     return [
       {'name': 'Igris', 'reqDays': 14, 'buff': 'Pushup Form Mastery', 'unlocked': d >= 14},
-      {'name': 'Tank', 'reqDays': 30, 'buff': 'Steady Lean-Gain Discipline', 'unlocked': d >= 30},
+      {'name': 'Tank', 'reqDays': 30, 'buff': 'Lean-Gain Discipline', 'unlocked': d >= 30},
       {'name': 'Iron', 'reqDays': 60, 'buff': 'Core & Posture Armor', 'unlocked': d >= 60},
       {'name': 'Beru', 'reqDays': 90, 'buff': 'Peak 120-Day Momentum', 'unlocked': d >= 90},
+    ];
+  }
+
+  List<Map<String, dynamic>> get badges {
+    final d = completedDays.length;
+    final g = weightGainedKg;
+    return [
+      {'title': 'First Step', 'sub': 'Day 1 done', 'unlocked': d >= 1},
+      {'title': 'Iron Will', 'sub': '7 days done', 'unlocked': d >= 7},
+      {'title': 'Igris', 'sub': '14 days done', 'unlocked': d >= 14},
+      {'title': 'Tank', 'sub': '30 days done', 'unlocked': d >= 30},
+      {'title': '+2 kg Gain', 'sub': 'Steady surplus', 'unlocked': g >= 2.0},
+      {'title': 'Iron', 'sub': '60 days done', 'unlocked': d >= 60},
+      {'title': '+5 kg Gain', 'sub': 'Major growth', 'unlocked': g >= 5.0},
+      {'title': 'Beru', 'sub': '90 days done', 'unlocked': d >= 90},
+      {'title': 'S-Rank', 'sub': '120 days', 'unlocked': d >= 115},
     ];
   }
 
@@ -143,7 +281,7 @@ class PersonalSystemState {
         : coachLogs.take(7).fold<double>(0, (a, b) => a + b.sleepH) / coachLogs.take(7).length;
     return {
       'STR': (15 + completedDays.length * 2 + maxPushups).clamp(0, 100),
-      'VIT': (20 + tickedMealsToday.length * 11).clamp(0, 100),
+      'VIT': (15 + ((consumedKcal / dynamicKcalTarget) * 85).round()).clamp(0, 100),
       'SLP': ((avgSleep / 9.0) * 100).round().clamp(0, 100),
       'PST': (20 + tickedGrowthToday.length * 13).clamp(0, 100),
       'FOC': (20 + coachLogs.length * 8 + journalEntries.length * 5).clamp(0, 100),
@@ -160,7 +298,12 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
 
   static const _kMode = 'ps_mode_v1';
   static const _kBundle = 'ps_bundle_v1';
-  static const _kProgress = 'ps_progress_v1';
+  static const _kProgress = 'ps_progress_v2';
+
+  static String _todayIso() {
+    final n = DateTime.now();
+    return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+  }
 
   Future<void> _hydrate() async {
     final prefs = await SharedPreferences.getInstance();
@@ -172,32 +315,63 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         bundle = PersonalSystemBundle.fromJson(jsonDecode(rawBundle) as Map<String, dynamic>);
       } catch (_) {}
     }
+
     final rawProg = prefs.getString(_kProgress);
+    String startIso = _todayIso();
     Set<int> days = {};
+    Set<int> shielded = {};
     Set<String> meals = {};
     Set<String> growth = {};
     Set<String> groceries = {};
+    Set<String> sets = {};
+    Set<String> warmups = {};
+    Set<String> cooldowns = {};
+    Map<int, String> diffs = {};
+    int waterMl = 0;
+    List<Map<String, dynamic>> extraFoods = [];
     String diet = 'egg';
     int curDay = 1;
     int shields = 1;
     int push = 0, squat = 0, plank = 0, bonus = 0;
+    double? chest, arm, waist;
+    int? hCm;
     List<WeightEntry> wLog = [];
     List<CoachLogEntry> cLog = [];
+    List<Map<String, String>> chat = [];
     List<Map<String, String>> jLog = [];
 
     if (rawProg != null && rawProg.isNotEmpty) {
       try {
         final m = jsonDecode(rawProg) as Map<String, dynamic>;
+        startIso = (m['startDateIso'] ?? _todayIso()).toString();
         days = ((m['completedDays'] as List?) ?? []).map((e) => (e as num).toInt()).toSet();
+        shielded = ((m['shieldedDays'] as List?) ?? []).map((e) => (e as num).toInt()).toSet();
         meals = ((m['tickedMealsToday'] as List?) ?? []).map((e) => e.toString()).toSet();
         growth = ((m['tickedGrowthToday'] as List?) ?? []).map((e) => e.toString()).toSet();
         groceries = ((m['tickedGroceries'] as List?) ?? []).map((e) => e.toString()).toSet();
+        sets = ((m['completedSets'] as List?) ?? []).map((e) => e.toString()).toSet();
+        warmups = ((m['tickedWarmups'] as List?) ?? []).map((e) => e.toString()).toSet();
+        cooldowns = ((m['tickedCooldowns'] as List?) ?? []).map((e) => e.toString()).toSet();
+        if (m['dayDifficulty'] is Map) {
+          (m['dayDifficulty'] as Map).forEach((k, v) {
+            final di = int.tryParse(k.toString());
+            if (di != null) diffs[di] = v.toString();
+          });
+        }
+        waterMl = (m['waterMlToday'] is num) ? (m['waterMlToday'] as num).toInt() : 0;
+        extraFoods = ((m['extraFoodsToday'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
         diet = (m['dietPref'] ?? 'egg').toString();
         curDay = (m['currentDay'] is num) ? (m['currentDay'] as num).toInt() : 1;
         shields = (m['freezeShieldsLeft'] is num) ? (m['freezeShieldsLeft'] as num).toInt() : 1;
         push = (m['maxPushups'] is num) ? (m['maxPushups'] as num).toInt() : 0;
         squat = (m['maxSquats'] is num) ? (m['maxSquats'] as num).toInt() : 0;
         plank = (m['maxPlankSec'] is num) ? (m['maxPlankSec'] as num).toInt() : 0;
+        chest = (m['chestCm'] is num) ? (m['chestCm'] as num).toDouble() : null;
+        arm = (m['armCm'] is num) ? (m['armCm'] as num).toDouble() : null;
+        waist = (m['waistCm'] is num) ? (m['waistCm'] as num).toDouble() : null;
+        hCm = (m['measuredHeightCm'] is num) ? (m['measuredHeightCm'] as num).toInt() : null;
         bonus = (m['bonusXp'] is num) ? (m['bonusXp'] as num).toInt() : 0;
         wLog = ((m['weightLog'] as List?) ?? [])
             .map((e) => WeightEntry.fromJson(Map<String, dynamic>.from(e as Map)))
@@ -205,30 +379,52 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         cLog = ((m['coachLogs'] as List?) ?? [])
             .map((e) => CoachLogEntry.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList();
+        chat = ((m['coachChat'] as List?) ?? [])
+            .map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry(k.toString(), v.toString()))))
+            .toList();
         jLog = ((m['journalEntries'] as List?) ?? [])
             .map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry(k.toString(), v.toString()))))
             .toList();
       } catch (_) {}
     }
 
+    final parsedStart = DateTime.tryParse(startIso);
+    final now = DateTime.now();
+    final maxUnlocked = parsedStart == null
+        ? 1
+        : (DateTime(now.year, now.month, now.day).difference(DateTime(parsedStart.year, parsedStart.month, parsedStart.day)).inDays + 1).clamp(1, 120);
+
     state = state.copyWith(
       initialized: true,
       mode: mode,
       bundle: bundle,
+      startDateIso: startIso,
       vipAllThemesUnlocked: bundle != null,
       completedDays: days,
+      shieldedDays: shielded,
       tickedMealsToday: meals,
       tickedGrowthToday: growth,
       tickedGroceries: groceries,
+      completedSets: sets,
+      tickedWarmups: warmups,
+      tickedCooldowns: cooldowns,
+      dayDifficulty: diffs,
+      waterMlToday: waterMl,
+      extraFoodsToday: extraFoods,
       dietPref: diet,
-      currentDay: curDay.clamp(1, 120),
+      currentDay: curDay.clamp(1, maxUnlocked),
       freezeShieldsLeft: shields,
       maxPushups: push,
       maxSquats: squat,
       maxPlankSec: plank,
+      chestCm: chest,
+      armCm: arm,
+      waistCm: waist,
+      measuredHeightCm: hCm,
       bonusXp: bonus,
       weightLog: wLog,
       coachLogs: cLog,
+      coachChat: chat,
       journalEntries: jLog,
     );
   }
@@ -238,32 +434,43 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     await prefs.setString(
       _kProgress,
       jsonEncode({
+        'startDateIso': state.startDateIso ?? _todayIso(),
         'completedDays': state.completedDays.toList(),
+        'shieldedDays': state.shieldedDays.toList(),
         'tickedMealsToday': state.tickedMealsToday.toList(),
         'tickedGrowthToday': state.tickedGrowthToday.toList(),
         'tickedGroceries': state.tickedGroceries.toList(),
+        'completedSets': state.completedSets.toList(),
+        'tickedWarmups': state.tickedWarmups.toList(),
+        'tickedCooldowns': state.tickedCooldowns.toList(),
+        'dayDifficulty': state.dayDifficulty.map((k, v) => MapEntry(k.toString(), v)),
+        'waterMlToday': state.waterMlToday,
+        'extraFoodsToday': state.extraFoodsToday,
         'dietPref': state.dietPref,
         'currentDay': state.currentDay,
         'freezeShieldsLeft': state.freezeShieldsLeft,
         'maxPushups': state.maxPushups,
         'maxSquats': state.maxSquats,
         'maxPlankSec': state.maxPlankSec,
+        'chestCm': state.chestCm,
+        'armCm': state.armCm,
+        'waistCm': state.waistCm,
+        'measuredHeightCm': state.measuredHeightCm,
         'bonusXp': state.bonusXp,
         'weightLog': state.weightLog.map((e) => e.toJson()).toList(),
         'coachLogs': state.coachLogs.map((e) => e.toJson()).toList(),
+        'coachChat': state.coachChat,
         'journalEntries': state.journalEntries,
       }),
     );
   }
 
-  /// Switch temporarily to Normal System — KEEPS the Personal Access Code unlocked!
   Future<void> selectNormalMode() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kMode, 'normal');
     state = state.copyWith(mode: 'normal', clearError: true);
   }
 
-  /// Resume already-unlocked Personal System WITHOUT re-entering code.
   Future<void> resumePersonalMode() async {
     if (state.bundle == null) return;
     final prefs = await SharedPreferences.getInstance();
@@ -271,7 +478,6 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     state = state.copyWith(mode: 'personal', clearError: true);
   }
 
-  /// Explicit Logout — clears saved mode & code lock so the app asks again next login.
   Future<void> logOutPersonalSystem() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kMode);
@@ -300,9 +506,11 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
           loading: false,
           mode: 'personal',
           bundle: bundle,
+          startDateIso: state.startDateIso ?? _todayIso(),
           vipAllThemesUnlocked: true,
           clearError: true,
         );
+        await _persistProgress();
         return true;
       }
       state = state.copyWith(loading: false, error: (data['error'] ?? 'Invalid Access Code.').toString());
@@ -316,12 +524,16 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     }
   }
 
-  Future<void> setCurrentDay(int day) async {
-    state = state.copyWith(currentDay: day.clamp(1, 120));
+  /// Strictly enforces real-calendar unlocking (never allows skipping into future days).
+  Future<bool> setCurrentDay(int day) async {
+    if (day < 1 || day > state.maxUnlockedDay) return false;
+    state = state.copyWith(currentDay: day);
     await _persistProgress();
+    return true;
   }
 
   Future<bool> toggleDayComplete(int day) async {
+    if (state.isDayLocked(day)) return false;
     final next = Set<int>.from(state.completedDays);
     bool completedNow = false;
     if (next.contains(day)) {
@@ -335,10 +547,69 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     return completedNow;
   }
 
+  Future<void> toggleSet(String key) async {
+    final next = Set<String>.from(state.completedSets);
+    if (!next.add(key)) next.remove(key);
+    state = state.copyWith(completedSets: next);
+    await _persistProgress();
+  }
+
+  Future<void> toggleWarmup(String key) async {
+    final next = Set<String>.from(state.tickedWarmups);
+    if (!next.add(key)) next.remove(key);
+    state = state.copyWith(tickedWarmups: next);
+    await _persistProgress();
+  }
+
+  Future<void> toggleCooldown(String key) async {
+    final next = Set<String>.from(state.tickedCooldowns);
+    if (!next.add(key)) next.remove(key);
+    state = state.copyWith(tickedCooldowns: next);
+    await _persistProgress();
+  }
+
+  Future<void> setDayDifficulty(int day, String level) async {
+    final next = Map<int, String>.from(state.dayDifficulty)..[day] = level;
+    state = state.copyWith(dayDifficulty: next);
+    await _persistProgress();
+  }
+
+  Future<void> addWater(int deltaMl) async {
+    final prevHit = state.waterMlToday >= state.waterTargetMl;
+    final nextMl = (state.waterMlToday + deltaMl).clamp(0, 6000);
+    final nowHit = nextMl >= state.waterTargetMl;
+    state = state.copyWith(
+      waterMlToday: nextMl,
+      bonusXp: (!prevHit && nowHit) ? state.bonusXp + 15 : state.bonusXp,
+    );
+    await _persistProgress();
+  }
+
+  Future<void> addQuickFood(QuickFoodPreset food) async {
+    state = state.copyWith(
+      extraFoodsToday: [
+        {'name': food.name, 'kcal': food.kcal, 'protein': food.protein},
+        ...state.extraFoodsToday,
+      ].take(20).toList(),
+      bonusXp: state.bonusXp + 5,
+    );
+    await _persistProgress();
+  }
+
+  Future<void> clearExtraFoods() async {
+    state = state.copyWith(extraFoodsToday: []);
+    await _persistProgress();
+  }
+
   Future<void> useFreezeShield(int day) async {
-    if (state.freezeShieldsLeft <= 0) return;
+    if (state.freezeShieldsLeft <= 0 || state.isDayLocked(day)) return;
     final next = Set<int>.from(state.completedDays)..add(day);
-    state = state.copyWith(completedDays: next, freezeShieldsLeft: state.freezeShieldsLeft - 1);
+    final nextShielded = Set<int>.from(state.shieldedDays)..add(day);
+    state = state.copyWith(
+      completedDays: next,
+      shieldedDays: nextShielded,
+      freezeShieldsLeft: state.freezeShieldsLeft - 1,
+    );
     await _persistProgress();
   }
 
@@ -369,10 +640,19 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
   }
 
   Future<void> logWeight(double kg) async {
-    final now = DateTime.now();
-    final ds = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final next = [WeightEntry(date: ds, kg: kg), ...state.weightLog].take(30).toList();
+    final next = [WeightEntry(date: _todayIso(), kg: kg), ...state.weightLog].take(40).toList();
     state = state.copyWith(weightLog: next, bonusXp: state.bonusXp + 25);
+    await _persistProgress();
+  }
+
+  Future<void> updateMeasurements({int? heightCm, double? chestCm, double? armCm, double? waistCm}) async {
+    state = state.copyWith(
+      measuredHeightCm: heightCm ?? state.measuredHeightCm,
+      chestCm: chestCm ?? state.chestCm,
+      armCm: armCm ?? state.armCm,
+      waistCm: waistCm ?? state.waistCm,
+      bonusXp: state.bonusXp + 20,
+    );
     await _persistProgress();
   }
 
@@ -389,15 +669,61 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
   Future<void> addJournalEntry(String note) async {
     final clean = note.trim();
     if (clean.isEmpty) return;
-    final now = DateTime.now();
-    final ds = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     state = state.copyWith(
-      journalEntries: [{'date': ds, 'note': clean}, ...state.journalEntries].take(40).toList(),
+      journalEntries: [{'date': _todayIso(), 'note': clean}, ...state.journalEntries].take(40).toList(),
     );
     await _persistProgress();
   }
 
-  /// 100% Offline Smart Rule-Based Daily Check-In Coach (zero API calls)
+  /// Smart Offline Ask Coach Q&A (100% on-device, zero API cost)
+  Future<void> askCoach(String rawQuestion) async {
+    final q = rawQuestion.trim();
+    if (q.isEmpty) return;
+    final low = q.toLowerCase();
+    final name = state.bundle?.profile.clientName ?? 'Pradeep';
+    final hour = DateTime.now().hour;
+    String reply;
+
+    if (low.contains('eat') || low.contains('food') || low.contains('meal') || low.contains('hungry')) {
+      final remK = (state.dynamicKcalTarget - state.consumedKcal).clamp(0, 4000);
+      final remP = (state.dynamicProteinTarget - state.consumedProtein).clamp(0, 200);
+      if (hour < 11) {
+        reply = 'Morning fuel for $name: eat breakfast with eggs/paneer + 2 chapati + warm milk. You still need ~$remK kcal & ${remP}g protein today!';
+      } else if (hour < 17) {
+        reply = 'Midday fuel: thick dal/rajma + rice/chapati + curd, then 1 banana + peanut butter before workout. Remaining today: ~$remK kcal / ${remP}g P.';
+      } else {
+        reply = 'Evening muscle repair: hit paneer/soya/egg/chicken curry + 3 chapati + warm milk before bed. You have ~$remK kcal & ${remP}g protein left today.';
+      }
+    } else if (low.contains('miss') || low.contains('skip') || low.contains('yesterday')) {
+      reply = 'Never double up to punish yourself! Just lock in today\'s workout — even the 10-min Comeback Mode keeps your momentum alive. One missed day changes nothing; quitting does.';
+    } else if (low.contains('weight') || low.contains('gain') || low.contains('bulk') || low.contains('thin')) {
+      reply = 'At ${state.latestWeightKg.toStringAsFixed(1)} kg, aim for ~${state.dynamicKcalTarget} kcal/day & ${state.dynamicProteinTarget}g protein. Secret weapon: drink the ₹25 Homemade Mass Shake (520 kcal) DAILY after dinner. If weight stays flat for 2 weeks, add 1 banana + 1 tbsp peanuts.';
+    } else if (low.contains('height') || low.contains('tall') || low.contains('posture') || low.contains('grow')) {
+      reply = 'At age 16, focus on the 3 controllable growth levers: (1) 8.5-9h deep sleep before 10:15 PM, (2) protein + calcium (milk/curd) + 15m morning sunlight, and (3) daily Cobra + Wall Angels so you stand at your full natural height.';
+    } else if (low.contains('sore') || low.contains('pain') || low.contains('tired')) {
+      reply = 'Normal muscle soreness fades in 48h. Hydrate (${(state.waterTargetMl/1000).toStringAsFixed(1)}L), eat extra protein, walk 15 mins, and sleep early. If it feels like sharp joint pain, stop and rest that area.';
+    } else if (low.contains('exam') || low.contains('study') || low.contains('school')) {
+      reply = 'During exams, switch Today to 10-min Comeback Mode between study blocks! It actually improves memory & focus without stealing study time.';
+    } else if (low.contains('sleep') || low.contains('night')) {
+      reply = 'Golden Teen Sleep Rule: dim lights by 9:30 PM, phone outside arm\'s reach by 9:45 PM, drink 1 warm glass of milk, lights out by 10:15 PM for 8.5h deep growth sleep.';
+    } else if (low.contains('phone') || low.contains('reel') || low.contains('scroll') || low.contains('distract')) {
+      reply = 'Put your phone in another room BEFORE starting your 30-min workout. Rule: "Workout first, scroll second" — instant focus win.';
+    } else {
+      reply = 'Stay locked in on today\'s 4 basics, $name: (1) Finish Day ${state.currentDay} workout (or 10m Comeback), (2) Hit ${state.dynamicKcalTarget} kcal, (3) Drink ${(state.waterTargetMl/1000).toStringAsFixed(1)}L water, (4) Sleep 8.5h. Consistency compounds fast!';
+    }
+
+    state = state.copyWith(
+      coachChat: [
+        {'role': 'coach', 'text': reply},
+        {'role': 'user', 'text': q},
+        ...state.coachChat,
+      ].take(30).toList(),
+      bonusXp: state.bonusXp + 5,
+    );
+    await _persistProgress();
+  }
+
+  /// 100% Offline Smart Daily Check-In Coach with 0-100 Day Score & 7-day Trend Warnings
   Future<CoachLogEntry> submitDailyCoach({
     required String workoutStatus,
     required int meals,
@@ -406,48 +732,45 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     required int energy,
     required String struggle,
   }) async {
-    final tips = <String>[];
+    // 0-100 Day Score
+    int score = 0;
+    score += workoutStatus == 'Full' ? 35 : (workoutStatus == 'Comeback' ? 25 : (workoutStatus == 'Rest' ? 30 : 0));
+    score += ((meals / 6.0) * 25).round().clamp(0, 25);
+    score += ((sleepH / 8.5) * 20).round().clamp(0, 20);
+    score += ((waterL / 2.8) * 10).round().clamp(0, 10);
+    score += ((energy / 10.0) * 10).round().clamp(0, 10);
+
+    final tips = <String>['DAY SCORE: $score / 100'];
     if (workoutStatus == 'Full') {
-      tips.add('Solid win! You completed your full 30-min training block. If the last 2 reps felt easy, try 1 harder variation next session.');
+      tips.add('1. Training: Full 30-min win! If last 2 reps felt easy, advance 1 level tomorrow.');
     } else if (workoutStatus == 'Comeback') {
-      tips.add('Smart move using the 10-min Comeback set — protecting your streak matters more than perfection on busy school days.');
+      tips.add('1. Training: Smart 10-min Comeback — streak protected on a busy day.');
     } else if (workoutStatus == 'Skipped') {
-      tips.add('Zero guilt, just bounce back tomorrow: commit to the 10-min Comeback set right after school before opening your phone.');
+      tips.add('1. Training: Bounce back tomorrow with 10-min Comeback right after school.');
     } else {
-      tips.add('Good rest day. Your muscles repair and grow while you rest.');
+      tips.add('1. Training: Solid recovery day — growth happens while resting.');
     }
 
     if (sleepH < 7.5) {
-      tips.add('Sleep alert (${sleepH.toStringAsFixed(1)}h): At age 16, deep sleep drives natural growth hormone & muscle repair. Put your phone away by 10:00 PM tonight.');
-    } else if (sleepH >= 8.5) {
-      tips.add('Elite recovery (${sleepH.toStringAsFixed(1)}h sleep) — ideal for natural growth & strength!');
+      tips.add('2. Recovery: Sleep (${sleepH.toStringAsFixed(1)}h) was low! Lights off by 10:15 PM tonight for growth hormone.');
+    } else {
+      tips.add('2. Recovery: Strong sleep (${sleepH.toStringAsFixed(1)}h) — great fuel for growth & focus.');
     }
 
     if (meals < 4) {
-      tips.add('Calories look low ($meals meals). Add the ₹25 Homemade Mass Shake (milk + banana + oats + peanuts) to stay on track from 40 kg toward 55 kg.');
+      tips.add('3. Fuel: Calories low ($meals meals). Add the ₹25 Mass Shake to keep gaining from 40 kg → 55 kg.');
     } else {
-      tips.add('Great fuel consistency ($meals meals/snacks) — that steady surplus is how lean mass compounds.');
+      tips.add('3. Fuel: Solid $meals meals/snacks logged — keep this steady surplus going.');
     }
 
-    if (waterL < 2.2) {
-      tips.add('Drink 2 extra glasses of water early tomorrow (${waterL.toStringAsFixed(1)}L is below your 2.8L target).');
+    // 7-day trend check
+    final recentLowSleep = state.coachLogs.take(3).where((e) => e.sleepH < 7.5).length;
+    if (recentLowSleep >= 2 && sleepH < 7.5) {
+      tips.add('TREND ALERT: 3+ recent low-sleep nights detected. Prioritize sleep over late scrolling tonight!');
     }
 
-    if (struggle.trim().isNotEmpty) {
-      final s = struggle.toLowerCase();
-      if (s.contains('phone') || s.contains('reel') || s.contains('scroll')) {
-        tips.add('Phone trap spotted: leave your phone in another room until your 30-min workout is done.');
-      } else if (s.contains('tired') || s.contains('lazy') || s.contains('energy')) {
-        tips.add('Low-energy fix: drink 1 glass of water + eat 1 banana 20 mins before starting — momentum wakes your brain up.');
-      } else if (s.contains('study') || s.contains('exam') || s.contains('homework')) {
-        tips.add('Exam-week rule: use the 10-min Comeback Mode right between study blocks to refresh focus.');
-      }
-    }
-
-    final now = DateTime.now();
-    final ds = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final entry = CoachLogEntry(
-      date: ds,
+      date: _todayIso(),
       workoutStatus: workoutStatus,
       meals: meals,
       waterL: waterL,
@@ -463,11 +786,11 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
 
   String exportBackupJson() => jsonEncode({
         'code': state.bundle?.code,
+        'startDateIso': state.startDateIso,
         'completedDays': state.completedDays.toList(),
         'maxPushups': state.maxPushups,
         'maxSquats': state.maxSquats,
         'maxPlankSec': state.maxPlankSec,
-        'bonusXp': state.bonusXp,
         'weightLog': state.weightLog.map((e) => e.toJson()).toList(),
         'coachLogs': state.coachLogs.map((e) => e.toJson()).toList(),
         'journalEntries': state.journalEntries,
