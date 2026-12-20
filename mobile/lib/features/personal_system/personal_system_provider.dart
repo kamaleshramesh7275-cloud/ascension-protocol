@@ -47,6 +47,7 @@ class PersonalSystemState {
   final Set<String> tickedWarmups; // "day:idx"
   final Set<String> tickedCooldowns; // "day:idx"
   final Map<int, String> dayDifficulty; // 'easy' | 'right' | 'hard'
+  final Map<String, String> exerciseOverrides; // "day:origName" -> custom level name
   final int waterMlToday;
   final List<Map<String, dynamic>> extraFoodsToday;
   final String dietPref; // 'veg' | 'egg' | 'nonVeg'
@@ -82,6 +83,7 @@ class PersonalSystemState {
     this.tickedWarmups = const {},
     this.tickedCooldowns = const {},
     this.dayDifficulty = const {},
+    this.exerciseOverrides = const {},
     this.waterMlToday = 0,
     this.extraFoodsToday = const [],
     this.dietPref = 'egg',
@@ -121,6 +123,7 @@ class PersonalSystemState {
     Set<String>? tickedWarmups,
     Set<String>? tickedCooldowns,
     Map<int, String>? dayDifficulty,
+    Map<String, String>? exerciseOverrides,
     int? waterMlToday,
     List<Map<String, dynamic>>? extraFoodsToday,
     String? dietPref,
@@ -156,6 +159,7 @@ class PersonalSystemState {
         tickedWarmups: tickedWarmups ?? this.tickedWarmups,
         tickedCooldowns: tickedCooldowns ?? this.tickedCooldowns,
         dayDifficulty: dayDifficulty ?? this.dayDifficulty,
+        exerciseOverrides: exerciseOverrides ?? this.exerciseOverrides,
         waterMlToday: waterMlToday ?? this.waterMlToday,
         extraFoodsToday: extraFoodsToday ?? this.extraFoodsToday,
         dietPref: dietPref ?? this.dietPref,
@@ -327,6 +331,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     Set<String> warmups = {};
     Set<String> cooldowns = {};
     Map<int, String> diffs = {};
+    Map<String, String> overrides = {};
     int waterMl = 0;
     List<Map<String, dynamic>> extraFoods = [];
     String diet = 'egg';
@@ -356,6 +361,11 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
           (m['dayDifficulty'] as Map).forEach((k, v) {
             final di = int.tryParse(k.toString());
             if (di != null) diffs[di] = v.toString();
+          });
+        }
+        if (m['exerciseOverrides'] is Map) {
+          (m['exerciseOverrides'] as Map).forEach((k, v) {
+            overrides[k.toString()] = v.toString();
           });
         }
         waterMl = (m['waterMlToday'] is num) ? (m['waterMlToday'] as num).toInt() : 0;
@@ -409,6 +419,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
       tickedWarmups: warmups,
       tickedCooldowns: cooldowns,
       dayDifficulty: diffs,
+      exerciseOverrides: overrides,
       waterMlToday: waterMl,
       extraFoodsToday: extraFoods,
       dietPref: diet,
@@ -444,6 +455,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         'tickedWarmups': state.tickedWarmups.toList(),
         'tickedCooldowns': state.tickedCooldowns.toList(),
         'dayDifficulty': state.dayDifficulty.map((k, v) => MapEntry(k.toString(), v)),
+        'exerciseOverrides': state.exerciseOverrides,
         'waterMlToday': state.waterMlToday,
         'extraFoodsToday': state.extraFoodsToday,
         'dietPref': state.dietPref,
@@ -571,6 +583,18 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
   Future<void> setDayDifficulty(int day, String level) async {
     final next = Map<int, String>.from(state.dayDifficulty)..[day] = level;
     state = state.copyWith(dayDifficulty: next);
+    await _persistProgress();
+  }
+
+  Future<void> setExerciseOverride(int day, String origName, String customName) async {
+    final next = Map<String, String>.from(state.exerciseOverrides);
+    final key = '$day:$origName';
+    if (customName == origName) {
+      next.remove(key);
+    } else {
+      next[key] = customName;
+    }
+    state = state.copyWith(exerciseOverrides: next);
     await _persistProgress();
   }
 

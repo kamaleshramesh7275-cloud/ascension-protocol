@@ -134,13 +134,26 @@ class _ReturnFeedbackScreenState extends ConsumerState<ReturnFeedbackScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      canPop: true,
       child: Scaffold(
         backgroundColor: HunterTheme.abyss,
         appBar: AppBar(
           backgroundColor: HunterTheme.abyss,
           elevation: 0,
-          automaticallyImplyLeading: false,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: HunterTheme.textPrimary, size: 20),
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: Text(
+                'Later',
+                style: TextStyle(color: HunterTheme.textMuted, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
           title: Text(
             'HUNTER CHECK-IN • +10 COINS',
             style: TextStyle(

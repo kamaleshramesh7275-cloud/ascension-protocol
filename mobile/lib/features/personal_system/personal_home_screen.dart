@@ -19,6 +19,7 @@ class PersonalHomeScreen extends ConsumerStatefulWidget {
 
 class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
   int _tab = 0;
+  int _activeExIdx = 0;
   bool _comebackMode = false;
   int _timerSec = 30 * 60;
   int _timerTotalSec = 30 * 60;
@@ -339,36 +340,51 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
       _buildProgressTab(ps, bundle),
     ];
 
-    return Scaffold(
-      backgroundColor: HunterTheme.abyss,
-      appBar: AppBar(
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _tab != 0) {
+          setState(() => _tab = 0);
+        }
+      },
+      child: Scaffold(
         backgroundColor: HunterTheme.abyss,
-        elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${bundle.profile.clientName.toUpperCase()} · PERSONAL OS', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
-            Text('Day ${ps.currentDay}/${ps.maxUnlockedDay} · Lv ${ps.level} · ${ps.rankTitle}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.2, fontWeight: FontWeight.w700)),
+        appBar: AppBar(
+          backgroundColor: HunterTheme.abyss,
+          elevation: 0,
+          leading: _tab != 0
+              ? IconButton(
+                  tooltip: 'Back to Home',
+                  icon: Icon(Icons.arrow_back_ios_new_rounded, color: HunterTheme.cyanLight, size: 20),
+                  onPressed: () => setState(() => _tab = 0),
+                )
+              : null,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${bundle.profile.clientName.toUpperCase()} · PERSONAL OS', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
+              Text('Day ${ps.currentDay}/${ps.maxUnlockedDay} · Lv ${ps.level} · ${ps.rankTitle}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.2, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          actions: [
+            IconButton(tooltip: 'VIP All Themes & Fonts', icon: Icon(Icons.palette_outlined, color: HunterTheme.gold), onPressed: _openThemePicker),
+            IconButton(tooltip: 'Switch to Normal System', icon: Icon(Icons.swap_horiz, color: HunterTheme.cyanLight), onPressed: () => ref.read(personalSystemProvider.notifier).selectNormalMode()),
           ],
         ),
-        actions: [
-          IconButton(tooltip: 'VIP All Themes & Fonts', icon: Icon(Icons.palette_outlined, color: HunterTheme.gold), onPressed: _openThemePicker),
-          IconButton(tooltip: 'Switch to Normal System', icon: Icon(Icons.swap_horiz, color: HunterTheme.cyanLight), onPressed: () => ref.read(personalSystemProvider.notifier).selectNormalMode()),
-        ],
-      ),
-      body: SafeArea(child: pages[_tab]),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: HunterTheme.surface,
-        indicatorColor: HunterTheme.cyan.withValues(alpha: 0.22),
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          NavigationDestination(icon: Icon(Icons.home_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.home, color: HunterTheme.cyanLight), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.fitness_center_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.fitness_center, color: HunterTheme.cyanLight), label: 'Workout'),
-          NavigationDestination(icon: Icon(Icons.psychology_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.psychology, color: HunterTheme.cyanLight), label: 'Coach'),
-          NavigationDestination(icon: Icon(Icons.restaurant_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.restaurant, color: HunterTheme.cyanLight), label: 'Fuel'),
-          NavigationDestination(icon: Icon(Icons.military_tech_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.military_tech, color: HunterTheme.cyanLight), label: 'Hub'),
-        ],
+        body: SafeArea(child: pages[_tab]),
+        bottomNavigationBar: NavigationBar(
+          backgroundColor: HunterTheme.surface,
+          indicatorColor: HunterTheme.cyan.withValues(alpha: 0.22),
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: [
+            NavigationDestination(icon: Icon(Icons.home_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.home, color: HunterTheme.cyanLight), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.fitness_center_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.fitness_center, color: HunterTheme.cyanLight), label: 'Workout'),
+            NavigationDestination(icon: Icon(Icons.psychology_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.psychology, color: HunterTheme.cyanLight), label: 'Coach'),
+            NavigationDestination(icon: Icon(Icons.restaurant_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.restaurant, color: HunterTheme.cyanLight), label: 'Fuel'),
+            NavigationDestination(icon: Icon(Icons.military_tech_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.military_tech, color: HunterTheme.cyanLight), label: 'Hub'),
+          ],
+        ),
       ),
     );
   }
@@ -716,7 +732,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
         ),
       );
 
-  // ==================== TAB 2: HEAVY-APP WORKOUT ENGINE ====================
+  // ==================== TAB 2: HEAVY-APP WORKOUT STUDIO ====================
   Widget _buildWorkoutTab(PersonalSystemState ps, PersonalSystemBundle bundle) {
     final phaseIdx = ((ps.currentDay - 1) ~/ 30).clamp(0, bundle.phases.length - 1);
     final phase = bundle.phases[phaseIdx];
@@ -737,13 +753,26 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     }
     final volPct = totalSets == 0 ? 0.0 : (doneSets / totalSets).clamp(0.0, 1.0);
     final timerPct = _timerTotalSec <= 0 ? 0.0 : (_timerSec / _timerTotalSec).clamp(0.0, 1.0);
+    final safeIdx = exList.isEmpty ? 0 : _activeExIdx.clamp(0, exList.length - 1);
+    final activeEx = exList.isEmpty ? null : exList[safeIdx];
+    final estKcal = split.isRest ? 40 : (_comebackMode ? 65 : 140 + (doneSets * 8));
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Pro Workout Header
-        _box(
-          border: HunterTheme.cyan,
+        // 1. Gradient Workout Hero Card
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [HunterTheme.surface, HunterTheme.purple.withValues(alpha: 0.18)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: HunterTheme.cyan, width: 1.4),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -763,6 +792,17 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
               Text('Day ${ps.currentDay} · ${split.dayKey} — ${split.title}', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.w900)),
               Text(split.focus, style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5)),
               const SizedBox(height: 10),
+              // Quick Workout Stats Pills
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _miniStatPill(Icons.local_fire_department, '~$estKcal kcal', HunterTheme.gold),
+                  _miniStatPill(Icons.layers, '$doneSets/$totalSets sets', HunterTheme.emeraldLight),
+                  _miniStatPill(Icons.timer_outlined, _comebackMode ? '10m Express' : '30m Full', HunterTheme.cyanLight),
+                ],
+              ),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   IconButton(
@@ -772,14 +812,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                   Expanded(
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Session Volume: $doneSets / $totalSets sets', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11, fontWeight: FontWeight.w800)),
-                            Text('${(volPct * 100).round()}%', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.w800)),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
                         ClipRRect(borderRadius: BorderRadius.circular(999), child: LinearProgressIndicator(value: volPct, minHeight: 8, backgroundColor: HunterTheme.abyss, color: HunterTheme.emerald)),
                         const SizedBox(height: 4),
                         Text(ps.maxUnlockedDay < 120 ? '🔒 Day ${ps.maxUnlockedDay + 1} unlocks tomorrow' : 'All 120 days unlocked', style: TextStyle(color: HunterTheme.textMuted, fontSize: 10.5)),
@@ -792,7 +824,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -802,7 +834,10 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                     selectedColor: HunterTheme.gold.withValues(alpha: 0.25),
                     backgroundColor: HunterTheme.abyss,
                     label: Text(_comebackMode ? '10m Comeback ON' : '10m Exam/Bad-Day Mode', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 11.5)),
-                    onSelected: (v) => setState(() => _comebackMode = v),
+                    onSelected: (v) => setState(() {
+                      _comebackMode = v;
+                      _activeExIdx = 0;
+                    }),
                   ),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(backgroundColor: done ? HunterTheme.emerald : HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
@@ -822,7 +857,82 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           ),
         ),
 
-        // Pro Circular Timer Ring
+        // 2. Active Exercise Spotlight (One-Handed Guided Mode)
+        if (activeEx != null) ...[
+          _box(
+            border: HunterTheme.purple,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('ACTIVE SPOTLIGHT · ${safeIdx + 1} OF ${exList.length}', style: TextStyle(color: HunterTheme.purple, fontSize: 10.8, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                    Row(
+                      children: [
+                        IconButton(
+                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(4),
+                          onPressed: safeIdx > 0 ? () => setState(() => _activeExIdx = safeIdx - 1) : null,
+                          icon: Icon(Icons.skip_previous_rounded, color: safeIdx > 0 ? HunterTheme.textPrimary : HunterTheme.textMuted.withValues(alpha: 0.3)),
+                        ),
+                        IconButton(
+                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(4),
+                          onPressed: safeIdx < exList.length - 1 ? () => setState(() => _activeExIdx = safeIdx + 1) : null,
+                          icon: Icon(Icons.skip_next_rounded, color: safeIdx < exList.length - 1 ? HunterTheme.textPrimary : HunterTheme.textMuted.withValues(alpha: 0.3)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ps.exerciseOverrides['${ps.currentDay}:${activeEx.name}'] ?? activeEx.name,
+                  style: TextStyle(color: HunterTheme.textPrimary, fontSize: 17.5, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 3),
+                Text('${activeEx.sets}×${activeEx.reps} · Rest ${activeEx.restSec}s — ${activeEx.cue}', style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.purple, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 11)),
+                        onPressed: () {
+                          final n = int.tryParse(activeEx.sets) ?? 3;
+                          int nextIdx = -1;
+                          for (var i = 0; i < n; i++) {
+                            if (!ps.completedSets.contains('${ps.currentDay}:${activeEx.name}:$i')) {
+                              nextIdx = i;
+                              break;
+                            }
+                          }
+                          if (nextIdx >= 0) {
+                            ref.read(personalSystemProvider.notifier).toggleSet('${ps.currentDay}:${activeEx.name}:$nextIdx');
+                            _startTimer(activeEx.restSec, isRest: true);
+                          } else if (safeIdx < exList.length - 1) {
+                            setState(() => _activeExIdx = safeIdx + 1);
+                          }
+                        },
+                        icon: const Icon(Icons.check_rounded, size: 18),
+                        label: const Text('Complete Next Set + Rest', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => _openRepCounterDialog(ps.exerciseOverrides['${ps.currentDay}:${activeEx.name}'] ?? activeEx.name),
+                      icon: const Icon(Icons.exposure_plus_1, size: 18),
+                      label: const Text('Reps'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // 3. Pro Circular Timer Ring + Presets
         _box(
           child: Row(
             children: [
@@ -849,10 +959,22 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                       ? [
                           ElevatedButton(onPressed: _pauseTimer, style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.crimson, foregroundColor: Colors.white), child: const Text('Pause')),
                           OutlinedButton(onPressed: () => _addTimerSeconds(15), child: const Text('+15s')),
+                          OutlinedButton(
+                            onPressed: () {
+                              _pauseTimer();
+                              setState(() {
+                                _timerSec = (_comebackMode ? 10 : 30) * 60;
+                                _timerTotalSec = _timerSec;
+                                _isRestTimer = false;
+                              });
+                            },
+                            child: const Text('Reset'),
+                          ),
                         ]
                       : [
-                          OutlinedButton(onPressed: () => _startTimer(45, isRest: true), child: const Text('45s Rest')),
-                          OutlinedButton(onPressed: () => _startTimer(60, isRest: true), child: const Text('60s Rest')),
+                          OutlinedButton(onPressed: () => _startTimer(45, isRest: true), child: const Text('45s')),
+                          OutlinedButton(onPressed: () => _startTimer(60, isRest: true), child: const Text('60s')),
+                          OutlinedButton(onPressed: () => _startTimer(90, isRest: true), child: const Text('90s')),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
                             onPressed: () => _startTimer((_comebackMode ? 10 : 30) * 60),
@@ -865,12 +987,15 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           ),
         ),
 
-        // Warm-up + Pro Exercise Cards + Cool-down
+        // 4. Warm-Up + Pro Exercise Cards (with Swap/Level-Up!) + Cool-Down
         if (!split.isRest) ...[
           _box(
             child: ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: Text('WARM-UP (4 MIN) · ${split.warmup.length} drills', style: TextStyle(color: HunterTheme.gold, fontSize: 11.5, fontWeight: FontWeight.w800)),
+              title: Text(
+                'WARM-UP (4 MIN) · ${split.warmup.asMap().entries.where((e) => ps.tickedWarmups.contains('${ps.currentDay}:${e.key}')).length}/${split.warmup.length} done',
+                style: TextStyle(color: HunterTheme.gold, fontSize: 11.5, fontWeight: FontWeight.w800),
+              ),
               children: split.warmup.asMap().entries.map((entry) {
                 final k = '${ps.currentDay}:${entry.key}';
                 return CheckboxListTile(
@@ -888,8 +1013,10 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             final idx = entry.key;
             final e = entry.value;
             final nSets = int.tryParse(e.sets) ?? 3;
+            final displayName = ps.exerciseOverrides['${ps.currentDay}:${e.name}'] ?? e.name;
             final ladder = bundle.muscleLadders.where((m) => e.muscle.toLowerCase().contains(m.group.split(' ').first.toLowerCase())).toList();
             return _box(
+              border: idx == safeIdx ? HunterTheme.purple : HunterTheme.surfaceLight,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -901,7 +1028,15 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                         child: Text('0${idx + 1}', style: TextStyle(color: HunterTheme.abyss, fontWeight: FontWeight.w900, fontSize: 11)),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(e.name, style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w800, fontSize: 15))),
+                      Expanded(child: Text(displayName, style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w800, fontSize: 15))),
+                      if (ladder.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Swap / Level Up Variation',
+                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(4),
+                          icon: Icon(Icons.tune_rounded, size: 18, color: HunterTheme.gold),
+                          onPressed: () => _openSwapDialog(ps.currentDay, e.name, ladder.first),
+                        ),
                       Text('${e.sets}×${e.reps}', style: TextStyle(color: HunterTheme.cyanLight, fontWeight: FontWeight.w800, fontSize: 12.5)),
                     ],
                   ),
@@ -909,7 +1044,8 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                   Text('${e.muscle} · Rest ${e.restSec}s — ${e.cue}', style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5)),
                   if (ladder.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text('Fix: ${ladder.first.mistakeFixFixOrCue}', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11.5)),
+                    Text('Avoid: ${ladder.first.mistake}', style: TextStyle(color: HunterTheme.crimson, fontSize: 11.2)),
+                    Text('Fix: ${ladder.first.fix}', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11.5)),
                   ],
                   const SizedBox(height: 10),
                   Wrap(
@@ -924,6 +1060,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                         label: Text('S${si + 1}${sDone ? ' ✓' : ''}', style: TextStyle(color: sDone ? HunterTheme.emeraldLight : HunterTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.w800)),
                         onSelected: (_) {
                           ref.read(personalSystemProvider.notifier).toggleSet(sk);
+                          setState(() => _activeExIdx = idx);
                           if (!sDone) _startTimer(e.restSec, isRest: true);
                         },
                       );
@@ -936,7 +1073,10 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           _box(
             child: ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: Text('COOL-DOWN & HEIGHT POSTURE (4 MIN)', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11.5, fontWeight: FontWeight.w800)),
+              title: Text(
+                'COOL-DOWN & HEIGHT POSTURE (4 MIN) · ${split.cooldown.asMap().entries.where((e) => ps.tickedCooldowns.contains('${ps.currentDay}:${e.key}')).length}/${split.cooldown.length} done',
+                style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11.5, fontWeight: FontWeight.w800),
+              ),
               children: split.cooldown.asMap().entries.map((entry) {
                 final k = '${ps.currentDay}:${entry.key}';
                 return CheckboxListTile(
@@ -954,8 +1094,13 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('HOW DID TODAY FEEL? (AUTO-PROGRESSION)', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.8, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('HOW DID TODAY FEEL?', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.8, fontWeight: FontWeight.w800)),
+                    TextButton(onPressed: () => _showPrDialog(ps), child: const Text('Update Max PRs (+30 XP)', style: TextStyle(fontSize: 11.5))),
+                  ],
+                ),
                 Wrap(
                   spacing: 8,
                   children: [('easy', 'Too Easy'), ('right', 'Just Right'), ('hard', 'Hard')].map((o) => ChoiceChip(
@@ -970,7 +1115,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                 if (diff == 'easy')
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('Progression tip: Tap 10-Muscle Library above and level up 1 step next session!', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12)),
+                    child: Text('Progression tip: Tap the tune icon on any exercise card to level up 1 step!', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12)),
                   ),
               ],
             ),
@@ -998,6 +1143,101 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _miniStatPill(IconData icon, String txt, Color col) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(color: HunterTheme.abyss, borderRadius: BorderRadius.circular(999), border: Border.all(color: HunterTheme.surfaceLight)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: col),
+            const SizedBox(width: 4),
+            Text(txt, style: TextStyle(color: col, fontSize: 11, fontWeight: FontWeight.w800)),
+          ],
+        ),
+      );
+
+  void _openSwapDialog(int day, String origName, MuscleLadder ladder) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: HunterTheme.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('LEVEL UP OR SWAP (${ladder.group.toUpperCase()})', style: TextStyle(color: HunterTheme.gold, fontSize: 11, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            Text('Choose the variation that matches your current strength:', style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5)),
+            const SizedBox(height: 10),
+            ...ladder.levels.map((l) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(backgroundColor: HunterTheme.cyan, radius: 14, child: Text('L${l.level}', style: TextStyle(color: HunterTheme.abyss, fontSize: 11, fontWeight: FontWeight.w900))),
+                  title: Text('${l.name} (${l.target})', style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  subtitle: Text(l.cue, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5)),
+                  onTap: () {
+                    ref.read(personalSystemProvider.notifier).setExerciseOverride(day, origName, l.name);
+                    Navigator.pop(ctx);
+                  },
+                )),
+            TextButton(
+              onPressed: () {
+                ref.read(personalSystemProvider.notifier).setExerciseOverride(day, origName, origName);
+                Navigator.pop(ctx);
+              },
+              child: const Text('Reset to Default'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openRepCounterDialog(String exerciseName) {
+    int count = 0;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          backgroundColor: HunterTheme.surface,
+          title: Text('Rep Counter · $exerciseName', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 16)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$count', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 48, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  OutlinedButton(onPressed: count > 0 ? () => setD(() => count--) : null, child: const Text('-1')),
+                  const SizedBox(width: 14),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12)),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      setD(() => count++);
+                    },
+                    child: const Text('+1 REP', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => setD(() => count = 0), child: const Text('Reset')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.emerald, foregroundColor: HunterTheme.abyss),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1091,7 +1331,18 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('NIGHTLY CHECK-IN · 0-100 DAY SCORE (+40 XP)', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('NIGHTLY CHECK-IN · 0-100 DAY SCORE (+40 XP)', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.2, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    onPressed: () => setState(() => _tab = 0),
+                    icon: Icon(Icons.arrow_back_rounded, size: 15, color: HunterTheme.cyanLight),
+                    label: Text('Back to Home', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -1734,10 +1985,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
       ),
     );
   }
-}
-
-extension _LadderFix on MuscleLadder {
-  String get mistakeFixFixOrCue => fix;
 }
 
 class _WeightTrendPainter extends CustomPainter {
