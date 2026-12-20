@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/theme/hunter_theme.dart';
 import '../../core/providers/appearance_provider.dart';
 import '../../core/services/system_audio_service.dart';
+import 'personal_focus_tab.dart';
 import 'personal_system_models.dart';
 import 'personal_system_provider.dart';
 import 'personal_widgets.dart';
@@ -335,6 +336,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     final pages = [
       _buildHomeTab(ps, bundle),
       _buildWorkoutTab(ps, bundle),
+      const PersonalFocusTab(),
       _buildCoachTab(ps, bundle),
       _buildNutritionTab(ps, bundle),
       _buildProgressTab(ps, bundle),
@@ -380,6 +382,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           destinations: [
             NavigationDestination(icon: Icon(Icons.home_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.home, color: HunterTheme.cyanLight), label: 'Home'),
             NavigationDestination(icon: Icon(Icons.fitness_center_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.fitness_center, color: HunterTheme.cyanLight), label: 'Workout'),
+            NavigationDestination(icon: Icon(Icons.timer_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.timer, color: HunterTheme.cyanLight), label: 'Focus'),
             NavigationDestination(icon: Icon(Icons.psychology_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.psychology, color: HunterTheme.cyanLight), label: 'Coach'),
             NavigationDestination(icon: Icon(Icons.restaurant_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.restaurant, color: HunterTheme.cyanLight), label: 'Fuel'),
             NavigationDestination(icon: Icon(Icons.military_tech_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.military_tech, color: HunterTheme.cyanLight), label: 'Hub'),
@@ -687,11 +690,11 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                 childAspectRatio: 1.35,
                 children: [
                   _cmdTile(Icons.fitness_center, 'Workout', () => setState(() => _tab = 1)),
+                  _cmdTile(Icons.timer, 'Study Focus', () => setState(() => _tab = 2)),
                   _cmdTile(Icons.monitor_weight, 'Log Weight', () => _showWeightDialog(curW)),
                   _cmdTile(Icons.water_drop, '+250ml Water', () => ref.read(personalSystemProvider.notifier).addWater(250)),
-                  _cmdTile(Icons.psychology, 'Ask Coach', () => setState(() => _tab = 2)),
+                  _cmdTile(Icons.psychology, 'Ask Coach', () => setState(() => _tab = 3)),
                   _cmdTile(Icons.menu_book, '10-Muscle Lib', () => _openExerciseLibraryModal(bundle)),
-                  _cmdTile(Icons.palette, '13 Themes', _openThemePicker),
                 ],
               ),
             ],

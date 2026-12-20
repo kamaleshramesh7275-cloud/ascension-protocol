@@ -102,7 +102,20 @@ class PersonalSystemState {
     this.coachLogs = const [],
     this.coachChat = const [],
     this.journalEntries = const [],
+    this.focusMinutesToday = 0,
+    this.totalFocusMinutes = 0,
+    this.focusSessionsCount = 0,
+    this.zeroBreachSessions = 0,
+    this.leisureCreditsMin = 0,
+    this.focusLogs = const [],
   });
+
+  final int focusMinutesToday;
+  final int totalFocusMinutes;
+  final int focusSessionsCount;
+  final int zeroBreachSessions;
+  final int leisureCreditsMin;
+  final List<Map<String, dynamic>> focusLogs;
 
   PersonalSystemState copyWith({
     bool? initialized,
@@ -142,6 +155,12 @@ class PersonalSystemState {
     List<CoachLogEntry>? coachLogs,
     List<Map<String, String>>? coachChat,
     List<Map<String, String>>? journalEntries,
+    int? focusMinutesToday,
+    int? totalFocusMinutes,
+    int? focusSessionsCount,
+    int? zeroBreachSessions,
+    int? leisureCreditsMin,
+    List<Map<String, dynamic>>? focusLogs,
   }) =>
       PersonalSystemState(
         initialized: initialized ?? this.initialized,
@@ -178,6 +197,12 @@ class PersonalSystemState {
         coachLogs: coachLogs ?? this.coachLogs,
         coachChat: coachChat ?? this.coachChat,
         journalEntries: journalEntries ?? this.journalEntries,
+        focusMinutesToday: focusMinutesToday ?? this.focusMinutesToday,
+        totalFocusMinutes: totalFocusMinutes ?? this.totalFocusMinutes,
+        focusSessionsCount: focusSessionsCount ?? this.focusSessionsCount,
+        zeroBreachSessions: zeroBreachSessions ?? this.zeroBreachSessions,
+        leisureCreditsMin: leisureCreditsMin ?? this.leisureCreditsMin,
+        focusLogs: focusLogs ?? this.focusLogs,
       );
 
   /// Strict real-calendar day lock: unlocks ONLY 1 new day per calendar day since startDateIso.
@@ -288,7 +313,7 @@ class PersonalSystemState {
       'VIT': (15 + ((consumedKcal / dynamicKcalTarget) * 85).round()).clamp(0, 100),
       'SLP': ((avgSleep / 9.0) * 100).round().clamp(0, 100),
       'PST': (20 + tickedGrowthToday.length * 13).clamp(0, 100),
-      'FOC': (20 + coachLogs.length * 8 + journalEntries.length * 5).clamp(0, 100),
+      'FOC': (20 + coachLogs.length * 6 + journalEntries.length * 4 + (totalFocusMinutes ~/ 5) + zeroBreachSessions * 4).clamp(0, 100),
       'DIS': ((completedDays.length / 120.0) * 100).round().clamp(0, 100),
       'GRW': grwPct.clamp(10, 100),
     };
@@ -344,6 +369,8 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     List<CoachLogEntry> cLog = [];
     List<Map<String, String>> chat = [];
     List<Map<String, String>> jLog = [];
+    int fMinToday = 0, fMinTotal = 0, fSessions = 0, fZeroBreach = 0, fLeisure = 0;
+    List<Map<String, dynamic>> fLogs = [];
 
     if (rawProg != null && rawProg.isNotEmpty) {
       try {
@@ -395,6 +422,15 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         jLog = ((m['journalEntries'] as List?) ?? [])
             .map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry(k.toString(), v.toString()))))
             .toList();
+        final fDate = (m['focusDateIso'] ?? '').toString();
+        fMinToday = fDate == _todayIso() && m['focusMinutesToday'] is num ? (m['focusMinutesToday'] as num).toInt() : 0;
+        fMinTotal = (m['totalFocusMinutes'] is num) ? (m['totalFocusMinutes'] as num).toInt() : 0;
+        fSessions = (m['focusSessionsCount'] is num) ? (m['focusSessionsCount'] as num).toInt() : 0;
+        fZeroBreach = (m['zeroBreachSessions'] is num) ? (m['zeroBreachSessions'] as num).toInt() : 0;
+        fLeisure = (m['leisureCreditsMin'] is num) ? (m['leisureCreditsMin'] as num).toInt() : 0;
+        fLogs = ((m['focusLogs'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
       } catch (_) {}
     }
 
@@ -437,6 +473,12 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
       coachLogs: cLog,
       coachChat: chat,
       journalEntries: jLog,
+      focusMinutesToday: fMinToday,
+      totalFocusMinutes: fMinTotal,
+      focusSessionsCount: fSessions,
+      zeroBreachSessions: fZeroBreach,
+      leisureCreditsMin: fLeisure,
+      focusLogs: fLogs,
     );
   }
 
@@ -463,6 +505,13 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         'freezeShieldsLeft': state.freezeShieldsLeft,
         'maxPushups': state.maxPushups,
         'maxSquats': state.maxSquats,
+        'focusDateIso': _todayIso(),
+        'focusMinutesToday': state.focusMinutesToday,
+        'totalFocusMinutes': state.totalFocusMinutes,
+        'focusSessionsCount': state.focusSessionsCount,
+        'zeroBreachSessions': state.zeroBreachSessions,
+        'leisureCreditsMin': state.leisureCreditsMin,
+        'focusLogs': state.focusLogs,
         'maxPlankSec': state.maxPlankSec,
         'chestCm': state.chestCm,
         'armCm': state.armCm,
@@ -808,12 +857,55 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     return entry;
   }
 
+  Future<int> logFocusSession({
+    required String subject,
+    required int minutes,
+    required int breaches,
+    required String deliverableNote,
+  }) async {
+    final earnedXp = (minutes * 2) + (breaches == 0 ? 15 : 0);
+    final earnedLeisure = (minutes / 2).floor().clamp(1, 60);
+    final entry = <String, dynamic>{
+      'subject': subject,
+      'minutes': minutes,
+      'breaches': breaches,
+      'xp': earnedXp,
+      'leisure': earnedLeisure,
+      'note': deliverableNote.trim().isEmpty ? 'Completed $subject sprint' : deliverableNote.trim(),
+      'iso': DateTime.now().toIso8601String(),
+    };
+    state = state.copyWith(
+      focusMinutesToday: state.focusMinutesToday + minutes,
+      totalFocusMinutes: state.totalFocusMinutes + minutes,
+      focusSessionsCount: state.focusSessionsCount + 1,
+      zeroBreachSessions: breaches == 0 ? state.zeroBreachSessions + 1 : state.zeroBreachSessions,
+      leisureCreditsMin: state.leisureCreditsMin + earnedLeisure,
+      bonusXp: state.bonusXp + earnedXp,
+      focusLogs: [entry, ...state.focusLogs].take(30).toList(),
+    );
+    await _persistProgress();
+    return earnedXp;
+  }
+
+  Future<void> spendLeisureCredits(int mins) async {
+    final next = (state.leisureCreditsMin - mins).clamp(0, 9999);
+    state = state.copyWith(leisureCreditsMin: next);
+    await _persistProgress();
+  }
+
   String exportBackupJson() => jsonEncode({
         'code': state.bundle?.code,
         'startDateIso': state.startDateIso,
         'completedDays': state.completedDays.toList(),
         'maxPushups': state.maxPushups,
         'maxSquats': state.maxSquats,
+        'focusDateIso': _todayIso(),
+        'focusMinutesToday': state.focusMinutesToday,
+        'totalFocusMinutes': state.totalFocusMinutes,
+        'focusSessionsCount': state.focusSessionsCount,
+        'zeroBreachSessions': state.zeroBreachSessions,
+        'leisureCreditsMin': state.leisureCreditsMin,
+        'focusLogs': state.focusLogs,
         'maxPlankSec': state.maxPlankSec,
         'weightLog': state.weightLog.map((e) => e.toJson()).toList(),
         'coachLogs': state.coachLogs.map((e) => e.toJson()).toList(),
