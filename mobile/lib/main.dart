@@ -15,6 +15,9 @@ import 'core/widgets/force_update_gate.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/solo_leveling_onboarding_screen.dart';
 import 'features/home/main_navigation_screen.dart';
+import 'features/personal_system/personal_system_provider.dart';
+import 'features/personal_system/mode_selector_screen.dart';
+import 'features/personal_system/personal_home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,24 +84,9 @@ class AscensionMobileApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final appearance = ref.watch(appearanceProvider);
+    final ps = ref.watch(personalSystemProvider);
 
-    return MaterialApp(
-      title: 'Ascension Protocol',
-      debugShowCheckedModeBanner: false,
-      navigatorObservers: [
-        HunterNavObserver(),
-      ],
-      theme: HunterTheme.buildTheme(appearance.themeId, appearance.fontId),
-      builder: (context, child) {
-        final baseStyle = HunterTheme.baseTextStyle(appearance.fontId);
-        return ForceUpdateGate(
-          child: DefaultTextStyle.merge(
-            style: baseStyle,
-            child: child ?? const SizedBox.shrink(),
-          ),
-        );
-      },
-      home: authState.when(
+    Widget normalHome() => authState.when(
         data: (user) {
           if (user != null) {
             // 1. Phone + Solo Leveling Onboarding Calibration (No Paywall)
@@ -163,7 +151,39 @@ class AscensionMobileApp extends ConsumerWidget {
           }
           return const LoginScreen();
         },
-      ),
+      );
+
+    Widget resolvedHome;
+    if (!ps.initialized) {
+      resolvedHome = const Scaffold(
+        backgroundColor: Color(0xFF191922),
+        body: Center(child: CircularProgressIndicator(color: Color(0xFF6366F1))),
+      );
+    } else if (ps.mode == null) {
+      resolvedHome = const ModeSelectorScreen();
+    } else if (ps.mode == 'personal' && ps.bundle != null) {
+      resolvedHome = const PersonalHomeScreen();
+    } else {
+      resolvedHome = normalHome();
+    }
+
+    return MaterialApp(
+      title: 'Ascension Protocol',
+      debugShowCheckedModeBanner: false,
+      navigatorObservers: [
+        HunterNavObserver(),
+      ],
+      theme: HunterTheme.buildTheme(appearance.themeId, appearance.fontId),
+      builder: (context, child) {
+        final baseStyle = HunterTheme.baseTextStyle(appearance.fontId);
+        return ForceUpdateGate(
+          child: DefaultTextStyle.merge(
+            style: baseStyle,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
+      home: resolvedHome,
     );
   }
 }

@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 // import { DrizzleStorage } from "./drizzle-storage";
 import { getStorage } from "./storage";
 import { registerKitRoutes } from "./kits";
+import { registerPersonalSystemRoutes } from "./personalSystems";
 import {
   TIER_THRESHOLDS,
   Tier,
@@ -2267,6 +2268,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   registerKitRoutes(app);
+  registerPersonalSystemRoutes(app);
 
   app.use("/api/citadel", citadelRouter);
   app.use("/api/gangs", gangsRouter);

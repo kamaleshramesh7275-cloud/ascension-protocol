@@ -14,6 +14,7 @@ import '../../core/widgets/home_widget_bridge.dart';
 import '../../models/user_model.dart';
 import '../feedback/bug_report_sheet.dart';
 import '../feedback/feedback_screen.dart';
+import '../personal_system/mode_selector_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -254,6 +255,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           : ListView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               children: [
+                // Personal System Mode Access (Custom 1-on-1 Clients)
+                Card(
+                  color: const Color(0xFF242430),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: Color(0xFF6366F1), width: 1.2),
+                  ),
+                  child: ListTile(
+                    leading: const Icon(Icons.key_rounded, color: Color(0xFFA5B4FC)),
+                    title: const Text(
+                      'Personal System Access',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: const Text(
+                      'Enter your private code to switch to your custom 120-day plan',
+                      style: TextStyle(color: Color(0xFFD4D4D8), fontSize: 12),
+                    ),
+                    trailing: const Icon(Icons.chevron_right, color: Color(0xFFA5B4FC)),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ModeSelectorScreen(
+                            onUnlocked: () => Navigator.of(context).popUntil((r) => r.isFirst),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+
                 // Monarch Lifetime Access (Razorpay)
                 _buildMonarchUpgradeCard(liveUser),
                 const SizedBox(height: 24),
