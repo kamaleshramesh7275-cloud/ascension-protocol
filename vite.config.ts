@@ -26,7 +26,8 @@ export default defineConfig({
         // Never intercept server-rendered storefront, kit, PDF, or SEO pages with index.html
         navigateFallbackDenylist: [
           /^\/api\//,
-          /^\/templates/,
+          /^\/template/,
+          /^\/product/,
           /^\/kits/,
           /^\/kit\//,
           /^\/neet-kit/,

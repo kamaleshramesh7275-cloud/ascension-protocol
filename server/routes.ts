@@ -566,6 +566,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Public Solo Leveling Notion OS Storefront (ascensions.in/templates)
+  app.get("/template", (_req, res) => res.redirect(301, "/templates"));
   app.get("/templates", (_req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(`<!DOCTYPE html>

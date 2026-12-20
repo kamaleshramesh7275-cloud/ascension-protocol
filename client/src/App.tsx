@@ -198,6 +198,23 @@ function NotificationWatcher() {
 
   return null;
 }
+function ServerStorefrontBypass({ to }: { to?: string }) {
+  useEffect(() => {
+    const dest = to || (window.location.pathname + window.location.search);
+    const url = dest.includes("?") ? `${dest}&_r=1` : `${dest}?_r=1`;
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        Promise.all(regs.map((r) => r.update().catch(() => {}))).finally(() => {
+          window.location.replace(url);
+        });
+      });
+    } else {
+      window.location.replace(url);
+    }
+  }, [to]);
+  return null;
+}
+
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, loading: authLoading } = useAuth();
   const { data: backendUser, isLoading: userLoading } = useQuery<User>({
@@ -311,6 +328,10 @@ function Router() {
   if (isMobilePhoneBrowser()) {
     return (
       <Switch>
+        <Route path="/templates">{() => <ServerStorefrontBypass to="/templates" />}</Route>
+        <Route path="/template">{() => <ServerStorefrontBypass to="/templates" />}</Route>
+        <Route path="/kits">{() => <ServerStorefrontBypass to="/kits" />}</Route>
+        <Route path="/product/:rest*">{() => <ServerStorefrontBypass />}</Route>
         <Route path="/privacy" component={withSeo(PrivacyPolicyPage, { title: "Privacy Policy", url: "/privacy" })} />
         <Route path="/terms" component={withSeo(TermsOfServicePage, { title: "Terms of Service", url: "/terms" })} />
         <Route path="/about" component={withSeo(AboutPage, { title: "About Ascension Protocol", url: "/about" })} />
@@ -332,6 +353,10 @@ function Router() {
 
     return (
       <Switch>
+        <Route path="/templates">{() => <ServerStorefrontBypass to="/templates" />}</Route>
+        <Route path="/template">{() => <ServerStorefrontBypass to="/templates" />}</Route>
+        <Route path="/kits">{() => <ServerStorefrontBypass to="/kits" />}</Route>
+        <Route path="/product/:rest*">{() => <ServerStorefrontBypass />}</Route>
         <Route path="/" >
           {() => {
             if (backendUser?.onboardingCompleted === false) {

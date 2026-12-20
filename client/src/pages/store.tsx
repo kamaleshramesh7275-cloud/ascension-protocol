@@ -311,6 +311,26 @@ export default function StorePage() {
                 </Card>
             </div>
 
+            {/* Direct Link to Notion Templates & Pro Kits Storefront */}
+            <Card className="border-cyan-500/30 bg-gradient-to-r from-cyan-500/10 via-slate-900 to-purple-500/10">
+                <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <p className="text-xs font-mono uppercase tracking-widest text-cyan-400 font-bold">Digital Vault</p>
+                        <h2 className="text-lg font-bold text-white mt-0.5">Notion Templates &amp; Pro Kits</h2>
+                        <p className="text-sm text-slate-300">Explore our NEET, DSA, Focus Reset, Creator Kits &amp; Solo Leveling Notion OS.</p>
+                    </div>
+                    <Button
+                        onClick={() => {
+                            audioEngine.playTactileClick();
+                            window.location.assign("/templates");
+                        }}
+                        className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold shrink-0"
+                    >
+                        Browse Templates &amp; Kits →
+                    </Button>
+                </CardContent>
+            </Card>
+
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" data-tour="store-tabs">
                 <TabsList className="grid w-full grid-cols-6 max-w-[950px]">
                     <TabsTrigger value="equipment">Equipment</TabsTrigger>
