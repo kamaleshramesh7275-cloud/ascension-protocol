@@ -13,12 +13,18 @@ enum VoiceIntent {
   logSet,
   logRepsWeight,
   startRest,
+  addRest15,
   readSplit,
   readCooldown,
+  formCue,
+  swapExercise,
+  statusReport,
+  motivate,
+  repeatLast,
   hydrate,
   tempoStart,
   tempoStop,
-  unknown,
+  askAi,
 }
 
 class ParsedVoiceCommand {
@@ -42,6 +48,8 @@ class WorkoutVoiceAssistant {
   bool _ttsReady = false;
   bool _sttReady = false;
   bool enabled = true;
+  bool teluguMode = false;
+  String _lastSpoken = '';
   Timer? _tempoTimer;
   int _tempoRep = 0;
 
@@ -51,28 +59,49 @@ class WorkoutVoiceAssistant {
   Future<void> ensureInit() async {
     if (!_ttsReady) {
       _ttsReady = true;
+      await _applyLanguage();
       try {
-        await _tts.setLanguage('en-IN');
-      } catch (_) {
-        try {
-          await _tts.setLanguage('en-US');
-        } catch (_) {}
-      }
-      try {
-        await _tts.setSpeechRate(0.50);
+        await _tts.setSpeechRate(0.49);
         await _tts.setPitch(1.0);
         await _tts.setVolume(1.0);
       } catch (_) {}
     }
   }
 
+  Future<void> _applyLanguage() async {
+    final lang = teluguMode ? 'te-IN' : 'en-IN';
+    try {
+      await _tts.setLanguage(lang);
+    } catch (_) {
+      try {
+        await _tts.setLanguage('en-US');
+      } catch (_) {}
+    }
+  }
+
+  Future<void> setTeluguMode(bool v) async {
+    teluguMode = v;
+    await ensureInit();
+    await _applyLanguage();
+    await speak(v ? 'తెలుగు వాయిస్ అసిస్టెంట్ ఆన్ చేయబడింది.' : 'English voice assistant active.');
+  }
+
   Future<void> speak(String text, {bool interrupt = true}) async {
     if (!enabled || text.trim().isEmpty) return;
+    _lastSpoken = text;
     await ensureInit();
     try {
       if (interrupt) await _tts.stop();
       await _tts.speak(text);
     } catch (_) {}
+  }
+
+  Future<void> repeatLast() async {
+    if (_lastSpoken.isNotEmpty) {
+      await speak(_lastSpoken);
+    } else {
+      await speak(teluguMode ? 'ఇంకా ఏ సమాచారం లేదు.' : 'Nothing to repeat yet.');
+    }
   }
 
   Future<void> stopSpeaking() async {
@@ -108,7 +137,8 @@ class WorkoutVoiceAssistant {
       }
       onListeningChanged?.call(true);
       await _stt.listen(
-        listenFor: const Duration(seconds: 7),
+        localeId: teluguMode ? 'te_IN' : 'en_IN',
+        listenFor: const Duration(seconds: 8),
         pauseFor: const Duration(seconds: 2),
         onResult: (res) {
           onPartial?.call(res.recognizedWords);
@@ -136,8 +166,8 @@ class WorkoutVoiceAssistant {
     final lower = raw.toLowerCase().trim();
 
     // Extract reps / weights if spoken
-    final repMatch = RegExp(r'(\d+)\s*(rep|reps)').firstMatch(lower);
-    final wtMatch = RegExp(r'(\d+(?:\.\d+)?)\s*(kg|kilo|kilos|lbs)').firstMatch(lower);
+    final repMatch = RegExp(r'(\d+)\s*(rep|reps|రెప్స్)').firstMatch(lower);
+    final wtMatch = RegExp(r'(\d+(?:\.\d+)?)\s*(kg|kilo|kilos|కేజీ)').firstMatch(lower);
     if (repMatch != null || wtMatch != null) {
       return ParsedVoiceCommand(
         intent: VoiceIntent.logRepsWeight,
@@ -147,103 +177,179 @@ class WorkoutVoiceAssistant {
       );
     }
 
-    if (lower.contains('stop tempo') || lower.contains('stop count')) {
+    if (lower.contains('stop tempo') || lower.contains('stop count') || lower.contains('లెక్కింపు ఆపు')) {
       return ParsedVoiceCommand(intent: VoiceIntent.tempoStop, raw: raw);
     }
-    if (lower.contains('tempo') || lower.contains('count rep') || lower.contains('pace')) {
+    if (lower.contains('tempo') || lower.contains('count rep') || lower.contains('pace') || lower.contains('లెక్కించు')) {
       return ParsedVoiceCommand(intent: VoiceIntent.tempoStart, raw: raw);
     }
-    if (lower.contains('finish') || lower.contains('complete day') || lower.contains('end workout')) {
+    if (lower.contains('plus 15') || lower.contains('add 15') || lower.contains('15 sec') || lower.contains('పదిహేను')) {
+      return ParsedVoiceCommand(intent: VoiceIntent.addRest15, raw: raw);
+    }
+    if (lower.contains('form') || lower.contains('how to') || lower.contains('mistake') || lower.contains('ఫామ్')) {
+      return ParsedVoiceCommand(intent: VoiceIntent.formCue, raw: raw);
+    }
+    if (lower.contains('swap') || lower.contains('easier') || lower.contains('harder') || lower.contains('మార్చు')) {
+      return ParsedVoiceCommand(intent: VoiceIntent.swapExercise, raw: raw);
+    }
+    if (lower.contains('status') || lower.contains('score') || lower.contains('progress') || lower.contains('ప్రోగ్రెస్')) {
+      return ParsedVoiceCommand(intent: VoiceIntent.statusReport, raw: raw);
+    }
+    if (lower.contains('motivat') || lower.contains('arise') || lower.contains('hype') || lower.contains('మోటివేషన్')) {
+      return ParsedVoiceCommand(intent: VoiceIntent.motivate, raw: raw);
+    }
+    if (lower.contains('repeat') || lower.contains('again') || lower.contains('మళ్ళీ')) {
+      return ParsedVoiceCommand(intent: VoiceIntent.repeatLast, raw: raw);
+    }
+    if (lower.contains('finish') || lower.contains('complete day') || lower.contains('end workout') || lower.contains('పూర్తి')) {
       return ParsedVoiceCommand(intent: VoiceIntent.finishWorkout, raw: raw);
     }
-    if (lower.contains('pause') || lower.contains('stop timer') || lower.contains('hold')) {
+    if (lower.contains('pause') || lower.contains('stop timer') || lower.contains('hold') || lower.contains('ఆపు')) {
       return ParsedVoiceCommand(intent: VoiceIntent.pauseWorkout, raw: raw);
     }
-    if (lower.contains('log set') || lower.contains('done set') || lower.contains('set done') || lower.contains('complete set')) {
+    if (lower.contains('log set') || lower.contains('done set') || lower.contains('set done') || lower.contains('complete set') || lower.contains('సెట్')) {
       return ParsedVoiceCommand(intent: VoiceIntent.logSet, raw: raw);
     }
-    if (lower.contains('next') || lower.contains('skip')) {
+    if (lower.contains('next') || lower.contains('skip') || lower.contains('తరువాత')) {
       return ParsedVoiceCommand(intent: VoiceIntent.nextExercise, raw: raw);
     }
-    if (lower.contains('prev') || lower.contains('back')) {
+    if (lower.contains('prev') || lower.contains('back') || lower.contains('వెనక్కి')) {
       return ParsedVoiceCommand(intent: VoiceIntent.prevExercise, raw: raw);
     }
-    if (lower.contains('rest') || lower.contains('timer')) {
+    if (lower.contains('rest') || lower.contains('timer') || lower.contains('విశ్రాంతి')) {
       return ParsedVoiceCommand(intent: VoiceIntent.startRest, raw: raw);
     }
-    if (lower.contains('cool') || lower.contains('stretch')) {
+    if (lower.contains('cool') || lower.contains('stretch') || lower.contains('స్ట్రెచ్')) {
       return ParsedVoiceCommand(intent: VoiceIntent.readCooldown, raw: raw);
     }
-    if (lower.contains('split') || lower.contains('warm') || lower.contains('read')) {
+    if (lower.contains('split') || lower.contains('warm') || lower.contains('read') || lower.contains('చదువు')) {
       return ParsedVoiceCommand(intent: VoiceIntent.readSplit, raw: raw);
     }
-    if (lower.contains('water') || lower.contains('hydrat') || lower.contains('drink')) {
+    if (lower.contains('water') || lower.contains('hydrat') || lower.contains('drink') || lower.contains('నీరు')) {
       return ParsedVoiceCommand(intent: VoiceIntent.hydrate, raw: raw);
     }
-    if (lower.contains('start') || lower.contains('begin') || lower.contains('go')) {
+    if (lower == 'start' || lower == 'begin' || lower == 'go' || lower.contains('start workout') || lower.contains('మొదలు')) {
       return ParsedVoiceCommand(intent: VoiceIntent.startWorkout, raw: raw);
     }
-    return ParsedVoiceCommand(intent: VoiceIntent.unknown, raw: raw);
+
+    // Any natural question or "ask/coach ..." routes directly to Pradeep's Gemini AI Coach!
+    return ParsedVoiceCommand(intent: VoiceIntent.askAi, raw: raw);
   }
 
-  // ==================== GUIDED VOICE FLOWS ====================
+  // ==================== BILINGUAL GUIDED VOICE FLOWS ====================
 
   Future<void> speakPreWorkoutBrief(int dayNum, PersonalDayPlan day, int completedDays, int maxPushups) async {
-    final firstEx = day.exercises.isNotEmpty ? day.exercises.first.name : 'your session';
-    await speak(
-      'Pre-workout check-in! Today is Day $dayNum, ${day.title}. '
-      'You have $completedDays days completed and a pushup P R of $maxPushups. '
-      'First exercise is $firstEx. Hydrate, lock in your posture, and say start when ready.',
-    );
+    final firstEx = day.exercises.isNotEmpty ? day.exercises.first.name : 'workout';
+    if (teluguMode) {
+      await speak(
+        'ప్రీ వర్కౌట్ చెక్-ఇన్! ఈ రోజు డే $dayNum, ${day.title}. '
+        'మీరు ఇప్పటివరకు $completedDays రోజులు పూర్తి చేశారు. '
+        'మొదటి వ్యాయామం $firstEx. నీరు తాగి సిద్ధంగా ఉండండి!',
+      );
+    } else {
+      await speak(
+        'Pre-workout check-in! Today is Day $dayNum, ${day.title}. '
+        'You have $completedDays days completed and a pushup P R of $maxPushups. '
+        'First exercise is $firstEx. Hydrate, lock in your posture, and say start when ready.',
+      );
+    }
   }
 
   Future<void> speakDailySplitAndWarmup(int dayNum, PersonalDayPlan day) async {
     final exList = day.exercises.map((e) => '${e.name}, ${e.sets} sets of ${e.reps}').join('. ');
     final wu = day.warmup.take(3).join(', ');
-    await speak(
-      'Day $dayNum split: ${day.title}. Focus: ${day.focus}. '
-      'Warm up with: $wu. '
-      'Main exercises: $exList.',
-    );
+    if (teluguMode) {
+      await speak('డే $dayNum స్ప్లిట్: ${day.title}. వార్మ్ అప్: $wu. ప్రధాన వ్యాయామాలు: $exList.');
+    } else {
+      await speak('Day $dayNum split: ${day.title}. Focus: ${day.focus}. Warm up with: $wu. Main exercises: $exList.');
+    }
   }
 
   Future<void> speakCooldownAndStretch(List<String> cooldown) async {
-    await speak(
-      'Cooldown and stretch reminder: ${cooldown.join(', ')}. '
-      'Breathe deep for 60 seconds and drink 250 milliliters of water.',
-    );
+    if (teluguMode) {
+      await speak('కూల్ డౌన్ మరియు స్ట్రెచింగ్: ${cooldown.join(', ')}. లోతుగా శ్వాస తీసుకొని నీరు తాగండి.');
+    } else {
+      await speak('Cooldown and stretch reminder: ${cooldown.join(', ')}. Breathe deep for 60 seconds and drink water.');
+    }
   }
 
   Future<void> speakRestAndNextExercise(int restSec, String? nextExerciseName) async {
-    final nextCue = nextExerciseName != null ? ' Next up: $nextExerciseName.' : '';
-    await speak('Set logged! Rest for $restSec seconds.$nextCue');
+    if (teluguMode) {
+      final nextCue = nextExerciseName != null ? ' తదుపరి వ్యాయామం: $nextExerciseName.' : '';
+      await speak('సెట్ పూర్తయింది! $restSec సెకన్లు విశ్రాంతి తీసుకోండి.$nextCue');
+    } else {
+      final nextCue = nextExerciseName != null ? ' Next up: $nextExerciseName.' : '';
+      await speak('Set logged! Rest for $restSec seconds.$nextCue');
+    }
   }
 
   Future<void> speakRestCountdownTick(int secLeft) async {
     if (secLeft == 10) {
-      await speak('10 seconds left. Get into position.', interrupt: false);
+      await speak(teluguMode ? 'పది సెకన్లు మాత్రమే ఉన్నాయి. సిద్ధంగా ఉండండి.' : '10 seconds left. Get into position.', interrupt: false);
     } else if (secLeft == 3 || secLeft == 2 || secLeft == 1) {
       await speak('$secLeft', interrupt: true);
     } else if (secLeft == 0) {
-      await speak('Rest complete! Begin your next set.', interrupt: true);
+      await speak(teluguMode ? 'విశ్రాంతి సమయం ముగిసింది! తదుపరి సెట్ మొదలుపెట్టండి.' : 'Rest complete! Begin your next set.', interrupt: true);
     }
   }
 
   Future<void> speakPrCallout(String metric, int newValue) async {
-    await speak('New Personal Record! $metric reached $newValue! Incredible progress.');
+    if (teluguMode) {
+      await speak('కొత్త పర్సనల్ రికార్డ్! $metric $newValue కి చేరుకుంది! అద్భుతం!');
+    } else {
+      await speak('New Personal Record! $metric reached $newValue! Incredible progress.');
+    }
   }
 
   Future<void> speakHydrationReminder() async {
-    await speak('Hydration and posture check! Drink two sips of water and roll your shoulders back.');
+    if (teluguMode) {
+      await speak('హైడ్రేషన్ రిమైండర్! రెండు గుక్కల నీరు తాగి భుజాలు నిటారుగా ఉంచండి.');
+    } else {
+      await speak('Hydration and posture check! Drink two sips of water and roll your shoulders back.');
+    }
+  }
+
+  Future<void> speakFormCue(String exName, String cue, String avoid, String fix) async {
+    if (teluguMode) {
+      await speak('$exName ఫామ్ సూచన: $cue. జాగ్రత్త: $avoid. సరిదిద్దుకోండి: $fix.');
+    } else {
+      await speak('$exName form cue: $cue. Avoid: $avoid. Fix: $fix.');
+    }
+  }
+
+  Future<void> speakStatusReport(int doneSets, int totalSets, int kcal, int aiRemaining) async {
+    if (teluguMode) {
+      await speak('మీ ప్రోగ్రెస్: $totalSets లో $doneSets సెట్స్ పూర్తయ్యాయి, సుమారు $kcal కేలరీలు. ఈ రోజు $aiRemaining AI ప్రశ్నలు మిగిలి ఉన్నాయి.');
+    } else {
+      await speak('Status update: $doneSets of $totalSets sets complete, around $kcal calories burned, and $aiRemaining AI coach queries left today.');
+    }
+  }
+
+  Future<void> speakMotivation() async {
+    if (teluguMode) {
+      await speak('అరైజ్ హంటర్! ఈ ఒక్క సెట్ మిమ్మల్ని 55 కేజీల లక్ష్యానికి మరింత దగ్గర చేస్తుంది. ఆపకండి!');
+    } else {
+      await speak('Arise, Hunter! Every clean rep builds your 55 kilogram frame. Stay disciplined and finish strong!');
+    }
   }
 
   Future<void> speakPostWorkoutSummary(int dayNum, PersonalDayPlan day, int doneSets, int kcal, int xp) async {
-    await speak(
-      'Workout complete! Great job finishing Day $dayNum, ${day.title}. '
-      'You completed $doneSets sets, burned around $kcal calories, and earned $xp X P. '
-      'Stretch well and hit your post-workout protein meal.',
-    );
+    if (teluguMode) {
+      await speak('వర్కౌట్ పూర్తయింది! డే $dayNum లో $doneSets సెట్స్, $kcal కేలరీలు మరియు $xp ఎక్స్‌పీ సాధించారు. మంచి ప్రోటీన్ ఆహారం తీసుకోండి!');
+    } else {
+      await speak(
+        'Workout complete! Great job finishing Day $dayNum, ${day.title}. '
+        'You completed $doneSets sets, burned around $kcal calories, and earned $xp X P. '
+        'Stretch well and hit your post-workout protein meal.',
+      );
+    }
   }
+
+  static const List<String> _teNumbers = [
+    'ఒకటి', 'రెండు', 'మూడు', 'నాలుగు', 'ఐదు',
+    'ఆరు', 'ఏడు', 'ఎనిమిది', 'తొమ్మిది', 'పది',
+    'పదకొండు', 'పన్నెండు',
+  ];
 
   void startTempoCounter({
     int targetReps = 10,
@@ -253,16 +359,17 @@ class WorkoutVoiceAssistant {
   }) {
     stopTempoCounter();
     _tempoRep = 0;
-    speak('Tempo counter started. Controlled pace, $targetReps reps.');
+    speak(teluguMode ? 'టెంపో కౌంటర్ మొదలైంది. $targetReps రెప్స్.' : 'Tempo counter started. Controlled pace, $targetReps reps.');
     _tempoTimer = Timer.periodic(Duration(milliseconds: cadenceMs), (t) {
       _tempoRep++;
       onRepTick(_tempoRep);
+      final spokenNum = teluguMode && _tempoRep <= _teNumbers.length ? _teNumbers[_tempoRep - 1] : '$_tempoRep';
       if (_tempoRep >= targetReps) {
         t.cancel();
-        speak('$_tempoRep! Great set!', interrupt: true);
+        speak(teluguMode ? '$spokenNum! అద్భుతమైన సెట్!' : '$spokenNum! Great set!', interrupt: true);
         onDone();
       } else {
-        speak('$_tempoRep', interrupt: true);
+        speak(spokenNum, interrupt: true);
       }
     });
   }

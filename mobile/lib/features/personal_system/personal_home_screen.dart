@@ -33,8 +33,10 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
   // Option 1: Workout Voice Assistant state
   final WorkoutVoiceAssistant _voice = WorkoutVoiceAssistant();
   bool _voiceEnabled = true;
+  bool _teluguMode = false;
+  bool _aiBusy = false;
   bool _voiceListening = false;
-  String _voiceStatus = 'Say "start", "log set", "12 reps", "next", "rest", "tempo", or "finish"';
+  String _voiceStatus = 'Say "start", "log set", "12 reps", "form", "swap", "status", "motivate", or ask AI';
   int _tempoRep = 0;
   bool _tempoActive = false;
 
@@ -879,8 +881,8 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           ),
         ),
 
-        // 1.5 Workout Voice Assistant HUD (Option 1)
-        _buildVoiceAssistantCard(ps, bundle, split, exList, safeIdx, doneSets, estKcal),
+        // 1.5 Workout Voice Assistant HUD (Option 1 + Telugu + Gemini AI)
+        _buildVoiceAssistantCard(ps, bundle, split, exList, safeIdx, doneSets, totalSets, estKcal),
 
         // 2. Active Exercise Spotlight (One-Handed Guided Mode)
         if (activeEx != null) ...[
@@ -1275,7 +1277,21 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('ASK YOUR COACH ANYTHING (OFFLINE · +5 XP)', style: TextStyle(color: HunterTheme.purple, fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('ASK YOUR COACH ANYTHING (+5 XP)', style: TextStyle(color: HunterTheme.purple, fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                  if (bundle.code == 'PRD-2034-8X9K')
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: HunterTheme.cyan.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text('Gemini AI ${ps.aiRemainingToday}/15 today', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
@@ -1310,8 +1326,17 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.purple, foregroundColor: Colors.white),
                     onPressed: () async {
-                      await ref.read(personalSystemProvider.notifier).askCoach(_askCtrl.text);
+                      final txt = _askCtrl.text.trim();
+                      if (txt.isEmpty) return;
                       _askCtrl.clear();
+                      if (bundle.code == 'PRD-2034-8X9K') {
+                        final ans = await ref.read(personalSystemProvider.notifier).askPersonalGemini(prompt: txt, telugu: _teluguMode);
+                        if (!mounted) return;
+                        _showSystemWindow(_teluguMode ? 'AI కోచ్ సమాధానం' : 'AI COACH', ans);
+                        if (_voiceEnabled) _voice.speak(ans);
+                      } else {
+                        await ref.read(personalSystemProvider.notifier).askCoach(txt);
+                      }
                     },
                     child: const Text('Ask'),
                   ),
@@ -1996,17 +2021,18 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     List<PersonalExercise> exList,
     int safeIdx,
     int doneSets,
+    int totalSets,
     int estKcal,
   ) {
     setState(() => _voiceStatus = 'Heard: "${cmd.raw}"');
     switch (cmd.intent) {
       case VoiceIntent.startWorkout:
         _startTimer(_comebackMode ? 10 * 60 : 30 * 60);
-        if (_voiceEnabled) _voice.speak('Workout started! Let\'s go!');
+        if (_voiceEnabled) _voice.speak(_teluguMode ? 'వర్కౌట్ మొదలైంది! ఆల్ ది బెస్ట్!' : 'Workout started! Let\'s go!');
         break;
       case VoiceIntent.pauseWorkout:
         _pauseTimer();
-        if (_voiceEnabled) _voice.speak('Timer paused.');
+        if (_voiceEnabled) _voice.speak(_teluguMode ? 'టైమర్ ఆపబడింది.' : 'Timer paused.');
         break;
       case VoiceIntent.finishWorkout:
         _pauseTimer();
@@ -2020,14 +2046,14 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
         if (safeIdx < exList.length - 1) {
           setState(() => _activeExIdx = safeIdx + 1);
           final nextName = ps.exerciseOverrides['${ps.currentDay}:${exList[safeIdx + 1].name}'] ?? exList[safeIdx + 1].name;
-          if (_voiceEnabled) _voice.speak('Next exercise: $nextName.');
+          if (_voiceEnabled) _voice.speak(_teluguMode ? 'తదుపరి వ్యాయామం: $nextName.' : 'Next exercise: $nextName.');
         }
         break;
       case VoiceIntent.prevExercise:
         if (safeIdx > 0) {
           setState(() => _activeExIdx = safeIdx - 1);
           final prevName = ps.exerciseOverrides['${ps.currentDay}:${exList[safeIdx - 1].name}'] ?? exList[safeIdx - 1].name;
-          if (_voiceEnabled) _voice.speak('Previous exercise: $prevName.');
+          if (_voiceEnabled) _voice.speak(_teluguMode ? 'మునుపటి వ్యాయామం: $prevName.' : 'Previous exercise: $prevName.');
         }
         break;
       case VoiceIntent.logSet:
@@ -2044,7 +2070,11 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
       case VoiceIntent.startRest:
         final sec = exList.isNotEmpty ? exList[safeIdx].restSec : 60;
         _startTimer(sec, isRest: true);
-        if (_voiceEnabled) _voice.speak('Rest timer started for $sec seconds.');
+        if (_voiceEnabled) _voice.speak(_teluguMode ? '$sec సెకన్ల విశ్రాంతి మొదలైంది.' : 'Rest timer started for $sec seconds.');
+        break;
+      case VoiceIntent.addRest15:
+        _addTimerSeconds(15);
+        if (_voiceEnabled) _voice.speak(_teluguMode ? '15 సెకన్లు కలపబడ్డాయి.' : 'Added 15 seconds to rest timer.');
         break;
       case VoiceIntent.readSplit:
         _voice.speakDailySplitAndWarmup(ps.currentDay, split);
@@ -2052,9 +2082,38 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
       case VoiceIntent.readCooldown:
         _voice.speakCooldownAndStretch(split.cooldown);
         break;
+      case VoiceIntent.formCue:
+        if (exList.isNotEmpty) {
+          final ex = exList[safeIdx];
+          final name = ps.exerciseOverrides['${ps.currentDay}:${ex.name}'] ?? ex.name;
+          final ladder = bundle.muscleLadders.where((m) => ex.muscle.toLowerCase().contains(m.group.split(' ').first.toLowerCase())).toList();
+          final mistake = ladder.isNotEmpty ? ladder.first.mistake : 'Rushing reps with poor posture';
+          final fix = ladder.isNotEmpty ? ladder.first.fix : 'Control the movement and keep core tight';
+          _voice.speakFormCue(name, ex.cue, mistake, fix);
+        }
+        break;
+      case VoiceIntent.swapExercise:
+        if (exList.isNotEmpty) {
+          final ex = exList[safeIdx];
+          final ladder = bundle.muscleLadders.where((m) => ex.muscle.toLowerCase().contains(m.group.split(' ').first.toLowerCase())).toList();
+          if (ladder.isNotEmpty) {
+            _openSwapDialog(ps.currentDay, ex.name, ladder.first);
+          }
+          if (_voiceEnabled) _voice.speak(_teluguMode ? 'వేరియేషన్ ఎంపిక ఓపెన్ చేయబడింది.' : 'Opening variation swap for ${ex.name}.');
+        }
+        break;
+      case VoiceIntent.statusReport:
+        _voice.speakStatusReport(doneSets, totalSets, estKcal, ps.aiRemainingToday);
+        break;
+      case VoiceIntent.motivate:
+        _voice.speakMotivation();
+        break;
+      case VoiceIntent.repeatLast:
+        _voice.repeatLast();
+        break;
       case VoiceIntent.hydrate:
         ref.read(personalSystemProvider.notifier).addWater(250);
-        if (_voiceEnabled) _voice.speak('Logged 250 milliliters of water. Stay hydrated!');
+        if (_voiceEnabled) _voice.speak(_teluguMode ? '250 మిల్లీలీటర్ల నీరు నమోదు చేయబడింది!' : 'Logged 250 milliliters of water. Stay hydrated!');
         break;
       case VoiceIntent.tempoStart:
         setState(() {
@@ -2075,10 +2134,65 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
         _voice.stopTempoCounter();
         setState(() => _tempoActive = false);
         break;
-      case VoiceIntent.unknown:
-        if (_voiceEnabled) _voice.speak('Try saying start, log set, 12 reps, next, rest, tempo, or finish.');
+      case VoiceIntent.askAi:
+        _runVoiceAiQuery(cmd.raw);
         break;
     }
+  }
+
+  Future<void> _runVoiceAiQuery(String prompt) async {
+    if (_aiBusy || prompt.trim().isEmpty) return;
+    setState(() {
+      _aiBusy = true;
+      _voiceStatus = _teluguMode ? 'AI ఆలోచిస్తోంది...' : 'Asking Gemini AI Coach...';
+    });
+    final reply = await ref.read(personalSystemProvider.notifier).askPersonalGemini(prompt: prompt, telugu: _teluguMode);
+    if (!mounted) return;
+    setState(() {
+      _aiBusy = false;
+      _voiceStatus = reply;
+    });
+    if (_voiceEnabled && reply.isNotEmpty) {
+      _voice.speak(reply);
+    }
+  }
+
+  void _openAskAiDialog(PersonalSystemState ps) {
+    final ctrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: HunterTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: HunterTheme.cyan)),
+        title: Text(
+          _teluguMode ? 'AI కోచ్‌ని అడగండి (${ps.aiRemainingToday}/15)' : 'Ask AI Voice Coach (${ps.aiRemainingToday}/15 left)',
+          style: TextStyle(color: HunterTheme.cyanLight, fontSize: 15.5, fontWeight: FontWeight.w800),
+        ),
+        content: TextField(
+          controller: ctrl,
+          style: TextStyle(color: HunterTheme.textPrimary),
+          decoration: InputDecoration(
+            hintText: _teluguMode ? 'ఉదా: ఈ రోజు అలసటగా ఉంది...' : 'e.g. Feeling tired today, what should I do?',
+            hintStyle: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5),
+            filled: true,
+            fillColor: HunterTheme.abyss,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
+            onPressed: () {
+              final q = ctrl.text.trim();
+              Navigator.pop(ctx);
+              if (q.isNotEmpty) _runVoiceAiQuery(q);
+            },
+            child: const Text('Ask & Speak', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildVoiceAssistantCard(
@@ -2088,8 +2202,10 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     List<PersonalExercise> exList,
     int safeIdx,
     int doneSets,
+    int totalSets,
     int estKcal,
   ) {
+    final isPradeep = bundle.code == 'PRD-2034-8X9K';
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
@@ -2107,13 +2223,43 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           Row(
             children: [
               Icon(Icons.record_voice_over_rounded, color: HunterTheme.cyanLight, size: 18),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'WORKOUT VOICE ASSISTANT',
-                  style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 0.8),
+                  style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.6),
                 ),
               ),
+              if (isPradeep)
+                Container(
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: HunterTheme.purple.withValues(alpha: 0.20),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text('AI ${ps.aiRemainingToday}/15', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10, fontWeight: FontWeight.w800)),
+                ),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  setState(() => _teluguMode = !_teluguMode);
+                  _voice.setTeluguMode(_teluguMode);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _teluguMode ? HunterTheme.gold.withValues(alpha: 0.22) : HunterTheme.abyss,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: _teluguMode ? HunterTheme.gold : HunterTheme.surfaceLight),
+                  ),
+                  child: Text(
+                    _teluguMode ? 'తెలుగు' : 'EN',
+                    style: TextStyle(color: _teluguMode ? HunterTheme.gold : HunterTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
               Switch(
                 value: _voiceEnabled,
                 activeThumbColor: HunterTheme.cyanLight,
@@ -2127,7 +2273,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
               ),
             ],
           ),
-          Text(_voiceStatus, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5)),
+          Text(_voiceStatus, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5)),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -2150,7 +2296,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                         onPartial: (p) {
                           if (mounted && p.isNotEmpty) setState(() => _voiceStatus = 'Listening: "$p"');
                         },
-                        onCommand: (cmd) => _handleVoiceCommand(cmd, ps, bundle, split, exList, safeIdx, doneSets, estKcal),
+                        onCommand: (cmd) => _handleVoiceCommand(cmd, ps, bundle, split, exList, safeIdx, doneSets, totalSets, estKcal),
                         onError: (err) {
                           if (mounted) setState(() => _voiceStatus = err);
                         },
@@ -2158,7 +2304,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                     }
                   },
                   icon: Icon(_voiceListening ? Icons.mic : Icons.mic_none_rounded, size: 18),
-                  label: Text(_voiceListening ? 'Listening... Tap to Stop' : 'Speak Command', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  label: Text(_voiceListening ? 'Listening... Stop' : (_teluguMode ? 'వాయిస్ కమాండ్' : 'Speak Command'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -2198,8 +2344,26 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                if (isPradeep) _voiceQuickChip(_aiBusy ? 'AI...' : 'Ask AI', Icons.auto_awesome, () => _openAskAiDialog(ps)),
                 _voiceQuickChip('Pre-Workout', Icons.bolt, () => _voice.speakPreWorkoutBrief(ps.currentDay, split, ps.completedDays.length, ps.maxPushups)),
                 _voiceQuickChip('Read Split', Icons.menu_book_rounded, () => _voice.speakDailySplitAndWarmup(ps.currentDay, split)),
+                _voiceQuickChip('Form Cue', Icons.accessibility_new, () {
+                  if (exList.isNotEmpty) {
+                    final ex = exList[safeIdx];
+                    final name = ps.exerciseOverrides['${ps.currentDay}:${ex.name}'] ?? ex.name;
+                    final ladder = bundle.muscleLadders.where((m) => ex.muscle.toLowerCase().contains(m.group.split(' ').first.toLowerCase())).toList();
+                    final mistake = ladder.isNotEmpty ? ladder.first.mistake : 'Rushing reps with poor posture';
+                    final fix = ladder.isNotEmpty ? ladder.first.fix : 'Control the movement and keep core tight';
+                    _voice.speakFormCue(name, ex.cue, mistake, fix);
+                  }
+                }),
+                _voiceQuickChip('Status', Icons.analytics_outlined, () => _voice.speakStatusReport(doneSets, totalSets, estKcal, ps.aiRemainingToday)),
+                _voiceQuickChip('Motivate', Icons.local_fire_department, () => _voice.speakMotivation()),
+                _voiceQuickChip('+15s Rest', Icons.more_time, () {
+                  _addTimerSeconds(15);
+                  _voice.speak(_teluguMode ? '15 సెకన్లు కలపబడ్డాయి.' : 'Added 15 seconds.');
+                }),
+                _voiceQuickChip('Repeat', Icons.replay, () => _voice.repeatLast()),
                 _voiceQuickChip('Cooldown', Icons.self_improvement, () => _voice.speakCooldownAndStretch(split.cooldown)),
                 _voiceQuickChip('Hydrate', Icons.water_drop_outlined, () => _voice.speakHydrationReminder()),
               ],

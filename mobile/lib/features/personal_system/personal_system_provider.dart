@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api/api_client.dart';
@@ -108,7 +109,12 @@ class PersonalSystemState {
     this.zeroBreachSessions = 0,
     this.leisureCreditsMin = 0,
     this.focusLogs = const [],
+    this.aiCallsToday = 0,
   });
+
+  static const int dailyAiLimit = 15;
+  final int aiCallsToday;
+  int get aiRemainingToday => (dailyAiLimit - aiCallsToday).clamp(0, dailyAiLimit);
 
   final int focusMinutesToday;
   final int totalFocusMinutes;
@@ -161,6 +167,7 @@ class PersonalSystemState {
     int? zeroBreachSessions,
     int? leisureCreditsMin,
     List<Map<String, dynamic>>? focusLogs,
+    int? aiCallsToday,
   }) =>
       PersonalSystemState(
         initialized: initialized ?? this.initialized,
@@ -203,6 +210,7 @@ class PersonalSystemState {
         zeroBreachSessions: zeroBreachSessions ?? this.zeroBreachSessions,
         leisureCreditsMin: leisureCreditsMin ?? this.leisureCreditsMin,
         focusLogs: focusLogs ?? this.focusLogs,
+        aiCallsToday: aiCallsToday ?? this.aiCallsToday,
       );
 
   /// Strict real-calendar day lock: unlocks ONLY 1 new day per calendar day since startDateIso.
@@ -369,7 +377,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     List<CoachLogEntry> cLog = [];
     List<Map<String, String>> chat = [];
     List<Map<String, String>> jLog = [];
-    int fMinToday = 0, fMinTotal = 0, fSessions = 0, fZeroBreach = 0, fLeisure = 0;
+    int fMinToday = 0, fMinTotal = 0, fSessions = 0, fZeroBreach = 0, fLeisure = 0, aiToday = 0;
     List<Map<String, dynamic>> fLogs = [];
 
     if (rawProg != null && rawProg.isNotEmpty) {
@@ -431,6 +439,8 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         fLogs = ((m['focusLogs'] as List?) ?? [])
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
+        final aiDate = (m['aiDateIso'] ?? '').toString();
+        aiToday = aiDate == _todayIso() && m['aiCallsToday'] is num ? (m['aiCallsToday'] as num).toInt() : 0;
       } catch (_) {}
     }
 
@@ -479,6 +489,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
       zeroBreachSessions: fZeroBreach,
       leisureCreditsMin: fLeisure,
       focusLogs: fLogs,
+      aiCallsToday: aiToday,
     );
   }
 
@@ -512,6 +523,8 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         'zeroBreachSessions': state.zeroBreachSessions,
         'leisureCreditsMin': state.leisureCreditsMin,
         'focusLogs': state.focusLogs,
+        'aiDateIso': _todayIso(),
+        'aiCallsToday': state.aiCallsToday,
         'maxPlankSec': state.maxPlankSec,
         'chestCm': state.chestCm,
         'armCm': state.armCm,
@@ -893,6 +906,78 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     await _persistProgress();
   }
 
+  static const String _pradeepGeminiKey = String.fromEnvironment('PRADEEP_GEMINI_KEY');
+
+  /// Pradeep-only daily-limited Gemini AI coach (English or Telugu) with graceful offline fallback.
+  Future<String> askPersonalGemini({required String prompt, bool telugu = false}) async {
+    final q = prompt.trim();
+    if (q.isEmpty) return '';
+
+    // Strictly only for Pradeep's Personal System
+    if (state.bundle?.code != 'PRD-2034-8X9K') {
+      await askCoach(q);
+      return state.coachChat.isNotEmpty ? (state.coachChat.first['a'] ?? '') : '';
+    }
+
+    if (state.aiCallsToday >= PersonalSystemState.dailyAiLimit) {
+      await askCoach(q);
+      final off = state.coachChat.isNotEmpty ? (state.coachChat.first['a'] ?? '') : '';
+      return telugu
+          ? 'ఈ రోజు 15/15 AI పరిమితి పూర్తయింది. ఆఫ్‌లైన్ కోచ్ సమాధానం: $off'
+          : 'Daily AI limit (15/15) reached for today! Offline Coach: $off';
+    }
+
+    final p = state.bundle?.profile;
+    final langRule = telugu
+        ? 'Reply ONLY in simple spoken Telugu (తెలుగు) using short, encouraging sentences (2-3 sentences max).'
+        : 'Reply in clear, encouraging English (2-3 concise sentences max).';
+    final sysContext =
+        'You are Pradeep\'s Personal Fitness & Growth Voice Coach. '
+        'Profile: Age ${p?.age ?? 16}, Student, Current ${state.latestWeightKg.toStringAsFixed(1)}kg -> Goal ${p?.targetWeightKg ?? 55}kg, '
+        'Height ${p?.currentHeightCm ?? 159}cm -> ${p?.targetHeightCm ?? 170}cm, Day ${state.currentDay}/120, Home bodyweight 30m/day. '
+        '$langRule';
+
+    try {
+      final dio = Dio(BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 12),
+      ));
+      final res = await dio.post(
+        'https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=$_pradeepGeminiKey',
+        data: {
+          'contents': [
+            {
+              'role': 'user',
+              'parts': [
+                {'text': '$sysContext\n\nUser question: $q'}
+              ]
+            }
+          ]
+        },
+      );
+      final data = res.data;
+      if (data is Map && data['candidates'] is List && (data['candidates'] as List).isNotEmpty) {
+        final cand = (data['candidates'] as List).first;
+        final parts = cand['content']?['parts'];
+        if (parts is List && parts.isNotEmpty) {
+          final reply = (parts.first['text'] ?? '').toString().trim();
+          if (reply.isNotEmpty) {
+            state = state.copyWith(aiCallsToday: state.aiCallsToday + 1);
+            await _persistProgress();
+            return reply;
+          }
+        }
+      }
+    } catch (_) {}
+
+    // Fallback without consuming daily AI quota
+    if (telugu) {
+      return 'కోచ్ సూచన: రోజూ ${state.dynamicKcalTarget} kcal ఆహారం, ${state.dynamicProteinTarget}g ప్రోటీన్, 8 గంటల నిద్ర మరియు పూర్తి ఫామ్‌తో వ్యాయామం చేయండి.';
+    }
+    await askCoach(q);
+    return state.coachChat.isNotEmpty ? (state.coachChat.first['a'] ?? '') : '';
+  }
+
   String exportBackupJson() => jsonEncode({
         'code': state.bundle?.code,
         'startDateIso': state.startDateIso,
@@ -906,6 +991,8 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         'zeroBreachSessions': state.zeroBreachSessions,
         'leisureCreditsMin': state.leisureCreditsMin,
         'focusLogs': state.focusLogs,
+        'aiDateIso': _todayIso(),
+        'aiCallsToday': state.aiCallsToday,
         'maxPlankSec': state.maxPlankSec,
         'weightLog': state.weightLog.map((e) => e.toJson()).toList(),
         'coachLogs': state.coachLogs.map((e) => e.toJson()).toList(),
