@@ -8,6 +8,7 @@ import '../../core/providers/appearance_provider.dart';
 import '../../core/services/system_audio_service.dart';
 import 'personal_system_models.dart';
 import 'personal_system_provider.dart';
+import 'personal_widgets.dart';
 
 class PersonalHomeScreen extends ConsumerStatefulWidget {
   const PersonalHomeScreen({super.key});
@@ -20,6 +21,8 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
   int _tab = 0;
   bool _comebackMode = false;
   int _timerSec = 30 * 60;
+  int _timerTotalSec = 30 * 60;
+  bool _isRestTimer = false;
   Timer? _timer;
   bool _running = false;
   String _selectedMuscle = 'All';
@@ -44,10 +47,12 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     super.dispose();
   }
 
-  void _startTimer(int seconds) {
+  void _startTimer(int seconds, {bool isRest = false}) {
     _timer?.cancel();
     setState(() {
       _timerSec = seconds;
+      _timerTotalSec = seconds > 0 ? seconds : 1;
+      _isRestTimer = isRest;
       _running = true;
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
@@ -58,7 +63,10 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           _timerSec = 0;
           _running = false;
         });
-        _showSystemWindow('TIMER COMPLETE', 'Set finished! Reset your breath and lock in the next set.');
+        _showSystemWindow(
+          isRest ? 'REST COMPLETE' : 'SESSION COMPLETE',
+          isRest ? 'Rest over! Step back in and crush your next set.' : 'Awesome work! Mark Day done to claim +120 XP.',
+        );
       } else {
         setState(() => _timerSec--);
       }
@@ -68,6 +76,13 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
   void _pauseTimer() {
     _timer?.cancel();
     setState(() => _running = false);
+  }
+
+  void _addTimerSeconds(int sec) {
+    setState(() {
+      _timerSec += sec;
+      if (_timerSec > _timerTotalSec) _timerTotalSec = _timerSec;
+    });
   }
 
   String _fmt(int s) => '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
@@ -197,6 +212,108 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     );
   }
 
+  void _openExerciseLibraryModal(PersonalSystemBundle bundle) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: HunterTheme.abyss,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final groups = ['All', ...bundle.muscleLadders.map((m) => m.group)];
+          final filtered = _selectedMuscle == 'All'
+              ? bundle.muscleLadders
+              : bundle.muscleLadders.where((m) => m.group == _selectedMuscle).toList();
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.85,
+            maxChildSize: 0.95,
+            builder: (_, scrollCtrl) => Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('10-Muscle Exercise Library', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.w900)),
+                      IconButton(onPressed: () => Navigator.pop(ctx), icon: Icon(Icons.close, color: HunterTheme.textMuted)),
+                    ],
+                  ),
+                ),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: groups
+                        .map((g) => Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(g),
+                                selected: _selectedMuscle == g,
+                                selectedColor: HunterTheme.cyan,
+                                backgroundColor: HunterTheme.surface,
+                                labelStyle: TextStyle(color: _selectedMuscle == g ? HunterTheme.abyss : HunterTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+                                onSelected: (_) {
+                                  setState(() => _selectedMuscle = g);
+                                  setModalState(() {});
+                                },
+                              ),
+                            ))
+                        .toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: ListView(
+                    controller: scrollCtrl,
+                    padding: const EdgeInsets.all(16),
+                    children: filtered
+                        .map((m) => _box(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(m.group, style: TextStyle(color: HunterTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 8),
+                                  ...m.levels.map((l) => Padding(
+                                        padding: const EdgeInsets.only(bottom: 7),
+                                        child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(color: HunterTheme.cyan.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(5)),
+                                              child: Text('L${l.level}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w800)),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text('${l.name} (${l.target})', style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                                  Text(l.cue, style: TextStyle(color: HunterTheme.textMuted, fontSize: 12)),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      )),
+                                  Divider(color: HunterTheme.surfaceLight, height: 18),
+                                  Text('Avoid: ${m.mistake}', style: TextStyle(color: HunterTheme.crimson, fontSize: 12)),
+                                  Text('Fix: ${m.fix}', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12)),
+                                ],
+                              ),
+                            ))
+                        .toList(),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(appearanceProvider);
@@ -215,9 +332,9 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     }
 
     final pages = [
-      _buildTodayTab(ps, bundle),
+      _buildHomeTab(ps, bundle),
+      _buildWorkoutTab(ps, bundle),
       _buildCoachTab(ps, bundle),
-      _buildLibraryTab(bundle),
       _buildNutritionTab(ps, bundle),
       _buildProgressTab(ps, bundle),
     ];
@@ -230,8 +347,8 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('WELCOME, ${bundle.profile.clientName.toUpperCase()}', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 15.5, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
-            Text('Lv ${ps.level} · Day ${ps.currentDay}/${ps.maxUnlockedDay} unlocked · ${ps.rankTitle}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.2, fontWeight: FontWeight.w700)),
+            Text('${bundle.profile.clientName.toUpperCase()} · PERSONAL OS', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
+            Text('Day ${ps.currentDay}/${ps.maxUnlockedDay} · Lv ${ps.level} · ${ps.rankTitle}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.2, fontWeight: FontWeight.w700)),
           ],
         ),
         actions: [
@@ -246,9 +363,9 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          NavigationDestination(icon: Icon(Icons.fitness_center_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.fitness_center, color: HunterTheme.cyanLight), label: 'Today'),
+          NavigationDestination(icon: Icon(Icons.home_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.home, color: HunterTheme.cyanLight), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.fitness_center_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.fitness_center, color: HunterTheme.cyanLight), label: 'Workout'),
           NavigationDestination(icon: Icon(Icons.psychology_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.psychology, color: HunterTheme.cyanLight), label: 'Coach'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.menu_book, color: HunterTheme.cyanLight), label: 'Library'),
           NavigationDestination(icon: Icon(Icons.restaurant_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.restaurant, color: HunterTheme.cyanLight), label: 'Fuel'),
           NavigationDestination(icon: Icon(Icons.military_tech_outlined, color: HunterTheme.textMuted), selectedIcon: Icon(Icons.military_tech, color: HunterTheme.cyanLight), label: 'Hub'),
         ],
@@ -267,8 +384,340 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
         child: child,
       );
 
-  // ==================== TAB 1: TODAY v2 (STRICT DAY LOCK + SETS + WARMUP/COOLDOWN) ====================
-  Widget _buildTodayTab(PersonalSystemState ps, PersonalSystemBundle bundle) {
+  // ==================== TAB 1: FLAGSHIP PERSONAL HOME COMMAND CENTER ====================
+  Widget _buildHomeTab(PersonalSystemState ps, PersonalSystemBundle bundle) {
+    final p = bundle.profile;
+    final hr = DateTime.now().hour;
+    final greeting = hr < 12 ? 'Good Morning' : (hr < 17 ? 'Good Afternoon' : 'Good Evening');
+    final phaseIdx = ((ps.currentDay - 1) ~/ 30).clamp(0, bundle.phases.length - 1);
+    final phase = bundle.phases[phaseIdx];
+    final split = bundle.weeklySplit[(ps.currentDay - 1) % bundle.weeklySplit.length];
+    final exList = _comebackMode ? split.comebackExercises : split.exercises;
+
+    // Set progress for workout ring
+    int totalSets = 0;
+    int doneSets = 0;
+    for (final e in exList) {
+      final n = int.tryParse(e.sets) ?? 3;
+      totalSets += n;
+      for (var i = 0; i < n; i++) {
+        if (ps.completedSets.contains('${ps.currentDay}:${e.name}:$i')) doneSets++;
+      }
+    }
+    final workoutProg = ps.completedDays.contains(ps.currentDay)
+        ? 1.0
+        : (totalSets == 0 ? 0.0 : doneSets / totalSets);
+    final calProg = (ps.consumedKcal / ps.dynamicKcalTarget).clamp(0.0, 1.0);
+    final proProg = (ps.consumedProtein / ps.dynamicProteinTarget).clamp(0.0, 1.0);
+    final watProg = (ps.waterMlToday / ps.waterTargetMl).clamp(0.0, 1.0);
+
+    final startW = p.currentWeightKg;
+    final goalW = p.targetWeightKg;
+    final curW = ps.latestWeightKg;
+    final wPct = ((curW - startW) / (goalW - startW)).clamp(0.0, 1.0);
+
+    final stats = ps.stats7;
+    final sortedStats = stats.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final strongest = sortedStats.first;
+    final weakest = sortedStats.last;
+
+    // Coach Day Scores
+    final scores = ps.coachLogs.take(7).map((c) {
+      final m = RegExp(r'DAY SCORE:\s*(\d+)').firstMatch(c.advice);
+      return m != null ? (int.tryParse(m.group(1) ?? '0') ?? 0) : 70;
+    }).toList();
+    final avgScore = scores.isEmpty ? 0 : (scores.reduce((a, b) => a + b) / scores.length).round();
+
+    // Next Shadow Unlock
+    final nextShadow = ps.shadows.firstWhere(
+      (s) => s['unlocked'] != true,
+      orElse: () => {'name': 'All Shadows', 'reqDays': 120, 'buff': 'Complete Mastery'},
+    );
+    final daysLeftShadow = ((nextShadow['reqDays'] as int) - ps.completedDays.length).clamp(0, 120);
+
+    // Next meal due
+    final nextMeal = hr < 10
+        ? bundle.mealPlan[1]
+        : (hr < 13 ? bundle.mealPlan[2] : (hr < 16 ? bundle.mealPlan[3] : (hr < 19 ? bundle.mealPlan[4] : bundle.mealPlan[5])));
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // 1. Hero Identity & Day Counter Banner
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [HunterTheme.surface, HunterTheme.cyan.withValues(alpha: 0.16)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: HunterTheme.cyan, width: 1.4),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('VIP PERSONAL SYSTEM · ${bundle.code}', style: TextStyle(color: HunterTheme.gold, fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(color: HunterTheme.cyan, borderRadius: BorderRadius.circular(999)),
+                    child: Text('DAY ${ps.currentDay} / 120', style: TextStyle(color: HunterTheme.abyss, fontSize: 11, fontWeight: FontWeight.w900)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text('$greeting, ${p.clientName}!', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 22, fontWeight: FontWeight.w900)),
+              Text('Age ${p.age} · ${p.occupation} · ${phase.name}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('Lv ${ps.level} · ${ps.rankTitle}', style: TextStyle(color: HunterTheme.gold, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  const Spacer(),
+                  Text('${ps.totalXp} XP · ${ps.completedDays.length} days done', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(borderRadius: BorderRadius.circular(999), child: LinearProgressIndicator(value: ps.levelProgress, minHeight: 8, backgroundColor: HunterTheme.abyss, color: HunterTheme.gold)),
+            ],
+          ),
+        ),
+
+        // 2. Body Transformation Goals (Weight + Height + Phase Checkpoints)
+        _box(
+          border: HunterTheme.emerald.withValues(alpha: 0.7),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('BODY & GROWTH GOALS', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    onPressed: () => _showWeightDialog(curW),
+                    icon: Icon(Icons.add_circle_outline, size: 15, color: HunterTheme.cyanLight),
+                    label: Text('Log Weight', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Current Weight', style: TextStyle(color: HunterTheme.textMuted, fontSize: 11)),
+                        Text('${curW.toStringAsFixed(1)} kg', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 22, fontWeight: FontWeight.w900)),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.arrow_forward, color: HunterTheme.emeraldLight, size: 20),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('Goal Weight', style: TextStyle(color: HunterTheme.textMuted, fontSize: 11)),
+                        Text('${goalW.toStringAsFixed(0)} kg', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 22, fontWeight: FontWeight.w900)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(borderRadius: BorderRadius.circular(999), child: LinearProgressIndicator(value: wPct, minHeight: 10, backgroundColor: HunterTheme.abyss, color: HunterTheme.emerald)),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Gained: ${ps.weightGainedKg >= 0 ? '+' : ''}${ps.weightGainedKg.toStringAsFixed(1)} kg (${(wPct * 100).round()}%)', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  Text('Height Goal: ${ps.measuredHeightCm ?? p.currentHeightCm} → ${p.targetHeightCm} cm', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: const [
+                  'D30: 41.8kg',
+                  'D60: 43.8kg',
+                  'D90: 46.0kg',
+                  'D120: 48+kg',
+                ].map((c) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: HunterTheme.abyss, borderRadius: BorderRadius.circular(8), border: Border.all(color: HunterTheme.surfaceLight)),
+                      child: Text(c, style: TextStyle(color: HunterTheme.textMuted, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                    )).toList(),
+              ),
+            ],
+          ),
+        ),
+
+        // 3. 4-Ring Daily Execution Analytics
+        _box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('TODAY\'S LIVE EXECUTION RINGS', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _ringItem('Workout', workoutProg, '${(workoutProg * 100).round()}%', HunterTheme.cyan),
+                  _ringItem('Calories', calProg, '${ps.consumedKcal}', HunterTheme.gold),
+                  _ringItem('Protein', proProg, '${ps.consumedProtein}g', HunterTheme.emerald),
+                  _ringItem('Water', watProg, '${(ps.waterMlToday / 1000).toStringAsFixed(1)}L', HunterTheme.purple),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        // 4. 7-Stat RPG Spider Radar + Smart Insight
+        _box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('7-STAT PERSONAL SPIDER RADAR', style: TextStyle(color: HunterTheme.purple, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+              SevenStatRadarChart(
+                stats: stats,
+                accentColor: HunterTheme.cyan,
+                gridColor: HunterTheme.surfaceLight,
+                textColor: HunterTheme.textPrimary,
+              ),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: HunterTheme.abyss, borderRadius: BorderRadius.circular(10), border: Border.all(color: HunterTheme.surfaceLight)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Strongest: ${strongest.key} (${strongest.value})', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text('Boost Today: ${weakest.key} (${weakest.value})', style: TextStyle(color: HunterTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // 5. Today's Mission Snapshot & Next Shadow Unlock
+        _box(
+          border: HunterTheme.cyan,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('TODAY\'S MISSION SNAPSHOT', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 6),
+              Text('Workout: ${split.dayKey} · ${split.title}', style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w800, fontSize: 14)),
+              const SizedBox(height: 3),
+              Text('Next Meal: ${nextMeal.time} — ${nextMeal.label} (${nextMeal.kcal} kcal / ${nextMeal.protein}g P)', style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5)),
+              const SizedBox(height: 3),
+              Text('Next Shadow: ${nextShadow['name']} in $daysLeftShadow days (${nextShadow['buff']})', style: TextStyle(color: HunterTheme.purple, fontSize: 12, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss, padding: const EdgeInsets.symmetric(vertical: 12)),
+                  onPressed: () => setState(() => _tab = 1),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text('Start Day ${ps.currentDay} Workout →', style: const TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // 6. 7-Day Day-Score Analytics Bar Chart
+        _box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('WEEKLY DAY-SCORE ANALYTICS', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w800)),
+                  Text(scores.isEmpty ? 'No check-ins yet' : 'Avg: $avgScore / 100', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12, fontWeight: FontWeight.w800)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              DayScoreBarChart(
+                scores: scores,
+                barColor: HunterTheme.cyan,
+                trackColor: HunterTheme.abyss,
+                textColor: HunterTheme.textPrimary,
+              ),
+            ],
+          ),
+        ),
+
+        // 7. Quick Command Grid
+        _box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('QUICK COMMANDS', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 3,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 1.35,
+                children: [
+                  _cmdTile(Icons.fitness_center, 'Workout', () => setState(() => _tab = 1)),
+                  _cmdTile(Icons.monitor_weight, 'Log Weight', () => _showWeightDialog(curW)),
+                  _cmdTile(Icons.water_drop, '+250ml Water', () => ref.read(personalSystemProvider.notifier).addWater(250)),
+                  _cmdTile(Icons.psychology, 'Ask Coach', () => setState(() => _tab = 2)),
+                  _cmdTile(Icons.menu_book, '10-Muscle Lib', () => _openExerciseLibraryModal(bundle)),
+                  _cmdTile(Icons.palette, '13 Themes', _openThemePicker),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _ringItem(String label, double prog, String centerTxt, Color col) => Column(
+        children: [
+          CircularRingGauge(
+            progress: prog,
+            size: 64,
+            strokeWidth: 6.5,
+            color: col,
+            trackColor: HunterTheme.abyss,
+            child: Text(centerTxt, style: TextStyle(color: HunterTheme.textPrimary, fontSize: 11.5, fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(height: 6),
+          Text(label, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
+        ],
+      );
+
+  Widget _cmdTile(IconData icon, String label, VoidCallback onTap) => InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(color: HunterTheme.abyss, borderRadius: BorderRadius.circular(10), border: Border.all(color: HunterTheme.surfaceLight)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: HunterTheme.cyanLight, size: 20),
+              const SizedBox(height: 4),
+              Text(label, textAlign: TextAlign.center, style: TextStyle(color: HunterTheme.textPrimary, fontSize: 10.8, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      );
+
+  // ==================== TAB 2: HEAVY-APP WORKOUT ENGINE ====================
+  Widget _buildWorkoutTab(PersonalSystemState ps, PersonalSystemBundle bundle) {
     final phaseIdx = ((ps.currentDay - 1) ~/ 30).clamp(0, bundle.phases.length - 1);
     final phase = bundle.phases[phaseIdx];
     final split = bundle.weeklySplit[(ps.currentDay - 1) % bundle.weeklySplit.length];
@@ -277,41 +726,22 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     final canGoNext = ps.currentDay < ps.maxUnlockedDay;
     final diff = ps.dayDifficulty[ps.currentDay];
 
+    int totalSets = 0;
+    int doneSets = 0;
+    for (final e in exList) {
+      final n = int.tryParse(e.sets) ?? 3;
+      totalSets += n;
+      for (var i = 0; i < n; i++) {
+        if (ps.completedSets.contains('${ps.currentDay}:${e.name}:$i')) doneSets++;
+      }
+    }
+    final volPct = totalSets == 0 ? 0.0 : (doneSets / totalSets).clamp(0.0, 1.0);
+    final timerPct = _timerTotalSec <= 0 ? 0.0 : (_timerSec / _timerTotalSec).clamp(0.0, 1.0);
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // 4 Daily Mini-Goals Strip
-        Row(
-          children: [
-            _miniGoal('Workout', done),
-            const SizedBox(width: 6),
-            _miniGoal('Water', ps.waterMlToday >= ps.waterTargetMl),
-            const SizedBox(width: 6),
-            _miniGoal('Fuel', ps.consumedKcal >= (ps.dynamicKcalTarget * 0.85)),
-            const SizedBox(width: 6),
-            _miniGoal('Coach', ps.coachLogs.isNotEmpty),
-          ],
-        ),
-        const SizedBox(height: 12),
-        // VIP XP Bar
-        _box(
-          border: HunterTheme.gold.withValues(alpha: 0.65),
-          child: Row(
-            children: [
-              Text('Lv ${ps.level}', style: TextStyle(color: HunterTheme.gold, fontWeight: FontWeight.w900, fontSize: 15)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(value: ps.levelProgress, minHeight: 8, backgroundColor: HunterTheme.abyss, color: HunterTheme.gold),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text('${ps.totalXp} XP', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12, fontWeight: FontWeight.w800)),
-            ],
-          ),
-        ),
-        // Day Lock Card
+        // Pro Workout Header
         _box(
           border: HunterTheme.cyan,
           child: Column(
@@ -320,14 +750,18 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(phase.name.toUpperCase(), style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
-                  Text('${ps.completedDays.length}/120 Done', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12, fontWeight: FontWeight.w700)),
+                  Text('${phase.name.toUpperCase()} · ${_comebackMode ? '10 MIN' : '30 MIN'}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    onPressed: () => _openExerciseLibraryModal(bundle),
+                    icon: Icon(Icons.menu_book, size: 15, color: HunterTheme.gold),
+                    label: Text('10-Muscle Library', style: TextStyle(color: HunterTheme.gold, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text('Day ${ps.currentDay} · ${split.dayKey} — ${split.title}', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 17.5, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              Text(split.focus, style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.8)),
+              Text('Day ${ps.currentDay} · ${split.dayKey} — ${split.title}', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.w900)),
+              Text(split.focus, style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5)),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -338,17 +772,17 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                   Expanded(
                     child: Column(
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(value: ps.maxUnlockedDay / 120.0, minHeight: 8, backgroundColor: HunterTheme.abyss, color: HunterTheme.cyan),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Session Volume: $doneSets / $totalSets sets', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11, fontWeight: FontWeight.w800)),
+                            Text('${(volPct * 100).round()}%', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.w800)),
+                          ],
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          ps.maxUnlockedDay < 120
-                              ? '🔒 Day ${ps.maxUnlockedDay + 1} unlocks tomorrow (1 day/day real time)'
-                              : 'All 120 days unlocked!',
-                          style: TextStyle(color: HunterTheme.textMuted, fontSize: 10.5),
-                        ),
+                        ClipRRect(borderRadius: BorderRadius.circular(999), child: LinearProgressIndicator(value: volPct, minHeight: 8, backgroundColor: HunterTheme.abyss, color: HunterTheme.emerald)),
+                        const SizedBox(height: 4),
+                        Text(ps.maxUnlockedDay < 120 ? '🔒 Day ${ps.maxUnlockedDay + 1} unlocks tomorrow' : 'All 120 days unlocked', style: TextStyle(color: HunterTheme.textMuted, fontSize: 10.5)),
                       ],
                     ),
                   ),
@@ -358,7 +792,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -376,51 +810,67 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                       final nowDone = await ref.read(personalSystemProvider.notifier).toggleDayComplete(ps.currentDay);
                       if (nowDone) {
                         await SystemAudioService.playCue(SystemSfxCue.levelUp, haptic: SystemHapticPattern.victoryBurst);
-                        _showSystemWindow('DAY ${ps.currentDay} CLEARED', '+120 XP earned! Next day unlocks strictly tomorrow so your body recovers & grows.');
+                        _showSystemWindow('DAY ${ps.currentDay} CLEARED', '+120 XP earned! Next day unlocks tomorrow so you recover & grow.');
                       }
                     },
                     icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked, size: 18),
-                    label: Text(done ? 'Completed' : 'Mark Done (+120 XP)', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    label: Text(done ? 'Completed' : 'Finish Day (+120 XP)', style: const TextStyle(fontWeight: FontWeight.w800)),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        // Live Timer
+
+        // Pro Circular Timer Ring
         _box(
           child: Row(
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('SESSION / AUTO-REST TIMER', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.2, fontWeight: FontWeight.w800)),
-                  Text(_fmt(_timerSec), style: TextStyle(color: HunterTheme.textPrimary, fontSize: 30, fontWeight: FontWeight.w900)),
-                ],
-              ),
-              const Spacer(),
-              if (_running)
-                ElevatedButton(onPressed: _pauseTimer, style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.crimson, foregroundColor: Colors.white), child: const Text('Pause'))
-              else ...[
-                OutlinedButton(onPressed: () => _startTimer(45), child: const Text('45s')),
-                const SizedBox(width: 6),
-                OutlinedButton(onPressed: () => _startTimer(60), child: const Text('60s')),
-                const SizedBox(width: 6),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
-                  onPressed: () => _startTimer((_comebackMode ? 10 : 30) * 60),
-                  child: Text(_comebackMode ? '10m' : '30m', style: const TextStyle(fontWeight: FontWeight.w800)),
+              CircularRingGauge(
+                progress: timerPct,
+                size: 88,
+                strokeWidth: 7,
+                color: _isRestTimer ? HunterTheme.gold : HunterTheme.cyan,
+                trackColor: HunterTheme.abyss,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_fmt(_timerSec), style: TextStyle(color: HunterTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.w900)),
+                    Text(_isRestTimer ? 'REST' : 'SESSION', style: TextStyle(color: _isRestTimer ? HunterTheme.gold : HunterTheme.cyanLight, fontSize: 9, fontWeight: FontWeight.w800)),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: _running
+                      ? [
+                          ElevatedButton(onPressed: _pauseTimer, style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.crimson, foregroundColor: Colors.white), child: const Text('Pause')),
+                          OutlinedButton(onPressed: () => _addTimerSeconds(15), child: const Text('+15s')),
+                        ]
+                      : [
+                          OutlinedButton(onPressed: () => _startTimer(45, isRest: true), child: const Text('45s Rest')),
+                          OutlinedButton(onPressed: () => _startTimer(60, isRest: true), child: const Text('60s Rest')),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
+                            onPressed: () => _startTimer((_comebackMode ? 10 : 30) * 60),
+                            child: Text(_comebackMode ? 'Start 10m' : 'Start 30m', style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ),
+                        ],
+                ),
+              ),
             ],
           ),
         ),
-        // Warm-Up
+
+        // Warm-up + Pro Exercise Cards + Cool-down
         if (!split.isRest) ...[
           _box(
             child: ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: Text('WARM-UP (4 MIN) · Tap to expand', style: TextStyle(color: HunterTheme.gold, fontSize: 11.5, fontWeight: FontWeight.w800)),
+              title: Text('WARM-UP (4 MIN) · ${split.warmup.length} drills', style: TextStyle(color: HunterTheme.gold, fontSize: 11.5, fontWeight: FontWeight.w800)),
               children: split.warmup.asMap().entries.map((entry) {
                 final k = '${ps.currentDay}:${entry.key}';
                 return CheckboxListTile(
@@ -434,55 +884,55 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
               }).toList(),
             ),
           ),
-          // Per-Set Interactive Exercises
-          _box(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_comebackMode ? '10-MIN COMEBACK SET' : 'MAIN WORKOUT · TAP EACH SET TO START REST', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.8, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
-                const SizedBox(height: 12),
-                ...exList.map((e) {
-                  final nSets = int.tryParse(e.sets) ?? 3;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(child: Text(e.name, style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 14.5))),
-                            Text('${e.sets}×${e.reps}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 12, fontWeight: FontWeight.w800)),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text('${e.muscle} — ${e.cue}', style: TextStyle(color: HunterTheme.textMuted, fontSize: 12)),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          children: List.generate(nSets, (si) {
-                            final sk = '${ps.currentDay}:${e.name}:$si';
-                            final sDone = ps.completedSets.contains(sk);
-                            return FilterChip(
-                              selected: sDone,
-                              selectedColor: HunterTheme.emerald.withValues(alpha: 0.35),
-                              backgroundColor: HunterTheme.abyss,
-                              label: Text('S${si + 1}${sDone ? ' ✓' : ''}', style: TextStyle(color: sDone ? HunterTheme.emeraldLight : HunterTheme.textPrimary, fontSize: 11.5, fontWeight: FontWeight.w700)),
-                              onSelected: (_) {
-                                ref.read(personalSystemProvider.notifier).toggleSet(sk);
-                                if (!sDone) _startTimer(e.restSec);
-                              },
-                            );
-                          }),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-          // Cool-Down / Posture
+          ...exList.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final e = entry.value;
+            final nSets = int.tryParse(e.sets) ?? 3;
+            final ladder = bundle.muscleLadders.where((m) => e.muscle.toLowerCase().contains(m.group.split(' ').first.toLowerCase())).toList();
+            return _box(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(color: HunterTheme.cyan, borderRadius: BorderRadius.circular(6)),
+                        child: Text('0${idx + 1}', style: TextStyle(color: HunterTheme.abyss, fontWeight: FontWeight.w900, fontSize: 11)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(e.name, style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w800, fontSize: 15))),
+                      Text('${e.sets}×${e.reps}', style: TextStyle(color: HunterTheme.cyanLight, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text('${e.muscle} · Rest ${e.restSec}s — ${e.cue}', style: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5)),
+                  if (ladder.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('Fix: ${ladder.first.mistakeFixFixOrCue}', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 11.5)),
+                  ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    children: List.generate(nSets, (si) {
+                      final sk = '${ps.currentDay}:${e.name}:$si';
+                      final sDone = ps.completedSets.contains(sk);
+                      return FilterChip(
+                        selected: sDone,
+                        selectedColor: HunterTheme.emerald.withValues(alpha: 0.35),
+                        backgroundColor: HunterTheme.abyss,
+                        label: Text('S${si + 1}${sDone ? ' ✓' : ''}', style: TextStyle(color: sDone ? HunterTheme.emeraldLight : HunterTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.w800)),
+                        onSelected: (_) {
+                          ref.read(personalSystemProvider.notifier).toggleSet(sk);
+                          if (!sDone) _startTimer(e.restSec, isRest: true);
+                        },
+                      );
+                    }),
+                  ),
+                ],
+              ),
+            );
+          }),
           _box(
             child: ExpansionTile(
               tilePadding: EdgeInsets.zero,
@@ -500,7 +950,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
               }).toList(),
             ),
           ),
-          // Difficulty Auto-Progression
           _box(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,13 +970,14 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                 if (diff == 'easy')
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('Progression tip: Next session, move up 1 level in the Library tab!', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12)),
+                    child: Text('Progression tip: Tap 10-Muscle Library above and level up 1 step next session!', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12)),
                   ),
               ],
             ),
           ),
         ] else
           _box(child: Text(split.warmup.join('\n'), style: TextStyle(color: HunterTheme.textPrimary, fontSize: 14))),
+
         _box(
           child: Row(
             children: [
@@ -551,25 +1001,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     );
   }
 
-  Widget _miniGoal(String label, bool ok) => Expanded(
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: ok ? HunterTheme.emerald.withValues(alpha: 0.2) : HunterTheme.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: ok ? HunterTheme.emerald : HunterTheme.surfaceLight),
-          ),
-          child: Column(
-            children: [
-              Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked, size: 15, color: ok ? HunterTheme.emeraldLight : HunterTheme.textMuted),
-              const SizedBox(height: 2),
-              Text(label, style: TextStyle(color: ok ? HunterTheme.emeraldLight : HunterTheme.textMuted, fontSize: 10.5, fontWeight: FontWeight.w700)),
-            ],
-          ),
-        ),
-      );
-
-  // ==================== TAB 2: COACH v2 (ASK COACH Q&A + 0-100 DAY SCORE) ====================
+  // ==================== TAB 3: COACH v2 ====================
   Widget _buildCoachTab(PersonalSystemState ps, PersonalSystemBundle bundle) {
     final last7 = ps.coachLogs.take(7).toList();
     final avgSleep = last7.isEmpty ? 0.0 : last7.fold<double>(0, (a, b) => a + b.sleepH) / last7.length;
@@ -588,7 +1020,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Ask Coach Q&A Chat
         _box(
           border: HunterTheme.purple,
           child: Column(
@@ -648,17 +1079,13 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: isCoach ? HunterTheme.purple.withValues(alpha: 0.45) : HunterTheme.cyan.withValues(alpha: 0.45)),
                     ),
-                    child: Text(
-                      '${isCoach ? 'COACH: ' : 'YOU: '}${m['text'] ?? ''}',
-                      style: TextStyle(color: HunterTheme.textPrimary, fontSize: 12.8, height: 1.4),
-                    ),
+                    child: Text('${isCoach ? 'COACH: ' : 'YOU: '}${m['text'] ?? ''}', style: TextStyle(color: HunterTheme.textPrimary, fontSize: 12.8, height: 1.4)),
                   );
                 }),
               ],
             ],
           ),
         ),
-        // Nightly Check-In → 0-100 Day Score
         _box(
           border: HunterTheme.cyan,
           child: Column(
@@ -752,72 +1179,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     );
   }
 
-  // ==================== TAB 3: LIBRARY ====================
-  Widget _buildLibraryTab(PersonalSystemBundle bundle) {
-    final groups = ['All', ...bundle.muscleLadders.map((m) => m.group)];
-    final filtered = _selectedMuscle == 'All' ? bundle.muscleLadders : bundle.muscleLadders.where((m) => m.group == _selectedMuscle).toList();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: groups
-                .map((g) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(g),
-                        selected: _selectedMuscle == g,
-                        selectedColor: HunterTheme.cyan,
-                        backgroundColor: HunterTheme.surface,
-                        labelStyle: TextStyle(color: _selectedMuscle == g ? HunterTheme.abyss : HunterTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
-                        onSelected: (_) => setState(() => _selectedMuscle = g),
-                      ),
-                    ))
-                .toList(),
-          ),
-        ),
-        const SizedBox(height: 14),
-        ...filtered.map((m) => _box(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(m.group, style: TextStyle(color: HunterTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                  ...m.levels.map((l) => Padding(
-                        padding: const EdgeInsets.only(bottom: 7),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(color: HunterTheme.cyan.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(5)),
-                              child: Text('L${l.level}', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w800)),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('${l.name} (${l.target})', style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 13.5)),
-                                  Text(l.cue, style: TextStyle(color: HunterTheme.textMuted, fontSize: 12)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      )),
-                  Divider(color: HunterTheme.surfaceLight, height: 18),
-                  Text('Avoid: ${m.mistake}', style: TextStyle(color: HunterTheme.crimson, fontSize: 12)),
-                  Text('Fix: ${m.fix}', style: TextStyle(color: HunterTheme.emeraldLight, fontSize: 12)),
-                ],
-              ),
-            )),
-      ],
-    );
-  }
-
-  // ==================== TAB 4: FUEL v2 (DYNAMIC MACROS + WATER + QUICK-ADD SNACKS) ====================
+  // ==================== TAB 4: FUEL v2 ====================
   Widget _buildNutritionTab(PersonalSystemState ps, PersonalSystemBundle bundle) {
     final kTarget = ps.dynamicKcalTarget;
     final pTarget = ps.dynamicProteinTarget;
@@ -827,7 +1189,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Live Dynamic Macro Bars
         _box(
           border: HunterTheme.emerald,
           child: Column(
@@ -869,7 +1230,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // Live Water Glass Tracker
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -901,7 +1261,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // Quick-Add Extra Foods
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -927,7 +1286,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // Meal Plan
         ...bundle.mealPlan.map((m) {
           final text = ps.dietPref == 'veg' ? m.veg : (ps.dietPref == 'nonVeg' ? m.nonVeg : m.egg);
           final ticked = ps.tickedMealsToday.contains(m.time);
@@ -942,7 +1300,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ),
           );
         }),
-        // Affordable Indian Protein Swaps Table
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -962,7 +1319,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // Shakes, Growth & Grocery
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1020,18 +1376,16 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     );
   }
 
-  // ==================== TAB 5: HUB v2 (HEATMAP + WEIGHT CHART + 9 BADGES + MEASUREMENTS) ====================
+  // ==================== TAB 5: HUB ====================
   Widget _buildProgressTab(PersonalSystemState ps, PersonalSystemBundle bundle) {
     final startW = bundle.profile.currentWeightKg;
     final goalW = bundle.profile.targetWeightKg;
     final curW = ps.latestWeightKg;
     final pct = ((curW - startW) / (goalW - startW)).clamp(0.0, 1.0);
-    final stats = ps.stats7;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // License Card
         _box(
           border: HunterTheme.gold,
           child: Column(
@@ -1071,7 +1425,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // Weight Trend Sparkline Chart
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1096,7 +1449,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // 120-Day Interactive Heatmap Grid
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1123,9 +1475,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                               : locked
                                   ? HunterTheme.abyss
                                   : HunterTheme.surfaceLight;
-                  return Container(
-                    decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(3)),
-                  );
+                  return Container(decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(3)));
                 },
               ),
               const SizedBox(height: 6),
@@ -1133,7 +1483,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // 9 Achievement Badges
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1167,28 +1516,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // 7-Stat Bars
-        _box(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('7-STAT PERSONAL RADAR', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 10),
-              ...stats.entries.map((e) => Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 40, child: Text(e.key, style: TextStyle(color: HunterTheme.textPrimary, fontWeight: FontWeight.w800, fontSize: 12))),
-                        Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(999), child: LinearProgressIndicator(value: e.value / 100.0, minHeight: 8, backgroundColor: HunterTheme.abyss, color: HunterTheme.purple))),
-                        const SizedBox(width: 8),
-                        SizedBox(width: 34, child: Text('${e.value}', textAlign: TextAlign.right, style: TextStyle(color: HunterTheme.textMuted, fontSize: 12))),
-                      ],
-                    ),
-                  )),
-            ],
-          ),
-        ),
-        // Body Measurements & PRs
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1220,7 +1547,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // Growth Journal
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1264,7 +1590,6 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
-        // Actions
         _box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1409,6 +1734,10 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
       ),
     );
   }
+}
+
+extension _LadderFix on MuscleLadder {
+  String get mistakeFixFixOrCue => fix;
 }
 
 class _WeightTrendPainter extends CustomPainter {
