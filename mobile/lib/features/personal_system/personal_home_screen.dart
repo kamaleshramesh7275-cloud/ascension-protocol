@@ -10,6 +10,7 @@ import 'personal_focus_tab.dart';
 import 'personal_system_models.dart';
 import 'personal_system_provider.dart';
 import 'personal_widgets.dart';
+import 'workout_voice_assistant.dart';
 
 class PersonalHomeScreen extends ConsumerStatefulWidget {
   const PersonalHomeScreen({super.key});
@@ -29,6 +30,14 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
   bool _running = false;
   String _selectedMuscle = 'All';
 
+  // Option 1: Workout Voice Assistant state
+  final WorkoutVoiceAssistant _voice = WorkoutVoiceAssistant();
+  bool _voiceEnabled = true;
+  bool _voiceListening = false;
+  String _voiceStatus = 'Say "start", "log set", "12 reps", "next", "rest", "tempo", or "finish"';
+  int _tempoRep = 0;
+  bool _tempoActive = false;
+
   // Coach form fields
   String _cWorkout = 'Full';
   int _cMeals = 4;
@@ -43,6 +52,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _voice.dispose();
     _cStruggleCtrl.dispose();
     _askCtrl.dispose();
     _journalCtrl.dispose();
@@ -65,12 +75,18 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           _timerSec = 0;
           _running = false;
         });
+        if (_voiceEnabled && isRest) {
+          _voice.speakRestCountdownTick(0);
+        }
         _showSystemWindow(
           isRest ? 'REST COMPLETE' : 'SESSION COMPLETE',
           isRest ? 'Rest over! Step back in and crush your next set.' : 'Awesome work! Mark Day done to claim +120 XP.',
         );
       } else {
         setState(() => _timerSec--);
+        if (_voiceEnabled && isRest && (_timerSec == 10 || _timerSec == 3 || _timerSec == 2 || _timerSec == 1)) {
+          _voice.speakRestCountdownTick(_timerSec);
+        }
       }
     });
   }
@@ -848,6 +864,9 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                       final nowDone = await ref.read(personalSystemProvider.notifier).toggleDayComplete(ps.currentDay);
                       if (nowDone) {
                         await SystemAudioService.playCue(SystemSfxCue.levelUp, haptic: SystemHapticPattern.victoryBurst);
+                        if (_voiceEnabled) {
+                          _voice.speakPostWorkoutSummary(ps.currentDay, split, doneSets, estKcal, 120);
+                        }
                         _showSystemWindow('DAY ${ps.currentDay} CLEARED', '+120 XP earned! Next day unlocks tomorrow so you recover & grow.');
                       }
                     },
@@ -859,6 +878,9 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             ],
           ),
         ),
+
+        // 1.5 Workout Voice Assistant HUD (Option 1)
+        _buildVoiceAssistantCard(ps, bundle, split, exList, safeIdx, doneSets, estKcal),
 
         // 2. Active Exercise Spotlight (One-Handed Guided Mode)
         if (activeEx != null) ...[
@@ -902,22 +924,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                     Expanded(
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.purple, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 11)),
-                        onPressed: () {
-                          final n = int.tryParse(activeEx.sets) ?? 3;
-                          int nextIdx = -1;
-                          for (var i = 0; i < n; i++) {
-                            if (!ps.completedSets.contains('${ps.currentDay}:${activeEx.name}:$i')) {
-                              nextIdx = i;
-                              break;
-                            }
-                          }
-                          if (nextIdx >= 0) {
-                            ref.read(personalSystemProvider.notifier).toggleSet('${ps.currentDay}:${activeEx.name}:$nextIdx');
-                            _startTimer(activeEx.restSec, isRest: true);
-                          } else if (safeIdx < exList.length - 1) {
-                            setState(() => _activeExIdx = safeIdx + 1);
-                          }
-                        },
+                        onPressed: () => _completeNextSetAndRest(ps, exList, safeIdx),
                         icon: const Icon(Icons.check_rounded, size: 18),
                         label: const Text('Complete Next Set + Rest', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                       ),
@@ -1952,6 +1959,268 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     );
   }
 
+  void _completeNextSetAndRest(PersonalSystemState ps, List<PersonalExercise> exList, int safeIdx) {
+    if (exList.isEmpty) return;
+    final activeEx = exList[safeIdx];
+    final n = int.tryParse(activeEx.sets) ?? 3;
+    int nextIdx = -1;
+    for (var i = 0; i < n; i++) {
+      if (!ps.completedSets.contains('${ps.currentDay}:${activeEx.name}:$i')) {
+        nextIdx = i;
+        break;
+      }
+    }
+    if (nextIdx >= 0) {
+      ref.read(personalSystemProvider.notifier).toggleSet('${ps.currentDay}:${activeEx.name}:$nextIdx');
+      _startTimer(activeEx.restSec, isRest: true);
+      if (_voiceEnabled) {
+        final nextName = (nextIdx + 1 >= n && safeIdx + 1 < exList.length)
+            ? (ps.exerciseOverrides['${ps.currentDay}:${exList[safeIdx + 1].name}'] ?? exList[safeIdx + 1].name)
+            : null;
+        _voice.speakRestAndNextExercise(activeEx.restSec, nextName);
+      }
+    } else if (safeIdx < exList.length - 1) {
+      setState(() => _activeExIdx = safeIdx + 1);
+      if (_voiceEnabled) {
+        final nextName = ps.exerciseOverrides['${ps.currentDay}:${exList[safeIdx + 1].name}'] ?? exList[safeIdx + 1].name;
+        _voice.speak('Moving to next exercise: $nextName.');
+      }
+    }
+  }
+
+  void _handleVoiceCommand(
+    ParsedVoiceCommand cmd,
+    PersonalSystemState ps,
+    PersonalSystemBundle bundle,
+    PersonalDayPlan split,
+    List<PersonalExercise> exList,
+    int safeIdx,
+    int doneSets,
+    int estKcal,
+  ) {
+    setState(() => _voiceStatus = 'Heard: "${cmd.raw}"');
+    switch (cmd.intent) {
+      case VoiceIntent.startWorkout:
+        _startTimer(_comebackMode ? 10 * 60 : 30 * 60);
+        if (_voiceEnabled) _voice.speak('Workout started! Let\'s go!');
+        break;
+      case VoiceIntent.pauseWorkout:
+        _pauseTimer();
+        if (_voiceEnabled) _voice.speak('Timer paused.');
+        break;
+      case VoiceIntent.finishWorkout:
+        _pauseTimer();
+        ref.read(personalSystemProvider.notifier).toggleDayComplete(ps.currentDay).then((nowDone) {
+          if (nowDone && _voiceEnabled) {
+            _voice.speakPostWorkoutSummary(ps.currentDay, split, doneSets, estKcal, 120);
+          }
+        });
+        break;
+      case VoiceIntent.nextExercise:
+        if (safeIdx < exList.length - 1) {
+          setState(() => _activeExIdx = safeIdx + 1);
+          final nextName = ps.exerciseOverrides['${ps.currentDay}:${exList[safeIdx + 1].name}'] ?? exList[safeIdx + 1].name;
+          if (_voiceEnabled) _voice.speak('Next exercise: $nextName.');
+        }
+        break;
+      case VoiceIntent.prevExercise:
+        if (safeIdx > 0) {
+          setState(() => _activeExIdx = safeIdx - 1);
+          final prevName = ps.exerciseOverrides['${ps.currentDay}:${exList[safeIdx - 1].name}'] ?? exList[safeIdx - 1].name;
+          if (_voiceEnabled) _voice.speak('Previous exercise: $prevName.');
+        }
+        break;
+      case VoiceIntent.logSet:
+        _completeNextSetAndRest(ps, exList, safeIdx);
+        break;
+      case VoiceIntent.logRepsWeight:
+        _completeNextSetAndRest(ps, exList, safeIdx);
+        final repPart = cmd.reps != null ? '${cmd.reps} reps' : '';
+        final wtPart = cmd.weightKg != null ? '${cmd.weightKg} kg' : '';
+        final msg = 'Logged ${[repPart, wtPart].where((s) => s.isNotEmpty).join(' at ')}!';
+        setState(() => _voiceStatus = msg);
+        if (_voiceEnabled) _voice.speak(msg);
+        break;
+      case VoiceIntent.startRest:
+        final sec = exList.isNotEmpty ? exList[safeIdx].restSec : 60;
+        _startTimer(sec, isRest: true);
+        if (_voiceEnabled) _voice.speak('Rest timer started for $sec seconds.');
+        break;
+      case VoiceIntent.readSplit:
+        _voice.speakDailySplitAndWarmup(ps.currentDay, split);
+        break;
+      case VoiceIntent.readCooldown:
+        _voice.speakCooldownAndStretch(split.cooldown);
+        break;
+      case VoiceIntent.hydrate:
+        ref.read(personalSystemProvider.notifier).addWater(250);
+        if (_voiceEnabled) _voice.speak('Logged 250 milliliters of water. Stay hydrated!');
+        break;
+      case VoiceIntent.tempoStart:
+        setState(() {
+          _tempoActive = true;
+          _tempoRep = 0;
+        });
+        _voice.startTempoCounter(
+          targetReps: 10,
+          onRepTick: (r) {
+            if (mounted) setState(() => _tempoRep = r);
+          },
+          onDone: () {
+            if (mounted) setState(() => _tempoActive = false);
+          },
+        );
+        break;
+      case VoiceIntent.tempoStop:
+        _voice.stopTempoCounter();
+        setState(() => _tempoActive = false);
+        break;
+      case VoiceIntent.unknown:
+        if (_voiceEnabled) _voice.speak('Try saying start, log set, 12 reps, next, rest, tempo, or finish.');
+        break;
+    }
+  }
+
+  Widget _buildVoiceAssistantCard(
+    PersonalSystemState ps,
+    PersonalSystemBundle bundle,
+    PersonalDayPlan split,
+    List<PersonalExercise> exList,
+    int safeIdx,
+    int doneSets,
+    int estKcal,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: HunterTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _voiceListening ? HunterTheme.gold : HunterTheme.cyan.withValues(alpha: 0.45),
+          width: _voiceListening ? 1.6 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.record_voice_over_rounded, color: HunterTheme.cyanLight, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'WORKOUT VOICE ASSISTANT',
+                  style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 0.8),
+                ),
+              ),
+              Switch(
+                value: _voiceEnabled,
+                activeThumbColor: HunterTheme.cyanLight,
+                onChanged: (v) {
+                  setState(() {
+                    _voiceEnabled = v;
+                    _voice.enabled = v;
+                  });
+                  if (!v) _voice.stopSpeaking();
+                },
+              ),
+            ],
+          ),
+          Text(_voiceStatus, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _voiceListening ? HunterTheme.crimson : HunterTheme.cyan,
+                    foregroundColor: _voiceListening ? Colors.white : HunterTheme.abyss,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  onPressed: () async {
+                    if (_voiceListening) {
+                      await _voice.stopListening();
+                      if (mounted) setState(() => _voiceListening = false);
+                    } else {
+                      await _voice.startListening(
+                        onListeningChanged: (l) {
+                          if (mounted) setState(() => _voiceListening = l);
+                        },
+                        onPartial: (p) {
+                          if (mounted && p.isNotEmpty) setState(() => _voiceStatus = 'Listening: "$p"');
+                        },
+                        onCommand: (cmd) => _handleVoiceCommand(cmd, ps, bundle, split, exList, safeIdx, doneSets, estKcal),
+                        onError: (err) {
+                          if (mounted) setState(() => _voiceStatus = err);
+                        },
+                      );
+                    }
+                  },
+                  icon: Icon(_voiceListening ? Icons.mic : Icons.mic_none_rounded, size: 18),
+                  label: Text(_voiceListening ? 'Listening... Tap to Stop' : 'Speak Command', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _tempoActive ? HunterTheme.gold : HunterTheme.cyanLight,
+                  side: BorderSide(color: _tempoActive ? HunterTheme.gold : HunterTheme.cyan.withValues(alpha: 0.5)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                ),
+                onPressed: () {
+                  if (_tempoActive) {
+                    _voice.stopTempoCounter();
+                    setState(() => _tempoActive = false);
+                  } else {
+                    setState(() {
+                      _tempoActive = true;
+                      _tempoRep = 0;
+                    });
+                    _voice.startTempoCounter(
+                      targetReps: 10,
+                      onRepTick: (r) {
+                        if (mounted) setState(() => _tempoRep = r);
+                      },
+                      onDone: () {
+                        if (mounted) setState(() => _tempoActive = false);
+                      },
+                    );
+                  }
+                },
+                icon: Icon(_tempoActive ? Icons.stop_rounded : Icons.speed_rounded, size: 17),
+                label: Text(_tempoActive ? 'Tempo $_tempoRep/10' : 'Tempo', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _voiceQuickChip('Pre-Workout', Icons.bolt, () => _voice.speakPreWorkoutBrief(ps.currentDay, split, ps.completedDays.length, ps.maxPushups)),
+                _voiceQuickChip('Read Split', Icons.menu_book_rounded, () => _voice.speakDailySplitAndWarmup(ps.currentDay, split)),
+                _voiceQuickChip('Cooldown', Icons.self_improvement, () => _voice.speakCooldownAndStretch(split.cooldown)),
+                _voiceQuickChip('Hydrate', Icons.water_drop_outlined, () => _voice.speakHydrationReminder()),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _voiceQuickChip(String label, IconData icon, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: ActionChip(
+          avatar: Icon(icon, size: 14, color: HunterTheme.cyanLight),
+          label: Text(label, style: TextStyle(color: HunterTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.w700)),
+          backgroundColor: HunterTheme.abyss,
+          side: BorderSide(color: HunterTheme.surfaceLight),
+          onPressed: onTap,
+        ),
+      );
+
   void _showPrDialog(PersonalSystemState ps) {
     final pCtrl = TextEditingController(text: ps.maxPushups.toString());
     final sCtrl = TextEditingController(text: ps.maxSquats.toString());
@@ -1974,12 +2243,24 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
             onPressed: () {
+              final newPush = int.tryParse(pCtrl.text) ?? ps.maxPushups;
+              final newSquat = int.tryParse(sCtrl.text) ?? ps.maxSquats;
+              final newPlank = int.tryParse(plCtrl.text) ?? ps.maxPlankSec;
               ref.read(personalSystemProvider.notifier).updatePrs(
-                    pushups: int.tryParse(pCtrl.text) ?? ps.maxPushups,
-                    squats: int.tryParse(sCtrl.text) ?? ps.maxSquats,
-                    plankSec: int.tryParse(plCtrl.text) ?? ps.maxPlankSec,
+                    pushups: newPush,
+                    squats: newSquat,
+                    plankSec: newPlank,
                   );
               SystemAudioService.playCue(SystemSfxCue.levelUp, haptic: SystemHapticPattern.victoryBurst);
+              if (_voiceEnabled) {
+                if (newPush > ps.maxPushups) {
+                  _voice.speakPrCallout('Max Pushups', newPush);
+                } else if (newSquat > ps.maxSquats) {
+                  _voice.speakPrCallout('Max Squats', newSquat);
+                } else if (newPlank > ps.maxPlankSec) {
+                  _voice.speakPrCallout('Max Plank seconds', newPlank);
+                }
+              }
               Navigator.pop(ctx);
             },
             child: const Text('Save (+30 XP)', style: TextStyle(fontWeight: FontWeight.w800)),
