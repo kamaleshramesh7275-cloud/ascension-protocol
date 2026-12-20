@@ -1060,12 +1060,17 @@ paymentsRouter.get("/api/templates/stats", async (req, res) => {
   try {
     await ensureTemplateAnalyticsTable();
     await ensureTemplateOrdersTable();
-    const orderRows = await db.execute(sql`
-      SELECT buyer_email, product_id, status, amount_paise, currency, created_at
-      FROM template_orders
-      ORDER BY created_at DESC
-      LIMIT 200
-    `);
+    let orderRows: any = [];
+    try {
+      orderRows = await db.execute(sql`
+        SELECT buyer_email, product_id, status, amount_paise, 'INR'::text AS currency, created_at
+        FROM template_orders
+        ORDER BY created_at DESC
+        LIMIT 200
+      `);
+    } catch (e) {
+      console.warn("[Templates] orderRows query warning:", e);
+    }
     const funnelRows = await db.execute(sql`
       SELECT event, COUNT(*)::int AS count
       FROM template_analytics
