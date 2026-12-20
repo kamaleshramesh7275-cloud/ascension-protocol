@@ -20,8 +20,11 @@ class PersonalSystemState {
   final int maxPushups;
   final int maxSquats;
   final int maxPlankSec;
+  final int bonusXp;
+  final bool vipAllThemesUnlocked;
   final List<WeightEntry> weightLog;
   final List<CoachLogEntry> coachLogs;
+  final List<Map<String, String>> journalEntries;
 
   const PersonalSystemState({
     this.initialized = false,
@@ -39,8 +42,11 @@ class PersonalSystemState {
     this.maxPushups = 0,
     this.maxSquats = 0,
     this.maxPlankSec = 0,
+    this.bonusXp = 0,
+    this.vipAllThemesUnlocked = false,
     this.weightLog = const [],
     this.coachLogs = const [],
+    this.journalEntries = const [],
   });
 
   PersonalSystemState copyWith({
@@ -51,6 +57,7 @@ class PersonalSystemState {
     String? error,
     bool clearError = false,
     PersonalSystemBundle? bundle,
+    bool clearBundle = false,
     Set<int>? completedDays,
     Set<String>? tickedMealsToday,
     Set<String>? tickedGrowthToday,
@@ -61,15 +68,18 @@ class PersonalSystemState {
     int? maxPushups,
     int? maxSquats,
     int? maxPlankSec,
+    int? bonusXp,
+    bool? vipAllThemesUnlocked,
     List<WeightEntry>? weightLog,
     List<CoachLogEntry>? coachLogs,
+    List<Map<String, String>>? journalEntries,
   }) =>
       PersonalSystemState(
         initialized: initialized ?? this.initialized,
         mode: clearMode ? null : (mode ?? this.mode),
         loading: loading ?? this.loading,
         error: clearError ? null : (error ?? this.error),
-        bundle: bundle ?? this.bundle,
+        bundle: clearBundle ? null : (bundle ?? this.bundle),
         completedDays: completedDays ?? this.completedDays,
         tickedMealsToday: tickedMealsToday ?? this.tickedMealsToday,
         tickedGrowthToday: tickedGrowthToday ?? this.tickedGrowthToday,
@@ -80,14 +90,29 @@ class PersonalSystemState {
         maxPushups: maxPushups ?? this.maxPushups,
         maxSquats: maxSquats ?? this.maxSquats,
         maxPlankSec: maxPlankSec ?? this.maxPlankSec,
+        bonusXp: bonusXp ?? this.bonusXp,
+        vipAllThemesUnlocked: vipAllThemesUnlocked ?? this.vipAllThemesUnlocked,
         weightLog: weightLog ?? this.weightLog,
         coachLogs: coachLogs ?? this.coachLogs,
+        journalEntries: journalEntries ?? this.journalEntries,
       );
 
   double get latestWeightKg {
     if (weightLog.isNotEmpty) return weightLog.first.kg;
     return bundle?.profile.currentWeightKg ?? 40.0;
   }
+
+  int get totalXp =>
+      (completedDays.length * 120) +
+      (tickedMealsToday.length * 20) +
+      (tickedGrowthToday.length * 15) +
+      (coachLogs.length * 40) +
+      (journalEntries.length * 25) +
+      bonusXp;
+
+  int get level => (totalXp ~/ 250) + 1;
+  int get xpIntoLevel => totalXp % 250;
+  double get levelProgress => (xpIntoLevel / 250.0).clamp(0.0, 1.0);
 
   String get rankTitle {
     final c = completedDays.length;
@@ -97,6 +122,34 @@ class PersonalSystemState {
     if (c >= 35) return 'C-Rank Challenger';
     if (c >= 14) return 'D-Rank Trainee';
     return 'E-Rank Recruit';
+  }
+
+  List<Map<String, dynamic>> get shadows {
+    final d = completedDays.length;
+    return [
+      {'name': 'Igris', 'reqDays': 14, 'buff': 'Pushup Form Mastery', 'unlocked': d >= 14},
+      {'name': 'Tank', 'reqDays': 30, 'buff': 'Steady Lean-Gain Discipline', 'unlocked': d >= 30},
+      {'name': 'Iron', 'reqDays': 60, 'buff': 'Core & Posture Armor', 'unlocked': d >= 60},
+      {'name': 'Beru', 'reqDays': 90, 'buff': 'Peak 120-Day Momentum', 'unlocked': d >= 90},
+    ];
+  }
+
+  Map<String, int> get stats7 {
+    final startW = bundle?.profile.currentWeightKg ?? 40.0;
+    final goalW = bundle?.profile.targetWeightKg ?? 55.0;
+    final grwPct = (((latestWeightKg - startW) / (goalW - startW)).clamp(0.0, 1.0) * 100).round();
+    final avgSleep = coachLogs.isEmpty
+        ? 7.5
+        : coachLogs.take(7).fold<double>(0, (a, b) => a + b.sleepH) / coachLogs.take(7).length;
+    return {
+      'STR': (15 + completedDays.length * 2 + maxPushups).clamp(0, 100),
+      'VIT': (20 + tickedMealsToday.length * 11).clamp(0, 100),
+      'SLP': ((avgSleep / 9.0) * 100).round().clamp(0, 100),
+      'PST': (20 + tickedGrowthToday.length * 13).clamp(0, 100),
+      'FOC': (20 + coachLogs.length * 8 + journalEntries.length * 5).clamp(0, 100),
+      'DIS': ((completedDays.length / 120.0) * 100).round().clamp(0, 100),
+      'GRW': grwPct.clamp(10, 100),
+    };
   }
 }
 
@@ -127,9 +180,10 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     String diet = 'egg';
     int curDay = 1;
     int shields = 1;
-    int push = 0, squat = 0, plank = 0;
+    int push = 0, squat = 0, plank = 0, bonus = 0;
     List<WeightEntry> wLog = [];
     List<CoachLogEntry> cLog = [];
+    List<Map<String, String>> jLog = [];
 
     if (rawProg != null && rawProg.isNotEmpty) {
       try {
@@ -144,11 +198,15 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         push = (m['maxPushups'] is num) ? (m['maxPushups'] as num).toInt() : 0;
         squat = (m['maxSquats'] is num) ? (m['maxSquats'] as num).toInt() : 0;
         plank = (m['maxPlankSec'] is num) ? (m['maxPlankSec'] as num).toInt() : 0;
+        bonus = (m['bonusXp'] is num) ? (m['bonusXp'] as num).toInt() : 0;
         wLog = ((m['weightLog'] as List?) ?? [])
             .map((e) => WeightEntry.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList();
         cLog = ((m['coachLogs'] as List?) ?? [])
             .map((e) => CoachLogEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList();
+        jLog = ((m['journalEntries'] as List?) ?? [])
+            .map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry(k.toString(), v.toString()))))
             .toList();
       } catch (_) {}
     }
@@ -157,6 +215,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
       initialized: true,
       mode: mode,
       bundle: bundle,
+      vipAllThemesUnlocked: bundle != null,
       completedDays: days,
       tickedMealsToday: meals,
       tickedGrowthToday: growth,
@@ -167,8 +226,10 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
       maxPushups: push,
       maxSquats: squat,
       maxPlankSec: plank,
+      bonusXp: bonus,
       weightLog: wLog,
       coachLogs: cLog,
+      journalEntries: jLog,
     );
   }
 
@@ -187,16 +248,35 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         'maxPushups': state.maxPushups,
         'maxSquats': state.maxSquats,
         'maxPlankSec': state.maxPlankSec,
+        'bonusXp': state.bonusXp,
         'weightLog': state.weightLog.map((e) => e.toJson()).toList(),
         'coachLogs': state.coachLogs.map((e) => e.toJson()).toList(),
+        'journalEntries': state.journalEntries,
       }),
     );
   }
 
+  /// Switch temporarily to Normal System — KEEPS the Personal Access Code unlocked!
   Future<void> selectNormalMode() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kMode, 'normal');
     state = state.copyWith(mode: 'normal', clearError: true);
+  }
+
+  /// Resume already-unlocked Personal System WITHOUT re-entering code.
+  Future<void> resumePersonalMode() async {
+    if (state.bundle == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kMode, 'personal');
+    state = state.copyWith(mode: 'personal', clearError: true);
+  }
+
+  /// Explicit Logout — clears saved mode & code lock so the app asks again next login.
+  Future<void> logOutPersonalSystem() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kMode);
+    await prefs.remove(_kBundle);
+    state = state.copyWith(clearMode: true, clearBundle: true, vipAllThemesUnlocked: false, clearError: true);
   }
 
   Future<bool> unlockWithCode(String rawCode) async {
@@ -220,13 +300,14 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
           loading: false,
           mode: 'personal',
           bundle: bundle,
+          vipAllThemesUnlocked: true,
           clearError: true,
         );
         return true;
       }
       state = state.copyWith(loading: false, error: (data['error'] ?? 'Invalid Access Code.').toString());
       return false;
-    } catch (e) {
+    } catch (_) {
       state = state.copyWith(
         loading: false,
         error: 'Could not verify code. Check your internet or double-check the code.',
@@ -240,15 +321,18 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     await _persistProgress();
   }
 
-  Future<void> toggleDayComplete(int day) async {
+  Future<bool> toggleDayComplete(int day) async {
     final next = Set<int>.from(state.completedDays);
+    bool completedNow = false;
     if (next.contains(day)) {
       next.remove(day);
     } else {
       next.add(day);
+      completedNow = true;
     }
     state = state.copyWith(completedDays: next);
     await _persistProgress();
+    return completedNow;
   }
 
   Future<void> useFreezeShield(int day) async {
@@ -288,7 +372,7 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
     final now = DateTime.now();
     final ds = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final next = [WeightEntry(date: ds, kg: kg), ...state.weightLog].take(30).toList();
-    state = state.copyWith(weightLog: next);
+    state = state.copyWith(weightLog: next, bonusXp: state.bonusXp + 25);
     await _persistProgress();
   }
 
@@ -297,6 +381,18 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
       maxPushups: pushups ?? state.maxPushups,
       maxSquats: squats ?? state.maxSquats,
       maxPlankSec: plankSec ?? state.maxPlankSec,
+      bonusXp: state.bonusXp + 30,
+    );
+    await _persistProgress();
+  }
+
+  Future<void> addJournalEntry(String note) async {
+    final clean = note.trim();
+    if (clean.isEmpty) return;
+    final now = DateTime.now();
+    final ds = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    state = state.copyWith(
+      journalEntries: [{'date': ds, 'note': clean}, ...state.journalEntries].take(40).toList(),
     );
     await _persistProgress();
   }
@@ -371,8 +467,10 @@ class PersonalSystemNotifier extends StateNotifier<PersonalSystemState> {
         'maxPushups': state.maxPushups,
         'maxSquats': state.maxSquats,
         'maxPlankSec': state.maxPlankSec,
+        'bonusXp': state.bonusXp,
         'weightLog': state.weightLog.map((e) => e.toJson()).toList(),
         'coachLogs': state.coachLogs.map((e) => e.toJson()).toList(),
+        'journalEntries': state.journalEntries,
       });
 }
 
