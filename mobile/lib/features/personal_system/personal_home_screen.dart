@@ -36,9 +36,14 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
   bool _teluguMode = false;
   bool _aiBusy = false;
   bool _voiceListening = false;
-  String _voiceStatus = 'Say "start", "log set", "12 reps", "form", "swap", "status", "motivate", or ask AI';
+  bool _aiListening = false;
+  String _voiceStatus = 'Say "start", "log set", "12 reps", "form", "swap", "status", "motivate", or "finish"';
+  String _geminiReply = 'Ask Gemini AI anything about your workout, diet, fatigue, or 55kg goal.';
+  double _voiceSpeed = 0.50;
   int _tempoRep = 0;
   bool _tempoActive = false;
+  int _plankLeft = 0;
+  bool _plankActive = false;
 
   // Coach form fields
   String _cWorkout = 'Full';
@@ -881,8 +886,12 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
           ),
         ),
 
-        // 1.5 Workout Voice Assistant HUD (Option 1 + Telugu + Gemini AI)
+        // 1.5 Normal Workout Voice Assistant HUD (Offline Hands-Free)
         _buildVoiceAssistantCard(ps, bundle, split, exList, safeIdx, doneSets, totalSets, estKcal),
+
+        // 1.6 Separate Gemini AI Voice Coach (Pradeep Only · 15/day)
+        if (bundle.code == 'PRD-2034-8X9K')
+          _buildGeminiVoiceCard(ps),
 
         // 2. Active Exercise Spotlight (One-Handed Guided Mode)
         if (activeEx != null) ...[
@@ -1332,7 +1341,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                       if (bundle.code == 'PRD-2034-8X9K') {
                         final ans = await ref.read(personalSystemProvider.notifier).askPersonalGemini(prompt: txt, telugu: _teluguMode);
                         if (!mounted) return;
-                        _showSystemWindow(_teluguMode ? 'AI కోచ్ సమాధానం' : 'AI COACH', ans);
+                        _showSystemWindow('GEMINI AI COACH', ans);
                         if (_voiceEnabled) _voice.speak(ans);
                       } else {
                         await ref.read(personalSystemProvider.notifier).askCoach(txt);
@@ -2144,17 +2153,50 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     if (_aiBusy || prompt.trim().isEmpty) return;
     setState(() {
       _aiBusy = true;
-      _voiceStatus = _teluguMode ? 'AI ఆలోచిస్తోంది...' : 'Asking Gemini AI Coach...';
+      _geminiReply = 'Thinking...';
     });
     final reply = await ref.read(personalSystemProvider.notifier).askPersonalGemini(prompt: prompt, telugu: _teluguMode);
     if (!mounted) return;
     setState(() {
       _aiBusy = false;
-      _voiceStatus = reply;
+      _geminiReply = reply;
     });
     if (_voiceEnabled && reply.isNotEmpty) {
       _voice.speak(reply);
     }
+  }
+
+  void _openVoiceCommandsHelp() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: HunterTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: HunterTheme.cyan)),
+        title: Text('Hands-Free Voice Commands', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 16, fontWeight: FontWeight.w800)),
+        content: SingleChildScrollView(
+          child: Text(
+            '• "Start" / "Pause" / "Finish"\n'
+            '• "Log set" / "12 reps" / "15 kg"\n'
+            '• "Next" / "Previous" exercise\n'
+            '• "Rest" / "Add 15 seconds"\n'
+            '• "Tempo" / "Stop tempo"\n'
+            '• "Form cue" / "Swap"\n'
+            '• "Read split" / "Cooldown"\n'
+            '• "Status" / "Motivate" / "Repeat"\n'
+            '• "Water" / "Hydrate"\n\n'
+            'Switch EN / TE to hear Telugu audio cues while keeping English text.',
+            style: TextStyle(color: HunterTheme.textPrimary, fontSize: 13, height: 1.45),
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Got It', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openAskAiDialog(PersonalSystemState ps) {
@@ -2163,16 +2205,16 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: HunterTheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: HunterTheme.cyan)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: HunterTheme.purple)),
         title: Text(
-          _teluguMode ? 'AI కోచ్‌ని అడగండి (${ps.aiRemainingToday}/15)' : 'Ask AI Voice Coach (${ps.aiRemainingToday}/15 left)',
+          'Ask Gemini AI Coach (${ps.aiRemainingToday}/15 left)',
           style: TextStyle(color: HunterTheme.cyanLight, fontSize: 15.5, fontWeight: FontWeight.w800),
         ),
         content: TextField(
           controller: ctrl,
           style: TextStyle(color: HunterTheme.textPrimary),
           decoration: InputDecoration(
-            hintText: _teluguMode ? 'ఉదా: ఈ రోజు అలసటగా ఉంది...' : 'e.g. Feeling tired today, what should I do?',
+            hintText: 'e.g. Feeling tired today, what should I do?',
             hintStyle: TextStyle(color: HunterTheme.textMuted, fontSize: 12.5),
             filled: true,
             fillColor: HunterTheme.abyss,
@@ -2182,13 +2224,120 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.cyan, foregroundColor: HunterTheme.abyss),
+            style: ElevatedButton.styleFrom(backgroundColor: HunterTheme.purple, foregroundColor: Colors.white),
             onPressed: () {
               final q = ctrl.text.trim();
               Navigator.pop(ctx);
               if (q.isNotEmpty) _runVoiceAiQuery(q);
             },
             child: const Text('Ask & Speak', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGeminiVoiceCard(PersonalSystemState ps) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [HunterTheme.surface, HunterTheme.purple.withValues(alpha: 0.16)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _aiListening ? HunterTheme.gold : HunterTheme.purple.withValues(alpha: 0.65),
+          width: _aiListening ? 1.6 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome, color: HunterTheme.purple, size: 18),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'GEMINI AI VOICE COACH',
+                  style: TextStyle(color: HunterTheme.textPrimary, fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 0.7),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: HunterTheme.purple.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text('AI ${ps.aiRemainingToday}/15', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.5, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(_geminiReply, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: HunterTheme.textMuted, fontSize: 12, height: 1.35)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _aiListening ? HunterTheme.crimson : HunterTheme.purple,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  onPressed: _aiBusy
+                      ? null
+                      : () async {
+                          if (_aiListening) {
+                            await _voice.stopListening();
+                            if (mounted) setState(() => _aiListening = false);
+                          } else {
+                            await _voice.startListening(
+                              onListeningChanged: (l) {
+                                if (mounted) setState(() => _aiListening = l);
+                              },
+                              onPartial: (p) {
+                                if (mounted && p.isNotEmpty) setState(() => _geminiReply = 'Listening: "$p"');
+                              },
+                              onCommand: (cmd) => _runVoiceAiQuery(cmd.raw),
+                              onError: (err) {
+                                if (mounted) setState(() => _geminiReply = err);
+                              },
+                            );
+                          }
+                        },
+                  icon: Icon(_aiListening ? Icons.mic : Icons.psychology_alt_rounded, size: 18),
+                  label: Text(_aiListening ? 'Listening... Stop' : (_aiBusy ? 'Thinking...' : 'Ask Gemini Voice'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: HunterTheme.cyanLight, side: BorderSide(color: HunterTheme.purple.withValues(alpha: 0.6)), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+                onPressed: () => _openAskAiDialog(ps),
+                icon: const Icon(Icons.edit_note_rounded, size: 18),
+                label: const Text('Type', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+              ),
+              const SizedBox(width: 6),
+              IconButton(
+                tooltip: 'Replay AI Audio',
+                onPressed: () => _voice.speak(_geminiReply),
+                icon: Icon(Icons.volume_up_rounded, color: HunterTheme.cyanLight, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _voiceQuickChip('Tired today?', Icons.battery_alert, () => _runVoiceAiQuery('I feel tired today, how should I adjust my workout?')),
+                _voiceQuickChip('Post-workout meal', Icons.restaurant, () => _runVoiceAiQuery('Suggest a quick Indian post-workout meal for gaining weight to 55kg.')),
+                _voiceQuickChip('Form tip', Icons.fitness_center, () => _runVoiceAiQuery('Give me one key form tip for today\'s workout.')),
+              ],
+            ),
           ),
         ],
       ),
@@ -2205,7 +2354,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
     int totalSets,
     int estKcal,
   ) {
-    final isPradeep = bundle.code == 'PRD-2034-8X9K';
+    final speedLabel = _voiceSpeed > 0.54 ? '1.2x' : (_voiceSpeed < 0.46 ? '0.85x' : '1.0x');
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
@@ -2230,16 +2379,20 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                   style: TextStyle(color: HunterTheme.cyanLight, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.6),
                 ),
               ),
-              if (isPradeep)
-                Container(
-                  margin: const EdgeInsets.only(right: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: HunterTheme.purple.withValues(alpha: 0.20),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text('AI ${ps.aiRemainingToday}/15', style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10, fontWeight: FontWeight.w800)),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  final nextSpeed = _voiceSpeed < 0.46 ? 0.50 : (_voiceSpeed > 0.54 ? 0.42 : 0.58);
+                  setState(() => _voiceSpeed = nextSpeed);
+                  _voice.setSpeechRate(nextSpeed);
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(right: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                  decoration: BoxDecoration(color: HunterTheme.abyss, borderRadius: BorderRadius.circular(8), border: Border.all(color: HunterTheme.surfaceLight)),
+                  child: Text(speedLabel, style: TextStyle(color: HunterTheme.cyanLight, fontSize: 10.5, fontWeight: FontWeight.w800)),
                 ),
+              ),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
@@ -2247,19 +2400,26 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                   _voice.setTeluguMode(_teluguMode);
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  margin: const EdgeInsets.only(right: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                   decoration: BoxDecoration(
                     color: _teluguMode ? HunterTheme.gold.withValues(alpha: 0.22) : HunterTheme.abyss,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: _teluguMode ? HunterTheme.gold : HunterTheme.surfaceLight),
                   ),
                   child: Text(
-                    _teluguMode ? 'తెలుగు' : 'EN',
-                    style: TextStyle(color: _teluguMode ? HunterTheme.gold : HunterTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.w800),
+                    _teluguMode ? 'TE' : 'EN',
+                    style: TextStyle(color: _teluguMode ? HunterTheme.gold : HunterTheme.textPrimary, fontSize: 10.5, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Voice Commands Help',
+                constraints: const BoxConstraints(),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                onPressed: _openVoiceCommandsHelp,
+                icon: Icon(Icons.help_outline_rounded, color: HunterTheme.textMuted, size: 18),
+              ),
               Switch(
                 value: _voiceEnabled,
                 activeThumbColor: HunterTheme.cyanLight,
@@ -2273,7 +2433,7 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
               ),
             ],
           ),
-          Text(_voiceStatus, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5)),
+          Text(_voiceStatus, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: HunterTheme.textMuted, fontSize: 11.5)),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -2304,15 +2464,15 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                     }
                   },
                   icon: Icon(_voiceListening ? Icons.mic : Icons.mic_none_rounded, size: 18),
-                  label: Text(_voiceListening ? 'Listening... Stop' : (_teluguMode ? 'వాయిస్ కమాండ్' : 'Speak Command'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  label: Text(_voiceListening ? 'Listening... Stop' : 'Speak Command', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: _tempoActive ? HunterTheme.gold : HunterTheme.cyanLight,
                   side: BorderSide(color: _tempoActive ? HunterTheme.gold : HunterTheme.cyan.withValues(alpha: 0.5)),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
                 ),
                 onPressed: () {
                   if (_tempoActive) {
@@ -2334,8 +2494,38 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                     );
                   }
                 },
-                icon: Icon(_tempoActive ? Icons.stop_rounded : Icons.speed_rounded, size: 17),
-                label: Text(_tempoActive ? 'Tempo $_tempoRep/10' : 'Tempo', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                icon: Icon(_tempoActive ? Icons.stop_rounded : Icons.speed_rounded, size: 16),
+                label: Text(_tempoActive ? '$_tempoRep/10' : 'Tempo', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+              ),
+              const SizedBox(width: 6),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _plankActive ? HunterTheme.emeraldLight : HunterTheme.textPrimary,
+                  side: BorderSide(color: _plankActive ? HunterTheme.emeraldLight : HunterTheme.surfaceLight),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
+                ),
+                onPressed: () {
+                  if (_plankActive) {
+                    _voice.stopPlankAudioTimer();
+                    setState(() => _plankActive = false);
+                  } else {
+                    setState(() {
+                      _plankActive = true;
+                      _plankLeft = 30;
+                    });
+                    _voice.startPlankAudioTimer(
+                      targetSec: 30,
+                      onTick: (s) {
+                        if (mounted) setState(() => _plankLeft = s);
+                      },
+                      onDone: () {
+                        if (mounted) setState(() => _plankActive = false);
+                      },
+                    );
+                  }
+                },
+                icon: Icon(_plankActive ? Icons.stop_rounded : Icons.timer_outlined, size: 16),
+                label: Text(_plankActive ? '${_plankLeft}s' : 'Plank', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
               ),
             ],
           ),
@@ -2344,9 +2534,9 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                if (isPradeep) _voiceQuickChip(_aiBusy ? 'AI...' : 'Ask AI', Icons.auto_awesome, () => _openAskAiDialog(ps)),
                 _voiceQuickChip('Pre-Workout', Icons.bolt, () => _voice.speakPreWorkoutBrief(ps.currentDay, split, ps.completedDays.length, ps.maxPushups)),
                 _voiceQuickChip('Read Split', Icons.menu_book_rounded, () => _voice.speakDailySplitAndWarmup(ps.currentDay, split)),
+                _voiceQuickChip('Circuit Guide', Icons.queue_music_rounded, () => _voice.speakCircuitPreview(ps.currentDay, split, safeIdx)),
                 _voiceQuickChip('Form Cue', Icons.accessibility_new, () {
                   if (exList.isNotEmpty) {
                     final ex = exList[safeIdx];
@@ -2357,11 +2547,12 @@ class _PersonalHomeScreenState extends ConsumerState<PersonalHomeScreen> {
                     _voice.speakFormCue(name, ex.cue, mistake, fix);
                   }
                 }),
+                _voiceQuickChip('Posture & Breath', Icons.air, () => _voice.speakBreathingAndPosture()),
                 _voiceQuickChip('Status', Icons.analytics_outlined, () => _voice.speakStatusReport(doneSets, totalSets, estKcal, ps.aiRemainingToday)),
                 _voiceQuickChip('Motivate', Icons.local_fire_department, () => _voice.speakMotivation()),
                 _voiceQuickChip('+15s Rest', Icons.more_time, () {
                   _addTimerSeconds(15);
-                  _voice.speak(_teluguMode ? '15 సెకన్లు కలపబడ్డాయి.' : 'Added 15 seconds.');
+                  _voice.speak('Added 15 seconds to rest timer.');
                 }),
                 _voiceQuickChip('Repeat', Icons.replay, () => _voice.repeatLast()),
                 _voiceQuickChip('Cooldown', Icons.self_improvement, () => _voice.speakCooldownAndStretch(split.cooldown)),

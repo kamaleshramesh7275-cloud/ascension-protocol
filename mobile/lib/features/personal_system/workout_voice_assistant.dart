@@ -50,11 +50,16 @@ class WorkoutVoiceAssistant {
   bool enabled = true;
   bool teluguMode = false;
   String _lastSpoken = '';
+  double speechRate = 0.50;
   Timer? _tempoTimer;
+  Timer? _plankTimer;
   int _tempoRep = 0;
+  int _plankSec = 0;
 
   bool get isTempoRunning => _tempoTimer?.isActive ?? false;
+  bool get isPlankRunning => _plankTimer?.isActive ?? false;
   int get currentTempoRep => _tempoRep;
+  int get currentPlankSec => _plankSec;
 
   Future<void> ensureInit() async {
     if (!_ttsReady) {
@@ -79,11 +84,19 @@ class WorkoutVoiceAssistant {
     }
   }
 
+  Future<void> setSpeechRate(double rate) async {
+    speechRate = rate.clamp(0.35, 0.70);
+    await ensureInit();
+    try {
+      await _tts.setSpeechRate(speechRate);
+    } catch (_) {}
+  }
+
   Future<void> setTeluguMode(bool v) async {
     teluguMode = v;
     await ensureInit();
     await _applyLanguage();
-    await speak(v ? 'తెలుగు వాయిస్ అసిస్టెంట్ ఆన్ చేయబడింది.' : 'English voice assistant active.');
+    await speak(v ? 'Telugu voice output is now active.' : 'English voice output is now active.');
   }
 
   Future<void> speak(String text, {bool interrupt = true}) async {
@@ -106,9 +119,52 @@ class WorkoutVoiceAssistant {
 
   Future<void> stopSpeaking() async {
     stopTempoCounter();
+    stopPlankAudioTimer();
     try {
       await _tts.stop();
     } catch (_) {}
+  }
+
+  Future<void> speakBreathingAndPosture() async {
+    await speak('Posture check! Pull shoulders back, brace your core, inhale for 3 seconds, and exhale steadily.');
+  }
+
+  Future<void> speakCircuitPreview(int dayNum, PersonalDayPlan day, int currentIdx) async {
+    if (day.exercises.isEmpty) return;
+    final cur = day.exercises[currentIdx.clamp(0, day.exercises.length - 1)];
+    final next = currentIdx + 1 < day.exercises.length ? day.exercises[currentIdx + 1] : null;
+    final nextTxt = next != null ? ' Next after this: ${next.name}, ${next.sets} sets of ${next.reps}.' : ' This is your final exercise.';
+    await speak('Current exercise: ${cur.name}, ${cur.sets} sets of ${cur.reps}, rest ${cur.restSec} seconds.$nextTxt');
+  }
+
+  void startPlankAudioTimer({
+    int targetSec = 30,
+    required void Function(int secLeft) onTick,
+    required VoidCallback onDone,
+  }) {
+    stopPlankAudioTimer();
+    _plankSec = targetSec;
+    speak('Plank hold started for $targetSec seconds. Keep hips level and breathe!');
+    _plankTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      _plankSec--;
+      onTick(_plankSec);
+      if (_plankSec == 15) {
+        speak('Halfway there! 15 seconds left.', interrupt: false);
+      } else if (_plankSec == 10) {
+        speak('10 seconds left. Hold strong!', interrupt: false);
+      } else if (_plankSec == 3 || _plankSec == 2 || _plankSec == 1) {
+        speak('$_plankSec', interrupt: true);
+      } else if (_plankSec <= 0) {
+        t.cancel();
+        speak('Plank complete! Great core hold.', interrupt: true);
+        onDone();
+      }
+    });
+  }
+
+  void stopPlankAudioTimer() {
+    _plankTimer?.cancel();
+    _plankTimer = null;
   }
 
   Future<bool> startListening({
@@ -381,6 +437,7 @@ class WorkoutVoiceAssistant {
 
   void dispose() {
     _tempoTimer?.cancel();
+    _plankTimer?.cancel();
     try {
       _tts.stop();
       _stt.stop();
