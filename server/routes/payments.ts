@@ -1059,6 +1059,13 @@ paymentsRouter.get("/api/templates/stats", async (req, res) => {
   }
   try {
     await ensureTemplateAnalyticsTable();
+    await ensureTemplateOrdersTable();
+    const orderRows = await db.execute(sql`
+      SELECT buyer_email, product_id, status, amount_paise, currency, created_at
+      FROM template_orders
+      ORDER BY created_at DESC
+      LIMIT 200
+    `);
     const funnelRows = await db.execute(sql`
       SELECT event, COUNT(*)::int AS count
       FROM template_analytics
@@ -1095,6 +1102,7 @@ paymentsRouter.get("/api/templates/stats", async (req, res) => {
       funnel: toRows(funnelRows),
       byCountry: toRows(countryRows),
       byProduct: toRows(productRows),
+      orders: toRows(orderRows),
     });
   } catch (error: any) {
     console.error("[Templates] stats failed:", error);

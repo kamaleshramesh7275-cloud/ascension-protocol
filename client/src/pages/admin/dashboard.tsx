@@ -281,6 +281,7 @@ export default function AdminDashboard() {
         funnel: { event: string; count: number }[];
         byCountry: { country: string; country_code: string; views: number; see_inside: number; emails: number; checkouts: number; paid: number }[];
         byProduct: { product_id: string; see_inside: number; emails: number; checkouts: number; paid: number }[];
+        orders?: { buyer_email: string; product_id: string; status: string; amount_paise: number; currency: string; created_at: string }[];
     }>({
         queryKey: ["/api/templates/stats"],
         enabled: isAuthenticated && activeTab === "template-analytics",
@@ -814,6 +815,63 @@ export default function AdminDashboard() {
                                                                 <TableCell>{p.emails}</TableCell>
                                                                 <TableCell>{p.checkouts}</TableCell>
                                                                 <TableCell className="font-bold text-emerald-400">{p.paid}</TableCell>
+                                                            </TableRow>
+                                                        ))
+                                                    )}
+                                                </TableBody>
+                                            </Table>
+                                        </CardContent>
+                                    </Card>
+
+                                    <Card className="bg-zinc-900/60 border-zinc-800">
+                                        <CardHeader className="flex flex-row items-center justify-between gap-4">
+                                            <div>
+                                                <CardTitle className="text-lg">Captured Buyer Emails &amp; Orders</CardTitle>
+                                                <CardDescription>All emails submitted in /templates &amp; kit checkouts</CardDescription>
+                                            </div>
+                                            {(templateStats?.orders || []).length > 0 && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="border-amber-600/50 text-amber-400 hover:bg-amber-900/20"
+                                                    onClick={() => {
+                                                        const unique = Array.from(new Set((templateStats?.orders || []).map((o) => o.buyer_email).filter(Boolean)));
+                                                        navigator.clipboard.writeText(unique.join(", "));
+                                                        showNotification("success", `Copied ${unique.length} email(s)`);
+                                                    }}
+                                                >
+                                                    Copy All Emails
+                                                </Button>
+                                            )}
+                                        </CardHeader>
+                                        <CardContent>
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow className="border-zinc-800">
+                                                        <TableHead>Email</TableHead>
+                                                        <TableHead>Product</TableHead>
+                                                        <TableHead>Status</TableHead>
+                                                        <TableHead>Amount</TableHead>
+                                                        <TableHead>Date</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {(templateStats?.orders || []).length === 0 ? (
+                                                        <TableRow className="border-zinc-800">
+                                                            <TableCell colSpan={5} className="text-center text-zinc-500 py-6">No buyer emails recorded yet.</TableCell>
+                                                        </TableRow>
+                                                    ) : (
+                                                        (templateStats?.orders || []).map((o, idx) => (
+                                                            <TableRow key={`${o.buyer_email}-${idx}`} className="border-zinc-800">
+                                                                <TableCell className="font-medium text-amber-300">{o.buyer_email}</TableCell>
+                                                                <TableCell className="font-mono text-sky-400">{o.product_id}</TableCell>
+                                                                <TableCell>
+                                                                    <Badge className={o.status === "paid" ? "bg-emerald-500/20 text-emerald-400" : "bg-zinc-800 text-zinc-300"}>
+                                                                        {o.status}
+                                                                    </Badge>
+                                                                </TableCell>
+                                                                <TableCell>{o.currency} {(Number(o.amount_paise || 0) / 100).toFixed(0)}</TableCell>
+                                                                <TableCell className="text-zinc-400 text-xs">{o.created_at ? new Date(o.created_at).toLocaleString() : "-"}</TableCell>
                                                             </TableRow>
                                                         ))
                                                     )}
